@@ -512,6 +512,12 @@
 
                     <div class="mt-5 space-y-3">
 
+                        <a href="{% url 'workspace:resource_list' project.slug %}"
+                        class="flex items-center justify-between rounded-xl border border-cyan-400/20 bg-cyan-500/[0.06] px-4 py-3 text-sm font-medium text-cyan-300 transition hover:border-cyan-400/40 hover:bg-cyan-500/10">
+                            <span>Files &amp; Resources</span>
+                            <span aria-hidden="true">&rarr;</span>
+                        </a>
+
                         {% if project.repository_url %}
                             <a href="{{ project.repository_url }}"
                                target="_blank"

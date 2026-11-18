@@ -82,4 +82,33 @@ urlpatterns = [
         resource_views.download_workspace_resource,
         name="resource_download",
     ),
+
+    # ======================================================
+    # RESOURCE MANAGEMENT
+    # ======================================================
+
+    path(
+        "<slug:slug>/resources/",
+        resource_views.workspace_resource_list,
+        name="resource_list",
+    ),
+
+    path(
+        "<slug:slug>/resources/upload/",
+        resource_views.workspace_resource_upload,
+        name="resource_upload",
+    ),
+
+    path(
+        "<slug:slug>/resources/add-link/",
+        resource_views.workspace_resource_add_link,
+        name="resource_add_link",
+    ),
+
+    path(
+        "<slug:slug>/resources/<int:resource_id>/delete/",
+        resource_views.workspace_resource_delete,
+        name="resource_delete",
+    ),
+
 ]

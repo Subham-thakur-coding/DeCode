@@ -1,6 +1,8 @@
 
 from django import forms
 
+from .file_validation import validate_workspace_file
+from .models import WorkspaceResource
 from projects.models import ProjectMembership
 
 from .models import ProjectTask
@@ -72,3 +74,115 @@ class ProjectTaskStatusForm(forms.Form):
     status = forms.ChoiceField(
         choices=ProjectTask.Status.choices,
     )
+
+
+# ==========================================================
+# WORKSPACE FILE RESOURCE FORM
+# ==========================================================
+
+
+class WorkspaceFileResourceForm(forms.Form):
+    title = forms.CharField(
+        max_length=200,
+        widget=forms.TextInput(
+            attrs={
+                "placeholder": "Enter resource title",
+                "maxlength": 200,
+            }
+        ),
+    )
+
+    description = forms.CharField(
+        required=False,
+        widget=forms.Textarea(
+            attrs={
+                "rows": 4,
+                "placeholder": "Describe this resource...",
+            }
+        ),
+    )
+
+    uploaded_file = forms.FileField(
+        required=True,
+        widget=forms.ClearableFileInput(
+            attrs={
+                "accept": (
+                    ".pdf,.txt,.md,.csv,.png,"
+                    ".jpg,.jpeg,.webp,.zip"
+                ),
+            }
+        ),
+    )
+
+    def clean_title(self):
+        title = self.cleaned_data["title"].strip()
+
+        if not title:
+            raise forms.ValidationError(
+                "Please enter a resource title."
+            )
+
+        return title
+
+    def clean_uploaded_file(self):
+        uploaded_file = self.cleaned_data["uploaded_file"]
+
+        validate_workspace_file(uploaded_file)
+
+        return uploaded_file
+
+
+# ==========================================================
+# WORKSPACE EXTERNAL LINK FORM
+# ==========================================================
+
+
+class WorkspaceLinkResourceForm(forms.Form):
+    title = forms.CharField(
+        max_length=200,
+        widget=forms.TextInput(
+            attrs={
+                "placeholder": "Enter resource title",
+                "maxlength": 200,
+            }
+        ),
+    )
+
+    description = forms.CharField(
+        required=False,
+        widget=forms.Textarea(
+            attrs={
+                "rows": 4,
+                "placeholder": "Describe this link...",
+            }
+        ),
+    )
+
+    external_url = forms.URLField(
+        max_length=1000,
+        widget=forms.URLInput(
+            attrs={
+                "placeholder": "https://example.com",
+            }
+        ),
+    )
+
+    def clean_title(self):
+        title = self.cleaned_data["title"].strip()
+
+        if not title:
+            raise forms.ValidationError(
+                "Please enter a resource title."
+            )
+
+        return title
+
+    def clean_external_url(self):
+        external_url = self.cleaned_data["external_url"].strip()
+
+        if not external_url.startswith(("https://", "http://")):
+            raise forms.ValidationError(
+                "Please enter a valid HTTP or HTTPS URL."
+            )
+
+        return external_url
