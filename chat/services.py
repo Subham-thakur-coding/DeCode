@@ -1,8 +1,9 @@
 
+import uuid
+
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
-from django.db.models import F
 from django.utils import timezone
 
 from connections.models import Connection
@@ -41,9 +42,7 @@ def require_accepted_connection(user_a, user_b):
             "You cannot message yourself."
         )
 
-    low, high = sorted(
-        [user_a.pk, user_b.pk]
-    )
+    low, high = sorted([user_a.pk, user_b.pk])
 
     if not Connection.objects.filter(
         user_low_id=low,
@@ -58,9 +57,7 @@ def require_accepted_connection(user_a, user_b):
 def get_or_create_direct_conversation(user_a, user_b):
     require_accepted_connection(user_a, user_b)
 
-    low, high = sorted(
-        [user_a.pk, user_b.pk]
-    )
+    low, high = sorted([user_a.pk, user_b.pk])
 
     try:
         with transaction.atomic():
@@ -69,13 +66,10 @@ def get_or_create_direct_conversation(user_a, user_b):
                     conversation_type=Conversation.Type.DIRECT,
                     user_low_id=low,
                     user_high_id=high,
-                    defaults={
-                        "created_by": user_a,
-                    },
+                    defaults={"created_by": user_a},
                 )
             )
 
-            # Recheck inside the transaction.
             require_accepted_connection(user_a, user_b)
 
             ConversationMember.objects.get_or_create(
@@ -96,10 +90,10 @@ def get_or_create_direct_conversation(user_a, user_b):
 
             return conversation, created
 
-    except IntegrityError:
+    except IntegrityError as exc:
         raise ValidationError(
             "Could not create the conversation. Please retry."
-        )
+        ) from exc
 
 
 def create_group_conversation(
@@ -122,7 +116,6 @@ def create_group_conversation(
         )
 
     invited_users = list(invited_users or [])
-
     unique_users = {}
 
     for user in invited_users:
@@ -131,11 +124,7 @@ def create_group_conversation(
         if user.pk == creator.pk:
             continue
 
-        require_accepted_connection(
-            creator,
-            user,
-        )
-
+        require_accepted_connection(creator, user)
         unique_users[user.pk] = user
 
     with transaction.atomic():
@@ -182,17 +171,13 @@ def require_group_owner(conversation, user):
 def add_group_member(conversation, owner, new_member):
     require_group_owner(conversation, owner)
 
-    require_accepted_connection(
-        owner,
-        new_member,
-    )
-
     with transaction.atomic():
         conversation = Conversation.objects.select_for_update().get(
             pk=conversation.pk,
         )
 
         require_group_owner(conversation, owner)
+        require_accepted_connection(owner, new_member)
 
         membership, created = (
             ConversationMember.objects.get_or_create(
@@ -273,7 +258,32 @@ def can_access_conversation(conversation, user):
     ).exists()
 
 
-def send_message(conversation, sender, body):
+def normalize_client_message_id(client_message_id):
+    if client_message_id is None:
+        return None
+
+    if isinstance(client_message_id, uuid.UUID):
+        return client_message_id
+
+    if not isinstance(client_message_id, str):
+        raise ValidationError(
+            "Client message ID must be a valid UUID."
+        )
+
+    try:
+        return uuid.UUID(client_message_id)
+    except (ValueError, AttributeError) as exc:
+        raise ValidationError(
+            "Client message ID must be a valid UUID."
+        ) from exc
+
+
+def send_message_with_ack(
+    conversation,
+    sender,
+    body,
+    client_message_id,
+):
     body = (body or "").strip()
 
     if not body:
@@ -286,6 +296,10 @@ def send_message(conversation, sender, body):
             "Messages cannot exceed 5000 characters."
         )
 
+    client_message_id = normalize_client_message_id(
+        client_message_id
+    )
+
     with transaction.atomic():
         conversation = Conversation.objects.select_for_update().get(
             pk=conversation.pk,
@@ -296,10 +310,26 @@ def send_message(conversation, sender, body):
                 "You do not have permission to send messages here."
             )
 
+        if client_message_id is not None:
+            existing = Message.objects.filter(
+                conversation=conversation,
+                sender=sender,
+                client_message_id=client_message_id,
+            ).first()
+
+            if existing is not None:
+                if existing.body != body:
+                    raise ValidationError(
+                        "This message ID was already used for different content."
+                    )
+
+                return existing, False
+
         message = Message.objects.create(
             conversation=conversation,
             sender=sender,
             body=body,
+            client_message_id=client_message_id,
         )
 
         Conversation.objects.filter(
@@ -308,4 +338,18 @@ def send_message(conversation, sender, body):
             updated_at=timezone.now(),
         )
 
-        return message
+        return message, True
+
+
+def send_message(conversation, sender, body):
+    """
+    Preserve the original service API for existing callers.
+    """
+    message, _ = send_message_with_ack(
+        conversation=conversation,
+        sender=sender,
+        body=body,
+        client_message_id=None,
+    )
+
+    return message

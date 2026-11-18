@@ -5,11 +5,14 @@ from channels.generic.websocket import AsyncJsonWebsocketConsumer
 from django.core.exceptions import ValidationError
 from django.db import DatabaseError
 
-from .models import Conversation
+from .models import Conversation, Message
 from .services import (
     can_access_conversation,
-    send_message,
+    send_message_with_ack,
 )
+
+
+SYNC_BATCH_SIZE = 100
 
 
 class BaseChatConsumer(AsyncJsonWebsocketConsumer):
@@ -71,11 +74,20 @@ class BaseChatConsumer(AsyncJsonWebsocketConsumer):
 
     async def receive_json(self, content, **kwargs):
         if not isinstance(content, dict):
-            await self.send_error("Invalid message format.")
+            await self.send_error(
+                "Invalid message format."
+            )
             return
 
-        if content.get("type") != "message.send":
-            await self.send_error("Unsupported event type.")
+        event_type = content.get("type")
+
+        if event_type not in (
+            "message.send",
+            "message.sync",
+        ):
+            await self.send_error(
+                "Unsupported event type."
+            )
             return
 
         if not await self.check_permission():
@@ -85,16 +97,27 @@ class BaseChatConsumer(AsyncJsonWebsocketConsumer):
             await self.close(code=4403)
             return
 
+        if event_type == "message.sync":
+            await self.handle_message_sync(content)
+            return
+
+        await self.handle_message_send(content)
+
+    async def handle_message_send(self, content):
         body = content.get("body")
 
         if not isinstance(body, str):
-            await self.send_error("Message body must be text.")
+            await self.send_error(
+                "Message body must be text."
+            )
             return
 
         body = body.strip()
 
         if not body:
-            await self.send_error("Message cannot be empty.")
+            await self.send_error(
+                "Message cannot be empty."
+            )
             return
 
         if len(body) > 5000:
@@ -103,22 +126,76 @@ class BaseChatConsumer(AsyncJsonWebsocketConsumer):
             )
             return
 
-        result = await self.save_message(body)
+        client_message_id = content.get(
+            "client_message_id"
+        )
+
+        result = await self.save_message(
+            body,
+            client_message_id,
+        )
 
         if not result["success"]:
             await self.send_error(result["error"])
+            return
+
+        message_data = result["message"]
+
+        # Confirm persistence to the sending browser.
+        await self.send_json({
+            "type": "message.ack",
+            "client_message_id": (
+                message_data["client_message_id"]
+            ),
+            "message": message_data,
+            "created": result["created"],
+        })
+
+        # A repeated UUID must not generate another broadcast.
+        if not result["created"]:
             return
 
         await self.channel_layer.group_send(
             self.group_name,
             {
                 "type": "chat.message",
-                "message": result["message"],
+                "message": message_data,
             },
         )
 
+    async def handle_message_sync(self, content):
+        after_id = content.get("after_id")
+
+        # Reject booleans, floats, strings and negative cursors.
+        if (
+            type(after_id) is not int
+            or after_id < 0
+        ):
+            await self.send_error(
+                "Synchronization cursor must be a non-negative integer."
+            )
+            return
+
+        result = await self.fetch_messages_after(
+            after_id
+        )
+
+        if not result["success"]:
+            await self.send_error(result["error"])
+
+            if result.get("access_denied"):
+                await self.close(code=4403)
+
+            return
+
+        await self.send_json({
+            "type": "message.sync.result",
+            "messages": result["messages"],
+            "next_after_id": result["next_after_id"],
+            "has_more": result["has_more"],
+        })
+
     async def chat_message(self, event):
-        # Recheck membership before every delivery.
         if not await self.check_permission():
             await self.close(code=4403)
             return
@@ -129,12 +206,12 @@ class BaseChatConsumer(AsyncJsonWebsocketConsumer):
         })
 
     async def chat_membership_changed(self, event):
-        # The event is broadcast to the whole group,
-        # but only users whose access was revoked close.
         if not await self.check_permission():
             await self.send_json({
                 "type": "membership.revoked",
-                "message": "You have been removed from this group.",
+                "message": (
+                    "You have been removed from this group."
+                ),
             })
             await self.close(code=4403)
 
@@ -143,6 +220,27 @@ class BaseChatConsumer(AsyncJsonWebsocketConsumer):
             "type": "error",
             "message": message,
         })
+
+    @staticmethod
+    def serialize_message(message):
+        sender_name = (
+            message.sender.full_name
+            or message.sender.email
+        )
+
+        return {
+            "id": message.pk,
+            "conversation_id": message.conversation_id,
+            "sender_id": message.sender_id,
+            "sender_name": sender_name,
+            "body": message.body,
+            "client_message_id": (
+                str(message.client_message_id)
+                if message.client_message_id
+                else None
+            ),
+            "created_at": message.created_at.isoformat(),
+        }
 
     @database_sync_to_async
     def check_permission(self):
@@ -164,34 +262,24 @@ class BaseChatConsumer(AsyncJsonWebsocketConsumer):
             return False
 
     @database_sync_to_async
-    def save_message(self, body):
+    def save_message(self, body, client_message_id):
         try:
             conversation = Conversation.objects.get(
                 pk=self.conversation_id,
                 conversation_type=self.conversation_type,
             )
 
-            message = send_message(
+            message, created = send_message_with_ack(
                 conversation=conversation,
                 sender=self.user,
                 body=body,
-            )
-
-            sender_name = (
-                message.sender.full_name
-                or message.sender.email
+                client_message_id=client_message_id,
             )
 
             return {
                 "success": True,
-                "message": {
-                    "id": message.pk,
-                    "conversation_id": conversation.pk,
-                    "sender_id": message.sender_id,
-                    "sender_name": sender_name,
-                    "body": message.body,
-                    "created_at": message.created_at.isoformat(),
-                },
+                "created": created,
+                "message": self.serialize_message(message),
             }
 
         except Conversation.DoesNotExist:
@@ -204,6 +292,80 @@ class BaseChatConsumer(AsyncJsonWebsocketConsumer):
             return {
                 "success": False,
                 "error": "; ".join(exc.messages),
+            }
+
+        except DatabaseError:
+            return {
+                "success": False,
+                "error": "Database temporarily unavailable.",
+            }
+
+    @database_sync_to_async
+    def fetch_messages_after(self, after_id):
+        try:
+            conversation = Conversation.objects.get(
+                pk=self.conversation_id,
+                conversation_type=self.conversation_type,
+            )
+
+            # Check authorization again inside the database
+            # operation, rather than relying only on the
+            # earlier WebSocket event permission check.
+            if not can_access_conversation(
+                conversation,
+                self.user,
+            ):
+                return {
+                    "success": False,
+                    "access_denied": True,
+                    "error": (
+                        "You no longer have access "
+                        "to this conversation."
+                    ),
+                }
+
+            queryset = (
+                Message.objects
+                .filter(
+                    conversation=conversation,
+                    pk__gt=after_id,
+                )
+                .select_related("sender")
+                .order_by("pk")
+            )
+
+            # Fetch one extra record to determine whether
+            # another page is available.
+            records = list(
+                queryset[:SYNC_BATCH_SIZE + 1]
+            )
+
+            has_more = len(records) > SYNC_BATCH_SIZE
+            page = records[:SYNC_BATCH_SIZE]
+
+            messages = [
+                self.serialize_message(message)
+                for message in page
+            ]
+
+            next_after_id = (
+                page[-1].pk
+                if page
+                else after_id
+            )
+
+            return {
+                "success": True,
+                "messages": messages,
+                "next_after_id": next_after_id,
+                "has_more": has_more,
+            }
+
+        except Conversation.DoesNotExist:
+            return {
+                "success": False,
+                "access_denied": True,
+                "error": "Conversation not found.",
             }
 
         except DatabaseError:
