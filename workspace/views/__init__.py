@@ -12,17 +12,17 @@ from django.shortcuts import (
 from django.views.decorators.http import require_POST
 from django.core.paginator import Paginator
 
-from .services import get_project_activities
+from ..services import get_project_activities
 from projects.models import Project
 
-from .forms import ProjectTaskForm, ProjectTaskStatusForm
-from .models import ProjectTask
-from .permissions import (
+from ..forms import ProjectTaskForm, ProjectTaskStatusForm
+from ..models import ProjectTask
+from ..permissions import (
     require_workspace_access,
     require_workspace_owner,
     require_workspace_writable,
 )
-from .services import (
+from ..services import (
     create_task,
     delete_task,
     get_project_tasks,
