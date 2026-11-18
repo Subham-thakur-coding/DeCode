@@ -5,8 +5,8 @@ from django.utils import timezone
 
 from projects.models import Project, ProjectMembership
 
-from .models import ProjectActivity, ProjectTask
-from .permissions import (
+from ..models import ProjectActivity, ProjectTask
+from ..permissions import (
     require_workspace_access,
     require_workspace_owner,
     require_workspace_writable,
