@@ -1,0 +1,57 @@
+
+{% extends "base.html" %}
+
+{% block title %}Edit Post | DeCode{% endblock %}
+
+{% block content %}
+<section class="min-h-[70vh] bg-[#080D19] px-5 py-12">
+    <div class="mx-auto max-w-3xl">
+
+        <a href="{% url 'community:detail' pk=post.pk %}"
+           class="text-sm font-medium text-cyan-300 hover:text-cyan-200">
+            ← Back to Post
+        </a>
+
+        <div class="mt-8 rounded-3xl border border-white/10 bg-[#0D1526] p-6 sm:p-8">
+            <h1 class="text-2xl font-extrabold text-white">
+                Edit your post
+            </h1>
+
+            <p class="mt-2 text-sm text-slate-400">
+                Update what you've shared with the DeCode community.
+            </p>
+
+            <form method="post" class="mt-8">
+                {% csrf_token %}
+
+                <label for="{{ form.content.id_for_label }}"
+                       class="mb-3 block text-sm font-semibold text-slate-200">
+                    Post content
+                </label>
+
+                {{ form.content }}
+
+                {% for error in form.content.errors %}
+                    <p class="mt-2 text-sm text-rose-400" role="alert">{{ error }}</p>
+                {% endfor %}
+
+                {% for error in form.non_field_errors %}
+                    <p class="mt-2 text-sm text-rose-400" role="alert">{{ error }}</p>
+                {% endfor %}
+
+                <div class="mt-6 flex flex-wrap items-center justify-end gap-3">
+                    <a href="{% url 'community:detail' pk=post.pk %}"
+                       class="rounded-xl border border-white/10 px-5 py-3 text-sm font-semibold text-slate-300 hover:bg-white/5">
+                        Cancel
+                    </a>
+
+                    <button type="submit"
+                            class="rounded-xl bg-indigo-500 px-6 py-3 text-sm font-bold text-white hover:bg-indigo-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400">
+                        Save Changes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+{% endblock %}

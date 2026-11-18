@@ -1,0 +1,529 @@
+
+{% extends "base.html" %}
+
+{% block title %}Community Post | DeCode{% endblock %}
+
+{% block content %}
+<section class="min-h-[70vh] bg-[#080D19] px-5 py-12">
+    <div class="mx-auto max-w-3xl">
+
+        <a href="{% url 'community:feed' %}"
+           class="text-sm font-medium text-cyan-300 transition hover:text-cyan-200">
+            ← Back to Community
+        </a>
+
+        <article class="mt-8 rounded-3xl border border-white/10 bg-[#0D1526] p-6 sm:p-8">
+
+            <div class="mb-6 flex items-start justify-between gap-4">
+                <div class="min-w-0">
+                    {% with profile=post.author.developer_profile %}
+                        {% if profile.username %}
+                            <a href="{% url 'profiles:detail' username=profile.username %}"
+                               class="font-bold text-white transition hover:text-cyan-300">
+                                {{ post.author.full_name|default:profile.username }}
+                            </a>
+
+                            <p class="mt-1 text-xs text-slate-500">
+                                @{{ profile.username }}
+                            </p>
+                        {% else %}
+                            <p class="font-bold text-white">
+                                {{ post.author.full_name|default:post.author.email }}
+                            </p>
+                        {% endif %}
+                    {% endwith %}
+                </div>
+
+                <time datetime="{{ post.created_at|date:'c' }}"
+                      class="shrink-0 text-xs text-slate-500">
+                    {{ post.created_at|date:"M d, Y" }}
+                </time>
+            </div>
+
+            <div class="whitespace-pre-wrap break-words text-sm leading-8 text-slate-200 sm:text-base">{{ post.content }}</div>
+
+            <div class="mt-8 border-t border-white/10 pt-5">
+                <div class="flex flex-wrap items-center justify-between gap-4">
+
+                    <div class="flex flex-wrap items-center gap-4 text-sm text-slate-400">
+
+                        {% if request.user.is_authenticated %}
+                            <form method="post"
+                                  action="{% url 'community:toggle_like' pk=post.pk %}"
+                                  id="post-detail-like-form">
+                                {% csrf_token %}
+
+                                <button type="submit"
+                                        id="post-detail-like-button"
+                                        aria-pressed="{% if is_liked %}true{% else %}false{% endif %}"
+                                        class="inline-flex items-center gap-2 rounded-xl px-3 py-2 font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 {% if is_liked %}bg-rose-500/10 text-rose-300{% else %}border border-white/10 text-slate-300 hover:bg-white/5{% endif %}">
+                                    <span id="post-detail-like-label">
+                                        {% if is_liked %}♥ Liked{% else %}♡ Like{% endif %}
+                                    </span>
+                                    <span id="post-detail-like-count">{{ post.like_count }}</span>
+                                </button>
+                            </form>
+                        {% else %}
+                            <a href="{% url 'accounts:login' %}?next={% url 'community:detail' pk=post.pk %}"
+                               class="rounded-xl border border-white/10 px-3 py-2 font-semibold text-slate-300 hover:bg-white/5">
+                                ♡ Like {{ post.like_count }}
+                            </a>
+                        {% endif %}
+
+                        <a href="#comments"
+                           class="transition hover:text-cyan-300">
+                            <span id="post-detail-comment-count">{{ post.comment_count }}</span>
+                            Comments
+                        </a>
+
+                        <button type="button"
+                                id="post-detail-share-button"
+                                class="rounded-xl border border-white/10 px-3 py-2 font-semibold text-slate-300 transition hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400">
+                            Share
+                        </button>
+                    </div>
+
+                    {% if request.user.is_authenticated and request.user == post.author %}
+                        <div class="flex gap-3">
+                            <a href="{% url 'community:edit' pk=post.pk %}"
+                               class="rounded-xl border border-white/10 px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-white/5">
+                                Edit
+                            </a>
+
+                            <a href="{% url 'community:delete' pk=post.pk %}"
+                               class="rounded-xl border border-rose-400/20 px-4 py-2 text-sm font-semibold text-rose-300 hover:bg-rose-400/10">
+                                Delete
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </article>
+
+        <!-- COMMUNITY DISCUSSION -->
+        <section id="comments"
+                 class="mt-8 rounded-3xl border border-white/10 bg-[#0D1526] p-6 sm:p-8"
+                 aria-labelledby="comments-heading">
+
+            <div class="mb-7">
+                <h2 id="comments-heading" class="text-xl font-extrabold text-white">
+                    Discussion
+                </h2>
+                <p class="mt-2 text-sm text-slate-400">
+                    Share your thoughts and connect with other developers.
+                </p>
+            </div>
+
+            {% if request.user.is_authenticated %}
+                <form id="community-comment-form"
+                      method="post"
+                      action="{% url 'community:create_comment' pk=post.pk %}"
+                      class="mb-8">
+                    {% csrf_token %}
+
+                    <label for="{{ comment_form.content.id_for_label }}"
+                           class="mb-3 block text-sm font-semibold text-slate-200">
+                        Write a comment
+                    </label>
+
+                    {{ comment_form.content }}
+
+                    <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+                        <p class="text-xs text-slate-500">
+                            Maximum 2,000 characters
+                        </p>
+
+                        <button type="submit"
+                                id="community-comment-submit"
+                                class="rounded-xl bg-indigo-500 px-5 py-3 text-sm font-bold text-white transition hover:bg-indigo-400 disabled:cursor-wait disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400">
+                            Post Comment
+                        </button>
+                    </div>
+                </form>
+            {% else %}
+                <div class="mb-8 rounded-2xl border border-white/10 bg-[#080D19] p-5">
+                    <p class="text-sm text-slate-400">
+                        Sign in to join this discussion.
+                    </p>
+
+                    <a href="{% url 'accounts:login' %}?next={% url 'community:detail' pk=post.pk %}"
+                       class="mt-4 inline-flex rounded-xl bg-indigo-500 px-5 py-2.5 text-sm font-bold text-white hover:bg-indigo-400">
+                        Sign In
+                    </a>
+                </div>
+            {% endif %}
+
+            <p id="community-action-status"
+               class="mb-4 text-sm text-slate-400"
+               role="status"
+               aria-live="polite"></p>
+
+            <div id="community-comments-list" class="space-y-4">
+                {% for comment in comments %}
+                    <article data-comment-id="{{ comment.pk }}"
+                             class="community-comment rounded-2xl border border-white/[0.07] bg-[#080D19] p-5">
+
+                        <div class="flex items-start gap-3">
+                            {% with profile=comment.author.developer_profile %}
+                                {% if profile.avatar %}
+                                    <img src="{{ profile.avatar.url }}"
+                                         alt=""
+                                         loading="lazy"
+                                         class="h-10 w-10 shrink-0 rounded-xl border border-white/10 object-cover">
+                                {% else %}
+                                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/10 text-sm font-bold text-indigo-300">
+                                        {{ comment.author.email|first|upper }}
+                                    </div>
+                                {% endif %}
+
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <div class="min-w-0">
+                                            {% if profile.username %}
+                                                <a href="{% url 'profiles:detail' username=profile.username %}"
+                                                   class="text-sm font-bold text-white hover:text-cyan-300">
+                                                    {{ comment.author.full_name|default:profile.username }}
+                                                </a>
+                                                <p class="text-xs text-slate-500">
+                                                    @{{ profile.username }}
+                                                </p>
+                                            {% else %}
+                                                <p class="text-sm font-bold text-white">
+                                                    {{ comment.author.full_name|default:comment.author.email }}
+                                                </p>
+                                            {% endif %}
+                                        </div>
+
+                                        <time datetime="{{ comment.created_at|date:'c' }}"
+                                              class="text-xs text-slate-500">
+                                            {{ comment.created_at|timesince }} ago
+                                        </time>
+                                    </div>
+
+                                    <p class="mt-3 whitespace-pre-wrap break-words text-sm leading-7 text-slate-300">{{ comment.content }}</p>
+
+                                    {% if request.user.is_authenticated and request.user == comment.author %}
+                                        <form method="post"
+                                              action="{% url 'community:delete_comment' pk=post.pk comment_id=comment.pk %}"
+                                              class="community-comment-delete-form mt-4">
+                                            {% csrf_token %}
+                                            <button type="submit"
+                                                    class="text-xs font-semibold text-rose-300 transition hover:text-rose-200">
+                                                Delete Comment
+                                            </button>
+                                        </form>
+                                    {% endif %}
+                                </div>
+                            {% endwith %}
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+
+            <div id="community-comments-empty"
+                 class="{% if comments %}hidden {% endif %}rounded-2xl border border-dashed border-white/10 p-8 text-center">
+                <p class="text-sm font-semibold text-slate-300">
+                    No comments yet.
+                </p>
+                <p class="mt-2 text-xs text-slate-500">
+                    Be the first to join the discussion.
+                </p>
+            </div>
+        </section>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(() => {
+    "use strict";
+
+    const status = document.getElementById("community-action-status");
+    const likeForm = document.getElementById("post-detail-like-form");
+    const likeButton = document.getElementById("post-detail-like-button");
+    const likeLabel = document.getElementById("post-detail-like-label");
+    const likeCount = document.getElementById("post-detail-like-count");
+    const shareButton = document.getElementById("post-detail-share-button");
+
+    const commentForm = document.getElementById("community-comment-form");
+    const commentSubmit = document.getElementById("community-comment-submit");
+    const commentsList = document.getElementById("community-comments-list");
+    const commentsEmpty = document.getElementById("community-comments-empty");
+    const commentCount = document.getElementById("post-detail-comment-count");
+
+    function announce(message) {
+        if (status) {
+            status.textContent = message;
+        }
+    }
+
+    function updateEmptyState() {
+        if (!commentsList || !commentsEmpty) return;
+
+        commentsEmpty.classList.toggle(
+            "hidden",
+            commentsList.querySelectorAll(".community-comment").length > 0
+        );
+    }
+
+    function csrfToken() {
+        return commentForm?.querySelector(
+            'input[name="csrfmiddlewaretoken"]'
+        )?.value || document.querySelector(
+            'input[name="csrfmiddlewaretoken"]'
+        )?.value || "";
+    }
+
+    async function postForm(url, body) {
+        const response = await fetch(url, {
+            method: "POST",
+            credentials: "same-origin",
+            body: body,
+            headers: {
+                "Accept": "application/json",
+                "X-Requested-With": "XMLHttpRequest",
+                "X-CSRFToken": csrfToken()
+            }
+        });
+
+        if (response.redirected) {
+            window.location.assign(response.url);
+            throw new Error("Authentication required.");
+        }
+
+        const contentType = response.headers.get("content-type") || "";
+
+        if (!contentType.includes("application/json")) {
+            throw new Error("Unexpected server response.");
+        }
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            const message = data.errors?.content
+                ?.map((item) => item.message)
+                .join(" ");
+
+            throw new Error(message || "Request failed. Please try again.");
+        }
+
+        return data;
+    }
+
+    // LIKE / UNLIKE
+    if (likeForm && likeButton && likeLabel && likeCount) {
+        likeForm.addEventListener("submit", async (event) => {
+            event.preventDefault();
+
+            if (likeButton.disabled) return;
+
+            likeButton.disabled = true;
+            likeButton.classList.add("opacity-60");
+
+            try {
+                const data = await postForm(
+                    likeForm.action,
+                    new FormData(likeForm)
+                );
+
+                likeLabel.textContent = data.liked ? "♥ Liked" : "♡ Like";
+                likeCount.textContent = String(data.like_count);
+                likeButton.setAttribute("aria-pressed", String(data.liked));
+
+                likeButton.classList.toggle("bg-rose-500/10", data.liked);
+                likeButton.classList.toggle("text-rose-300", data.liked);
+                likeButton.classList.toggle("border", !data.liked);
+                likeButton.classList.toggle("border-white/10", !data.liked);
+                likeButton.classList.toggle("text-slate-300", !data.liked);
+                likeButton.classList.toggle("hover:bg-white/5", !data.liked);
+
+                announce(data.liked ? "Post liked." : "Like removed.");
+            } catch (error) {
+                announce(error.message);
+            } finally {
+                likeButton.disabled = false;
+                likeButton.classList.remove("opacity-60");
+            }
+        });
+    }
+
+    // SHARE POST
+    if (shareButton) {
+        shareButton.addEventListener("click", async () => {
+            const url = window.location.href.split("#")[0];
+
+            try {
+                if (navigator.share) {
+                    await navigator.share({
+                        title: "DeCode Community Post",
+                        url: url
+                    });
+                    return;
+                }
+
+                await navigator.clipboard.writeText(url);
+                announce("Post link copied to clipboard.");
+            } catch (error) {
+                if (error.name !== "AbortError") {
+                    announce("Unable to share. Please copy the page URL.");
+                }
+            }
+        });
+    }
+
+    // BUILD A NEW COMMENT SAFELY
+    function createCommentElement(comment) {
+        const article = document.createElement("article");
+        article.className =
+            "community-comment rounded-2xl border border-white/[0.07] " +
+            "bg-[#080D19] p-5";
+        article.dataset.commentId = String(comment.id);
+
+        const wrapper = document.createElement("div");
+        wrapper.className = "flex items-start gap-3";
+
+        const avatar = document.createElement("div");
+        avatar.className =
+            "flex h-10 w-10 shrink-0 items-center justify-center " +
+            "rounded-xl bg-indigo-500/10 text-sm font-bold text-indigo-300";
+        avatar.textContent = (comment.author_name || "?")
+            .charAt(0).toUpperCase();
+
+        const body = document.createElement("div");
+        body.className = "min-w-0 flex-1";
+
+        const header = document.createElement("div");
+        header.className =
+            "flex flex-wrap items-center justify-between gap-2";
+
+        const author = document.createElement("strong");
+        author.className = "text-sm font-bold text-white";
+        author.textContent = comment.author_name;
+
+        const time = document.createElement("time");
+        time.className = "text-xs text-slate-500";
+        time.textContent = "Just now";
+        time.dateTime = comment.created_at;
+
+        header.append(author, time);
+
+        const content = document.createElement("p");
+        content.className =
+            "mt-3 whitespace-pre-wrap break-words text-sm leading-7 text-slate-300";
+        content.textContent = comment.content;
+
+        body.append(header, content);
+
+        if (comment.can_delete && commentForm) {
+            const deleteForm = document.createElement("form");
+            deleteForm.method = "post";
+            deleteForm.className =
+                "community-comment-delete-form mt-4";
+
+            deleteForm.action =
+                commentForm.action + encodeURIComponent(comment.id) + "/delete/";
+
+            const csrf = document.createElement("input");
+            csrf.type = "hidden";
+            csrf.name = "csrfmiddlewaretoken";
+            csrf.value = csrfToken();
+
+            const deleteButton = document.createElement("button");
+            deleteButton.type = "submit";
+            deleteButton.className =
+                "text-xs font-semibold text-rose-300 " +
+                "transition hover:text-rose-200";
+            deleteButton.textContent = "Delete Comment";
+
+            deleteForm.append(csrf, deleteButton);
+            body.append(deleteForm);
+        }
+
+        wrapper.append(avatar, body);
+        article.append(wrapper);
+
+        return article;
+    }
+
+    // ADD COMMENT WITHOUT RELOADING
+    if (commentForm && commentSubmit && commentsList) {
+        commentForm.addEventListener("submit", async (event) => {
+            event.preventDefault();
+
+            if (commentSubmit.disabled) return;
+
+            commentSubmit.disabled = true;
+            commentSubmit.textContent = "Posting...";
+
+            try {
+                const data = await postForm(
+                    commentForm.action,
+                    new FormData(commentForm)
+                );
+
+                const element = createCommentElement(data.comment);
+                commentsList.append(element);
+
+                commentCount.textContent = String(data.comment_count);
+
+                commentForm.reset();
+                updateEmptyState();
+                announce("Comment posted successfully.");
+            } catch (error) {
+                announce(error.message);
+            } finally {
+                commentSubmit.disabled = false;
+                commentSubmit.textContent = "Post Comment";
+            }
+        });
+    }
+
+    // DELETE OWN COMMENT WITHOUT RELOADING
+    if (commentsList) {
+        commentsList.addEventListener("submit", async (event) => {
+            const form = event.target.closest(
+                ".community-comment-delete-form"
+            );
+
+            if (!form) return;
+
+            event.preventDefault();
+
+            if (!window.confirm("Delete this comment permanently?")) {
+                return;
+            }
+
+            const button = form.querySelector('button[type="submit"]');
+            if (!button || button.disabled) return;
+
+            button.disabled = true;
+            button.textContent = "Deleting...";
+
+            try {
+                const data = await postForm(
+                    form.action,
+                    new FormData(form)
+                );
+
+                const article = form.closest(".community-comment");
+
+                if (article) {
+                    article.remove();
+                }
+
+                commentCount.textContent = String(data.comment_count);
+                updateEmptyState();
+                announce("Comment deleted successfully.");
+            } catch (error) {
+                announce(error.message);
+                button.disabled = false;
+                button.textContent = "Delete Comment";
+            }
+        });
+    }
+
+    updateEmptyState();
+})();
+</script>
+{% endblock %}

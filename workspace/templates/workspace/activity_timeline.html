@@ -1,0 +1,141 @@
+
+{% extends "base.html" %}
+
+{% block title %}Activity Timeline | {{ project.title }} | DeCode{% endblock %}
+
+{% block content %}
+<section class="min-h-screen bg-[#080D19] px-4 py-10 text-slate-100 sm:px-6 lg:px-8">
+    <div class="mx-auto max-w-5xl">
+
+        <!-- HEADER -->
+        <div class="mb-8 flex flex-wrap items-start justify-between gap-4">
+            <div>
+                <p class="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-cyan-400">
+                    Project Workspace
+                </p>
+
+                <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">
+                    Activity Timeline
+                </h1>
+
+                <p class="mt-3 text-sm text-slate-400">
+                    Recent activity in {{ project.title }}
+                </p>
+            </div>
+
+            <a href="{% url 'workspace:dashboard' project.slug %}"
+               class="rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-medium text-slate-200 transition hover:bg-white/10">
+                Back to Workspace
+            </a>
+        </div>
+
+        <!-- ACTIVITY LIST -->
+        <div class="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03]">
+
+            {% for activity in activities %}
+                <div class="flex gap-4 border-b border-white/[0.07] p-5 last:border-b-0 sm:p-6">
+
+                    <!-- TIMELINE ICON -->
+                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-indigo-400/20 bg-indigo-500/10 text-indigo-300">
+                        {% if activity.action == "TASK_COMPLETED" %}
+                            <span aria-hidden="true">✓</span>
+                        {% elif activity.action == "TASK_DELETED" %}
+                            <span aria-hidden="true">×</span>
+                        {% elif activity.action == "TASK_CREATED" %}
+                            <span aria-hidden="true">+</span>
+                        {% elif activity.action == "TASK_ASSIGNED" %}
+                            <span aria-hidden="true">→</span>
+                        {% else %}
+                            <span aria-hidden="true">•</span>
+                        {% endif %}
+                    </div>
+
+                    <!-- ACTIVITY DETAILS -->
+                    <div class="min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="font-semibold text-slate-100">
+                                {% if activity.actor %}
+                                    {{ activity.actor }}
+                                {% else %}
+                                    Former developer
+                                {% endif %}
+                            </span>
+
+                            <span class="text-sm text-slate-400">
+                                {{ activity.get_action_display|lower }}
+                            </span>
+                        </div>
+
+                        <p class="mt-2 break-words text-sm font-medium text-cyan-200">
+                            {{ activity.task_title }}
+                        </p>
+
+                        {% if activity.action == "TASK_STATUS_CHANGED" or activity.action == "TASK_COMPLETED" or activity.action == "TASK_REOPENED" %}
+                            <p class="mt-2 text-xs text-slate-400">
+                                {{ activity.details.old_status }}
+                                →
+                                {{ activity.details.new_status }}
+                            </p>
+                        {% endif %}
+
+                        {% if activity.action == "TASK_UPDATED" and activity.details.changed_fields %}
+                            <p class="mt-2 text-xs text-slate-400">
+                                Updated:
+                                {{ activity.details.changed_fields|join:", " }}
+                            </p>
+                        {% endif %}
+
+                        <time datetime="{{ activity.created_at|date:'c' }}"
+                              class="mt-3 block text-xs text-slate-500">
+                            {{ activity.created_at|date:"M d, Y" }}
+                            at
+                            {{ activity.created_at|time:"g:i A" }}
+                        </time>
+                    </div>
+                </div>
+            {% empty %}
+                <div class="px-6 py-16 text-center">
+                    <h2 class="text-lg font-semibold text-slate-200">
+                        No activity yet
+                    </h2>
+                    <p class="mt-2 text-sm text-slate-400">
+                        Task activity will appear here as your team works.
+                    </p>
+                </div>
+            {% endfor %}
+
+        </div>
+
+        <!-- PAGINATION -->
+        {% if page_obj.has_other_pages %}
+            <nav aria-label="Activity pagination"
+                 class="mt-6 flex flex-wrap items-center justify-between gap-3">
+
+                {% if page_obj.has_previous %}
+                    <a href="?page={{ page_obj.previous_page_number }}"
+                       class="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm text-slate-200 hover:bg-white/10">
+                        Previous
+                    </a>
+                {% else %}
+                    <span></span>
+                {% endif %}
+
+                <span class="text-sm text-slate-400">
+                    Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+                </span>
+
+                {% if page_obj.has_next %}
+                    <a href="?page={{ page_obj.next_page_number }}"
+                       class="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm text-slate-200 hover:bg-white/10">
+                        Next
+                    </a>
+                {% else %}
+                    <span></span>
+                {% endif %}
+
+            </nav>
+        {% endif %}
+
+    </div>
+</section>
+{% endblock %}

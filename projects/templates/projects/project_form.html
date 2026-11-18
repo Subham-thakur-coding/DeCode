@@ -1,0 +1,141 @@
+
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }} | DeCode{% endblock %}
+
+{% block content %}
+<section class="relative min-h-screen overflow-hidden bg-[#080D19] px-4 py-12 sm:px-6 lg:py-16">
+
+    <div class="pointer-events-none absolute inset-0 overflow-hidden">
+        <div class="absolute -left-40 top-20 h-96 w-96 rounded-full bg-indigo-600/[0.08] blur-[110px]"></div>
+        <div class="absolute -right-40 bottom-10 h-96 w-96 rounded-full bg-cyan-500/[0.06] blur-[110px]"></div>
+    </div>
+
+    <div class="relative mx-auto max-w-5xl">
+
+        <a href="{% if project %}{% url 'projects:detail' project.slug %}{% else %}{% url 'projects:mine' %}{% endif %}"
+           class="inline-flex items-center gap-2 text-sm font-medium text-slate-400 transition hover:text-white">
+            <span aria-hidden="true">&larr;</span>
+            Back to projects
+        </a>
+
+        <div class="mt-8 max-w-3xl">
+            <p class="text-xs font-bold uppercase tracking-[0.2em] text-cyan-400">
+                PROJECT WORKSPACE
+            </p>
+
+            <h1 class="mt-3 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+                {{ page_title }}<span class="text-cyan-400">.</span>
+            </h1>
+
+            <p class="mt-4 text-sm leading-7 text-slate-400 sm:text-base">
+                Share your vision, define what you want to build,
+                and prepare your project for collaboration.
+            </p>
+        </div>
+
+        <div class="mt-10 grid gap-6 lg:grid-cols-[minmax(0,1fr)_270px]">
+
+            <!-- MAIN FORM -->
+            <div class="min-w-0 rounded-2xl border border-white/10 bg-[#101A2D] p-5 sm:p-8">
+
+                <form method="post" class="space-y-7">
+                    {% csrf_token %}
+
+                    {% if form.non_field_errors %}
+                        <div role="alert" class="rounded-xl border border-red-400/20 bg-red-500/10 p-4 text-sm text-red-300">
+                            {{ form.non_field_errors }}
+                        </div>
+                    {% endif %}
+
+                    {% for field in form %}
+                        <div>
+                            <label for="{{ field.id_for_label }}"
+                                   class="mb-2 block text-sm font-semibold text-slate-200">
+                                {{ field.label }}
+                                {% if field.field.required %}
+                                    <span class="text-cyan-400">*</span>
+                                {% endif %}
+                            </label>
+
+                            {% if field.field.widget.input_type == "checkbox" %}
+                                <div class="flex items-start gap-3 rounded-xl border border-white/10 bg-[#080D19]/60 p-4">
+                                    {{ field }}
+                                    <p class="text-sm leading-6 text-slate-400">
+                                        {% if field.name == "is_public" %}
+                                            Allow other developers to discover this project when published.
+                                        {% else %}
+                                            {{ field.help_text }}
+                                        {% endif %}
+                                    </p>
+                                </div>
+                            {% else %}
+                                {{ field }}
+                            {% endif %}
+
+                            {% if field.help_text and field.field.widget.input_type != "checkbox" %}
+                                <p class="mt-2 text-xs leading-5 text-slate-500">
+                                    {{ field.help_text }}
+                                </p>
+                            {% endif %}
+
+                            {% for error in field.errors %}
+                                <p class="mt-2 text-xs text-red-400">
+                                    {{ error }}
+                                </p>
+                            {% endfor %}
+                        </div>
+                    {% endfor %}
+
+                    <div class="flex flex-col gap-3 border-t border-white/10 pt-7 sm:flex-row sm:items-center">
+
+                        <button type="submit"
+                                class="inline-flex min-h-12 items-center justify-center rounded-xl bg-indigo-600 px-7 text-sm font-bold text-white transition hover:bg-indigo-500">
+                            {{ submit_label|default:"Save project" }}
+                        </button>
+
+                        <a href="{% if project %}{% url 'projects:detail' project.slug %}{% else %}{% url 'projects:mine' %}{% endif %}"
+                           class="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/10 px-6 text-sm font-semibold text-slate-300 transition hover:bg-white/5">
+                            Cancel
+                        </a>
+                    </div>
+                </form>
+
+            </div>
+
+            <!-- SIDEBAR -->
+            <aside class="space-y-5">
+
+                <div class="rounded-2xl border border-white/10 bg-[#101A2D] p-6">
+                    <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-500/10 text-xl font-bold text-indigo-300">
+                        &lt;/&gt;
+                    </div>
+
+                    <h2 class="mt-5 text-base font-bold text-white">
+                        Build something meaningful
+                    </h2>
+
+                    <p class="mt-3 text-sm leading-7 text-slate-400">
+                        Explain the problem your project solves, the technologies involved,
+                        and what contributors will help you achieve.
+                    </p>
+                </div>
+
+                <div class="rounded-2xl border border-cyan-400/10 bg-cyan-400/[0.04] p-6">
+                    <h2 class="text-sm font-bold text-cyan-300">
+                        How collaboration works
+                    </h2>
+
+                    <ol class="mt-4 space-y-4 text-sm leading-6 text-slate-400">
+                        <li><span class="font-bold text-white">01.</span> Create your project.</li>
+                        <li><span class="font-bold text-white">02.</span> Add recruitment roles.</li>
+                        <li><span class="font-bold text-white">03.</span> Publish to the community.</li>
+                        <li><span class="font-bold text-white">04.</span> Review applications and build your team.</li>
+                    </ol>
+                </div>
+
+            </aside>
+        </div>
+    </div>
+</section>
+{% endblock %}

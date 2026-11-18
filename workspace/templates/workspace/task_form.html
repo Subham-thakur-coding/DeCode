@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}{{ form_title }} | DeCode{% endblock %}
+{% block content %}
+<style>
+    /* Scoped to the task editor, so existing DeCode forms are unaffected. */
+    .decode-task-form input:not([type="hidden"]),
+    .decode-task-form textarea,
+    .decode-task-form select {
+        display: block;
+        box-sizing: border-box;
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+        border: 1px solid #64748b;
+        border-radius: 12px;
+        background-color: #111c30;
+        color: #f1f5f9;
+        padding: 12px 14px;
+        font-size: 14px;
+        line-height: 1.5;
+        outline: none;
+        color-scheme: dark;
+        transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    .decode-task-form textarea { min-height: 130px; resize: vertical; }
+    .decode-task-form input::placeholder,
+    .decode-task-form textarea::placeholder { color: #94a3b8; }
+    .decode-task-form input:focus,
+    .decode-task-form textarea:focus,
+    .decode-task-form select:focus {
+        border-color: #22d3ee;
+        box-shadow: 0 0 0 3px rgba(34,211,238,.15);
+    }
+    .decode-task-form select option { background-color: #111c30; color: #f1f5f9; }
+    .decode-task-form input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1); cursor: pointer; }
+    .decode-task-form .errorlist { list-style: none; padding: 0; margin: 8px 0 0; color: #fca5a5; font-size: 13px; }
+</style>
+<section class="relative isolate min-h-[calc(100vh-80px)] overflow-hidden bg-[#080D19] px-4 py-8 text-white sm:px-6 sm:py-12 lg:px-8">
+    <div class="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+        <div class="absolute -left-32 top-20 h-80 w-80 rounded-full bg-indigo-600/10 blur-[110px]"></div>
+        <div class="absolute -right-32 bottom-0 h-80 w-80 rounded-full bg-cyan-500/10 blur-[110px]"></div>
+    </div>
+    <div class="mx-auto w-full max-w-3xl min-w-0">
+        <nav class="mb-8 flex flex-wrap items-center gap-2 text-sm text-slate-400" aria-label="Breadcrumb">
+            <a href="{% url 'projects:mine' %}" class="transition hover:text-cyan-300">My Projects</a>
+            <span>/</span>
+            <a href="{% url 'workspace:dashboard' project.slug %}" class="transition hover:text-cyan-300">Workspace</a>
+            <span>/</span>
+            <span class="text-slate-200">{{ form_title }}</span>
+        </nav>
+        <header class="mb-7">
+            <span class="inline-flex rounded-full border border-indigo-400/30 bg-indigo-500/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-indigo-300">DeCode Workspace</span>
+            <h1 class="mt-4 text-2xl font-bold tracking-tight sm:text-3xl lg:text-4xl">{{ form_title }}</h1>
+            <p class="mt-3 text-sm leading-6 text-slate-400 sm:text-base">
+                {% if is_edit %}Update the task details, assignment, and deadline.{% else %}Create a task and assign it to a project team member.{% endif %}
+            </p>
+        </header>
+        <div class="mb-6 rounded-2xl border border-indigo-400/20 bg-indigo-500/[0.06] p-4 sm:p-5">
+            <p class="text-xs font-medium uppercase tracking-wider text-indigo-300">Project</p>
+            <p class="mt-1 break-words font-semibold text-white">{{ project.title }}</p>
+        </div>
+        <div class="min-w-0 overflow-hidden rounded-2xl border border-slate-600/80 bg-[#0D1526] shadow-2xl shadow-black/20">
+            <div class="border-b border-slate-700 px-5 py-5 sm:px-8">
+                <h2 class="text-lg font-semibold">Task Information</h2>
+                <p class="mt-1 text-sm text-slate-400">Fields marked * are required.</p>
+            </div>
+            <form method="post" class="decode-task-form min-w-0 p-5 sm:p-8">
+                {% csrf_token %}
+                {% if form.non_field_errors %}
+                    <div class="mb-6 rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-sm text-red-300">{{ form.non_field_errors }}</div>
+                {% endif %}
+                <div class="space-y-6">
+                    {% for field in form %}
+                        <div class="min-w-0">
+                            <label for="{{ field.id_for_label }}" class="mb-2 block text-sm font-semibold text-slate-200">
+                                {{ field.label }}{% if field.field.required %}<span class="ml-1 text-cyan-400">*</span>{% endif %}
+                            </label>
+                            {{ field }}
+                            {% if field.help_text %}<p class="mt-2 text-xs leading-5 text-slate-400">{{ field.help_text }}</p>{% endif %}
+                            {% for error in field.errors %}<p class="mt-2 text-sm text-red-300">{{ error }}</p>{% endfor %}
+                        </div>
+                    {% endfor %}
+                </div>
+                <div class="mt-8 flex flex-col-reverse gap-3 border-t border-slate-700 pt-6 sm:flex-row sm:justify-end">
+                    <a href="{% url 'workspace:dashboard' project.slug %}" class="inline-flex w-full items-center justify-center rounded-xl border border-slate-600 bg-white/5 px-6 py-3 text-sm font-semibold text-slate-200 transition hover:bg-white/10 sm:w-auto">Cancel</a>
+                    <button type="submit" class="inline-flex w-full items-center justify-center rounded-xl bg-gradient-to-r from-indigo-500 to-cyan-500 px-7 py-3 text-sm font-semibold text-white transition hover:opacity-90 sm:w-auto">{{ submit_label }}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+{% endblock %}

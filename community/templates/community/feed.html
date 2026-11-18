@@ -1,0 +1,401 @@
+
+{% extends "base.html" %}
+
+{% block title %}Community | DeCode{% endblock %}
+
+{% block content %}
+<section class="relative isolate min-h-[calc(100vh-80px)] overflow-hidden bg-[#080D19]">
+
+    <div class="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+        <div class="absolute -left-40 top-16 h-96 w-96 rounded-full bg-indigo-600/[0.08] blur-[120px]"></div>
+        <div class="absolute -right-40 top-72 h-96 w-96 rounded-full bg-cyan-500/[0.06] blur-[120px]"></div>
+    </div>
+
+    <div class="mx-auto max-w-5xl px-5 py-12 sm:py-16 lg:px-8">
+
+        <header class="mb-10">
+            <div class="mb-4 inline-flex items-center rounded-full border border-cyan-400/20 bg-cyan-400/[0.06] px-4 py-2 text-xs font-bold uppercase tracking-[0.18em] text-cyan-300">
+                Developer Community
+            </div>
+
+            <h1 class="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+                The DeCode <span class="text-cyan-400">Community.</span>
+            </h1>
+
+            <p class="mt-4 max-w-2xl text-sm leading-7 text-slate-400 sm:text-base">
+                Share your progress, exchange ideas, and discover what other developers are creating.
+            </p>
+        </header>
+
+        {% if request.user.is_authenticated %}
+            <div class="mb-8 rounded-3xl border border-white/[0.08] bg-[#0D1526] p-5 shadow-xl shadow-black/10 sm:p-7">
+
+                <div class="mb-5">
+                    <h2 class="text-lg font-bold text-white">
+                        Share something with the community
+                    </h2>
+                    <p class="mt-1 text-sm text-slate-400">
+                        Tell other developers what you're working on.
+                    </p>
+                </div>
+
+                <form method="post" action="{% url 'community:create' %}">
+                    {% csrf_token %}
+
+                    <label for="{{ post_form.content.id_for_label }}"
+                           class="mb-2 block text-sm font-semibold text-slate-200">
+                        Your post
+                    </label>
+
+                    {{ post_form.content }}
+
+                    {% if post_form.content.errors %}
+                        <div class="mt-3 text-sm text-rose-400" role="alert">
+                            {% for error in post_form.content.errors %}
+                                <p>{{ error }}</p>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+
+                    {% if post_form.non_field_errors %}
+                        <div class="mt-3 text-sm text-rose-400" role="alert">
+                            {{ post_form.non_field_errors }}
+                        </div>
+                    {% endif %}
+
+                    <div class="mt-5 flex flex-wrap items-center justify-between gap-4">
+                        <p class="text-xs text-slate-500">
+                            Maximum 5,000 characters
+                        </p>
+
+                        <button
+                            type="submit"
+                            class="inline-flex items-center justify-center rounded-xl bg-indigo-500 px-6 py-3 text-sm font-bold text-white transition hover:bg-indigo-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                        >
+                            Publish Post
+                        </button>
+                    </div>
+                </form>
+            </div>
+        {% else %}
+            <div class="mb-8 rounded-3xl border border-white/[0.08] bg-[#0D1526] p-6 sm:p-8">
+                <h2 class="text-lg font-bold text-white">
+                    Join the conversation
+                </h2>
+
+                <p class="mt-2 text-sm leading-7 text-slate-400">
+                    Sign in to share your ideas and progress with other developers.
+                </p>
+
+                <a
+                    href="{% url 'accounts:login' %}?next={% url 'community:feed' %}"
+                    class="mt-5 inline-flex rounded-xl bg-indigo-500 px-5 py-3 text-sm font-bold text-white transition hover:bg-indigo-400"
+                >
+                    Sign In
+                </a>
+            </div>
+        {% endif %}
+
+        <div class="mb-5 flex items-center justify-between">
+            <h2 class="text-xl font-bold text-white">Latest Posts</h2>
+            <span class="text-xs font-medium text-slate-500">Newest first</span>
+        </div>
+
+        <div class="space-y-5">
+            {% for post in posts %}
+                <article class="rounded-3xl border border-white/[0.08] bg-[#0D1526] p-5 transition hover:border-white/[0.14] sm:p-7">
+
+                    <div class="mb-5 flex items-center gap-3">
+                        {% with profile=post.author.developer_profile %}
+                            {% if profile.avatar %}
+                                <img
+                                    src="{{ profile.avatar.url }}"
+                                    alt=""
+                                    class="h-12 w-12 shrink-0 rounded-2xl border border-white/10 object-cover"
+                                    loading="lazy"
+                                >
+                            {% else %}
+                                <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-indigo-400/20 bg-indigo-500/10 text-lg font-bold text-indigo-300">
+                                    {{ post.author.email|first|upper }}
+                                </div>
+                            {% endif %}
+
+                            <div class="min-w-0 flex-1">
+                                {% if profile.username %}
+                                    <a
+                                        href="{% url 'profiles:detail' username=profile.username %}"
+                                        class="block truncate text-sm font-bold text-white transition hover:text-cyan-300"
+                                    >
+                                        {{ post.author.full_name|default:profile.username }}
+                                    </a>
+
+                                    <p class="truncate text-xs text-slate-500">
+                                        @{{ profile.username }}
+                                    </p>
+                                {% else %}
+                                    <p class="truncate text-sm font-bold text-white">
+                                        {{ post.author.full_name|default:post.author.email }}
+                                    </p>
+                                    <p class="text-xs text-slate-500">
+                                        DeCode Developer
+                                    </p>
+                                {% endif %}
+                            </div>
+                        {% endwith %}
+
+                        <time
+                            datetime="{{ post.created_at|date:'c' }}"
+                            class="shrink-0 text-xs text-slate-500"
+                        >
+                            {{ post.created_at|timesince }} ago
+                        </time>
+                    </div>
+
+                    <div class="whitespace-pre-wrap break-words text-sm leading-7 text-slate-200 sm:text-base">{{ post.content }}</div>
+
+                    <a
+                        href="{% url 'community:detail' pk=post.pk %}"
+                        class="mt-4 inline-flex text-sm font-semibold text-cyan-300 transition hover:text-cyan-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                    >
+                        View post &amp; discussion →
+                    </a>
+
+                    <div class="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-white/[0.07] pt-4">
+
+                        <div class="flex flex-wrap items-center gap-5 text-xs font-medium text-slate-400">
+
+                            {% if request.user.is_authenticated %}
+                                <form
+                                    method="post"
+                                    action="{% url 'community:toggle_like' pk=post.pk %}"
+                                    class="community-like-form"
+                                >
+                                    {% csrf_token %}
+
+                                    <button
+                                        type="submit"
+                                        data-liked="{% if post.pk in liked_post_ids %}true{% else %}false{% endif %}"
+                                        aria-pressed="{% if post.pk in liked_post_ids %}true{% else %}false{% endif %}"
+                                        class="community-like-button inline-flex items-center gap-2 rounded-lg px-2 py-1.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 {% if post.pk in liked_post_ids %}bg-rose-500/10 text-rose-300{% else %}text-slate-400 hover:bg-white/5 hover:text-rose-300{% endif %}"
+                                    >
+                                        <svg
+                                            xmlns="http://www.w3.org/2000/svg"
+                                            viewBox="0 0 24 24"
+                                            class="h-4 w-4"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            stroke-width="1.8"
+                                            stroke-linecap="round"
+                                            stroke-linejoin="round"
+                                            aria-hidden="true"
+                                        >
+                                            <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/>
+                                        </svg>
+
+                                        <span class="community-like-label">
+                                            {% if post.pk in liked_post_ids %}Liked{% else %}Like{% endif %}
+                                        </span>
+
+                                        <span class="community-like-count">
+                                            {{ post.like_count }}
+                                        </span>
+                                    </button>
+                                </form>
+                            {% else %}
+                                <a
+                                    href="{% url 'accounts:login' %}?next={% url 'community:feed' %}"
+                                    class="inline-flex items-center gap-2 rounded-lg px-2 py-1.5 text-slate-400 transition hover:text-rose-300"
+                                >
+                                    <span>♡ Like</span>
+                                    <span>{{ post.like_count }}</span>
+                                </a>
+                            {% endif %}
+
+                            <a
+                                href="{% url 'community:detail' pk=post.pk %}"
+                                class="transition hover:text-cyan-300"
+                            >
+                                {{ post.comment_count }} Comment{{ post.comment_count|pluralize }}
+                            </a>
+
+                            <button
+                                type="button"
+                                class="community-share-button inline-flex items-center gap-1.5 transition hover:text-cyan-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                                data-share-url="{% url 'community:detail' pk=post.pk %}"
+                                aria-label="Share this post"
+                            >
+                                Share
+                            </button>
+                        </div>
+
+                        {% if request.user.is_authenticated and request.user == post.author %}
+                            <div class="flex items-center gap-3 text-xs font-semibold">
+                                <a
+                                    href="{% url 'community:edit' pk=post.pk %}"
+                                    class="text-indigo-300 transition hover:text-indigo-200"
+                                >
+                                    Edit
+                                </a>
+
+                                <a
+                                    href="{% url 'community:delete' pk=post.pk %}"
+                                    class="text-rose-300 transition hover:text-rose-200"
+                                >
+                                    Delete
+                                </a>
+                            </div>
+                        {% endif %}
+                    </div>
+                </article>
+            {% empty %}
+                <div class="rounded-3xl border border-dashed border-white/10 bg-white/[0.02] px-6 py-16 text-center">
+                    <h3 class="text-xl font-bold text-white">
+                        No community posts yet
+                    </h3>
+
+                    <p class="mt-3 text-sm leading-7 text-slate-400">
+                        Be the first developer to share something with DeCode.
+                    </p>
+                </div>
+            {% endfor %}
+        </div>
+
+        {% if page_obj.paginator.num_pages > 1 %}
+            <nav class="mt-10 flex items-center justify-center gap-3" aria-label="Community pagination">
+                {% if page_obj.has_previous %}
+                    <a
+                        href="?page={{ page_obj.previous_page_number }}"
+                        class="rounded-xl border border-white/10 px-5 py-3 text-sm font-semibold text-slate-300 transition hover:bg-white/5"
+                    >
+                        Previous
+                    </a>
+                {% endif %}
+
+                <span class="px-3 text-sm text-slate-400">
+                    Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+                </span>
+
+                {% if page_obj.has_next %}
+                    <a
+                        href="?page={{ page_obj.next_page_number }}"
+                        class="rounded-xl border border-white/10 px-5 py-3 text-sm font-semibold text-slate-300 transition hover:bg-white/5"
+                    >
+                        Next
+                    </a>
+                {% endif %}
+            </nav>
+        {% endif %}
+
+        <p id="community-action-status" class="sr-only" role="status" aria-live="polite"></p>
+
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (() => {
+        const status = document.getElementById("community-action-status");
+
+        function announce(message) {
+            if (status) {
+                status.textContent = message;
+            }
+        }
+
+        document.querySelectorAll(".community-like-form").forEach((form) => {
+            form.addEventListener("submit", async (event) => {
+                event.preventDefault();
+
+                const button = form.querySelector(".community-like-button");
+                const label = form.querySelector(".community-like-label");
+                const count = form.querySelector(".community-like-count");
+
+                if (!button || button.disabled) return;
+
+                button.disabled = true;
+                button.classList.add("opacity-60", "cursor-wait");
+
+                try {
+                    const response = await fetch(form.action, {
+                        method: "POST",
+                        body: new FormData(form),
+                        credentials: "same-origin",
+                        headers: {
+                            "Accept": "application/json",
+                            "X-Requested-With": "XMLHttpRequest"
+                        }
+                    });
+
+                    if (response.redirected) {
+                        window.location.assign(response.url);
+                        return;
+                    }
+
+                    if (!response.ok) {
+                        throw new Error("Like request failed.");
+                    }
+
+                    const data = await response.json();
+
+                    if (data.success !== true) {
+                        throw new Error("Unexpected response.");
+                    }
+
+                    button.dataset.liked = String(data.liked);
+                    button.setAttribute("aria-pressed", String(data.liked));
+
+                    label.textContent = data.liked ? "Liked" : "Like";
+                    count.textContent = String(data.like_count);
+
+                    button.classList.toggle("bg-rose-500/10", data.liked);
+                    button.classList.toggle("text-rose-300", data.liked);
+
+                    button.classList.toggle("text-slate-400", !data.liked);
+                    button.classList.toggle("hover:bg-white/5", !data.liked);
+                    button.classList.toggle("hover:text-rose-300", !data.liked);
+
+                    announce(
+                        data.liked
+                            ? "Post liked successfully."
+                            : "Like removed successfully."
+                    );
+                } catch (error) {
+                    announce("Unable to update your like. Please try again.");
+                } finally {
+                    button.disabled = false;
+                    button.classList.remove("opacity-60", "cursor-wait");
+                }
+            });
+        });
+
+        document.querySelectorAll(".community-share-button").forEach((button) => {
+            button.addEventListener("click", async () => {
+                const path = button.dataset.shareUrl;
+                if (!path) return;
+
+                const url = new URL(path, window.location.origin).href;
+
+                try {
+                    if (navigator.share) {
+                        await navigator.share({
+                            title: "DeCode Community Post",
+                            url: url
+                        });
+                        return;
+                    }
+
+                    await navigator.clipboard.writeText(url);
+                    announce("Post link copied to clipboard.");
+                } catch (error) {
+                    if (error.name === "AbortError") return;
+
+                    announce(
+                        "Unable to share automatically. Open the post and copy its URL."
+                    );
+                }
+            });
+        });
+    })();
+</script>
+{% endblock %}

@@ -1,0 +1,194 @@
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth import get_user_model
+from django.contrib.auth.tokens import default_token_generator
+from django.core.mail import send_mail
+from django.db import IntegrityError, transaction
+from django.http import HttpResponse
+from django.shortcuts import redirect, render
+from django.urls import reverse
+from django.utils.encoding import force_bytes, force_str
+from django.utils.http import urlsafe_base64_encode, urlsafe_base64_decode
+from django.views.decorators.http import require_http_methods, require_POST
+
+from .forms import RegisterForm
+
+User = get_user_model()
+
+
+def send_verification_email(request, user):
+    uid = urlsafe_base64_encode(force_bytes(user.pk))
+    token = default_token_generator.make_token(user)
+
+    verification_url = request.build_absolute_uri(
+        reverse(
+            "accounts:verify_email",
+            kwargs={"uidb64": uid, "token": token},
+        )
+    )
+
+    subject = "Verify your DeCode email address"
+
+    message = (
+        f"Hello {user.first_name},\n\n"
+        "Welcome to DeCode!\n\n"
+        "Please verify your email address using this link:\n\n"
+        f"{verification_url}\n\n"
+        "If you did not create this account, ignore this email.\n\n"
+        "Connect. Collaborate. Create.\n"
+        "DeCode — A NetVibe Product"
+    )
+
+    send_mail(
+        subject,
+        message,
+        settings.DEFAULT_FROM_EMAIL,
+        [user.email],
+        fail_silently=False,
+    )
+
+
+@require_http_methods(["GET", "POST"])
+def login_view(request):
+    if request.user.is_authenticated:
+        return redirect("core:home")
+
+    if request.method == "POST":
+        email = request.POST.get("email", "").strip().lower()
+        password = request.POST.get("password", "")
+        remember_me = request.POST.get("remember_me") == "on"
+
+        user = authenticate(
+            request,
+            username=email,
+            password=password,
+        )
+
+        if user is None:
+            messages.error(
+                request,
+                "Invalid email address or password.",
+            )
+            return render(
+                request,
+                "accounts/login.html",
+                {"email": email},
+            )
+
+        # Existing superusers retain admin access.
+        if not user.is_email_verified and not user.is_superuser:
+            messages.error(
+                request,
+                "Please verify your email address before signing in.",
+            )
+            return render(
+                request,
+                "accounts/login.html",
+                {"email": email},
+            )
+
+        login(request, user)
+
+        request.session.set_expiry(
+            1209600 if remember_me else 0
+        )
+
+        messages.success(
+            request,
+            "Welcome back to DeCode!",
+        )
+
+        return redirect("core:home")
+
+    return render(request, "accounts/login.html")
+
+
+@require_http_methods(["GET", "POST"])
+def register_view(request):
+    if request.user.is_authenticated:
+        return redirect("core:home")
+
+    if request.method == "POST":
+        form = RegisterForm(request.POST)
+
+        if form.is_valid():
+            try:
+                with transaction.atomic():
+                    user = form.save()
+                    send_verification_email(request, user)
+
+            except IntegrityError:
+                form.add_error(
+                    "email",
+                    "An account with this email already exists.",
+                )
+
+            except Exception:
+                form.add_error(
+                    None,
+                    "Registration could not be completed. Please try again.",
+                )
+
+            else:
+                messages.success(
+                    request,
+                    "Account created! Check your email verification link.",
+                )
+                return redirect("accounts:login")
+
+    else:
+        form = RegisterForm()
+
+    return render(
+        request,
+        "accounts/register.html",
+        {"form": form},
+    )
+
+
+@require_http_methods(["GET"])
+def verify_email_view(request, uidb64, token):
+    try:
+        uid = force_str(urlsafe_base64_decode(uidb64))
+        user = User.objects.get(pk=uid)
+    except (TypeError, ValueError, OverflowError, User.DoesNotExist):
+        user = None
+
+    if user is None:
+        return HttpResponse(
+            "Invalid verification link.",
+            status=400,
+        )
+
+    if user.is_email_verified:
+        messages.info(request, "Email already verified.")
+        return redirect("accounts:login")
+
+    if not default_token_generator.check_token(user, token):
+        return HttpResponse(
+            "Invalid or expired verification link.",
+            status=400,
+        )
+
+    user.is_email_verified = True
+    user.save(update_fields=["is_email_verified"])
+
+    messages.success(
+        request,
+        "Email verified successfully! You can now sign in.",
+    )
+
+    return redirect("accounts:login")
+
+
+@require_POST
+def logout_view(request):
+    logout(request)
+
+    messages.success(
+        request,
+        "You have successfully signed out of DeCode.",
+    )
+
+    return redirect("accounts:login")

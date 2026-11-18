@@ -1,0 +1,325 @@
+
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase
+from django.urls import reverse
+
+from projects.models import Project, ProjectMembership
+
+from .models import WorkspaceResource
+from .resource_services import (
+    create_file_resource,
+    create_link_resource,
+    delete_project_resource,
+)
+from .storage import WorkspacePrivateStorage
+
+
+User = get_user_model()
+
+
+class WorkspaceResourceDownloadTests(TestCase):
+    """
+    Test private file downloads with isolated temporary storage.
+
+    No test files are written into the real private workspace
+    directory.
+    """
+
+    def setUp(self):
+        self.temporary_directory = TemporaryDirectory()
+        self.addCleanup(self.temporary_directory.cleanup)
+
+        self.storage = WorkspacePrivateStorage(
+            location=self.temporary_directory.name
+        )
+
+        # The FileField storage instance is created when the model
+        # is loaded. Override it directly for this test case.
+        file_field = WorkspaceResource._meta.get_field("file")
+
+        storage_patcher = patch.object(
+            file_field,
+            "storage",
+            self.storage,
+        )
+
+        storage_patcher.start()
+        self.addCleanup(storage_patcher.stop)
+
+        self.owner = User.objects.create_user(
+            email="download-owner@example.com",
+            password="TestPassword123!",
+        )
+
+        self.member = User.objects.create_user(
+            email="download-member@example.com",
+            password="TestPassword123!",
+        )
+
+        self.outsider = User.objects.create_user(
+            email="download-outsider@example.com",
+            password="TestPassword123!",
+        )
+
+        self.project = Project.objects.create(
+            owner=self.owner,
+            title="Download Security Project",
+            slug="download-security-project",
+            summary="Testing secure downloads",
+            description="Private resource download tests",
+            status=Project.Status.IN_PROGRESS,
+        )
+
+        ProjectMembership.objects.create(
+            project=self.project,
+            user=self.member,
+            membership_role=(
+                ProjectMembership.MembershipRole.MEMBER
+            ),
+        )
+
+        self.file_contents = (
+            b"Private DeCode workspace document."
+        )
+
+    def create_file(self):
+        uploaded_file = SimpleUploadedFile(
+            "workspace-notes.txt",
+            self.file_contents,
+            content_type="text/plain",
+        )
+
+        return create_file_resource(
+            project=self.project,
+            user=self.owner,
+            title="Workspace Notes",
+            uploaded_file=uploaded_file,
+        )
+
+    def download_url(self, resource):
+        return reverse(
+            "workspace:resource_download",
+            kwargs={
+                "slug": self.project.slug,
+                "resource_id": resource.pk,
+            },
+        )
+
+    def read_download(self, response):
+        """
+        Consume the streaming response and close its file handle.
+        """
+        try:
+            return b"".join(response.streaming_content)
+        finally:
+            response.close()
+
+    def test_owner_can_download_private_file(self):
+        resource = self.create_file()
+
+        self.client.force_login(self.owner)
+
+        response = self.client.get(
+            self.download_url(resource)
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.streaming)
+
+        self.assertEqual(
+            self.read_download(response),
+            self.file_contents,
+        )
+
+    def test_member_can_download_private_file(self):
+        resource = self.create_file()
+
+        self.client.force_login(self.member)
+
+        response = self.client.get(
+            self.download_url(resource)
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        self.assertEqual(
+            self.read_download(response),
+            self.file_contents,
+        )
+
+    def test_outsider_cannot_download_private_file(self):
+        resource = self.create_file()
+
+        self.client.force_login(self.outsider)
+
+        response = self.client.get(
+            self.download_url(resource)
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_anonymous_user_cannot_download(self):
+        resource = self.create_file()
+
+        response = self.client.get(
+            self.download_url(resource)
+        )
+
+        self.assertEqual(response.status_code, 302)
+
+    def test_completed_project_file_remains_downloadable(self):
+        resource = self.create_file()
+
+        self.project.status = Project.Status.COMPLETED
+        self.project.save(update_fields=["status"])
+
+        self.client.force_login(self.member)
+
+        response = self.client.get(
+            self.download_url(resource)
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        self.assertEqual(
+            self.read_download(response),
+            self.file_contents,
+        )
+
+    def test_resource_from_another_project_returns_404(self):
+        resource = self.create_file()
+
+        other_project = Project.objects.create(
+            owner=self.owner,
+            title="Other Download Project",
+            slug="other-download-project",
+            summary="Separate project",
+            description="Another workspace",
+            status=Project.Status.IN_PROGRESS,
+        )
+
+        self.client.force_login(self.owner)
+
+        url = reverse(
+            "workspace:resource_download",
+            kwargs={
+                "slug": other_project.slug,
+                "resource_id": resource.pk,
+            },
+        )
+
+        response = self.client.get(url)
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_link_resource_cannot_be_downloaded(self):
+        resource = create_link_resource(
+            project=self.project,
+            user=self.owner,
+            title="Documentation",
+            external_url="https://docs.djangoproject.com/",
+        )
+
+        self.client.force_login(self.owner)
+
+        response = self.client.get(
+            self.download_url(resource)
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_missing_stored_file_returns_404(self):
+        resource = self.create_file()
+
+        resource.file.storage.delete(
+            resource.file.name
+        )
+
+        self.client.force_login(self.owner)
+
+        response = self.client.get(
+            self.download_url(resource)
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_private_file_has_no_public_url(self):
+        resource = self.create_file()
+
+        with self.assertRaises(ValueError):
+            _ = resource.file.url
+
+    def test_download_uses_attachment_headers(self):
+        resource = self.create_file()
+
+        self.client.force_login(self.owner)
+
+        response = self.client.get(
+            self.download_url(resource)
+        )
+
+        try:
+            self.assertEqual(response.status_code, 200)
+
+            self.assertIn(
+                "attachment",
+                response["Content-Disposition"],
+            )
+
+            self.assertIn(
+                "workspace-notes.txt",
+                response["Content-Disposition"],
+            )
+
+            self.assertEqual(
+                response["X-Content-Type-Options"],
+                "nosniff",
+            )
+
+            self.assertEqual(
+                response["Cache-Control"],
+                "private, no-store",
+            )
+
+            self.assertEqual(
+                response["Content-Type"],
+                "application/octet-stream",
+            )
+
+        finally:
+            response.close()
+
+    def test_owner_deletion_removes_file_after_commit(self):
+        resource = self.create_file()
+
+        stored_name = resource.file.name
+
+        self.assertTrue(
+            self.storage.exists(stored_name)
+        )
+
+        # TestCase wraps tests in a transaction, so explicitly
+        # execute the registered on_commit callbacks.
+        with self.captureOnCommitCallbacks(
+            execute=True
+        ):
+            delete_project_resource(
+                project=self.project,
+                user=self.owner,
+                resource_id=resource.pk,
+            )
+
+        self.assertFalse(
+            WorkspaceResource.objects.filter(
+                pk=resource.pk
+            ).exists()
+        )
+
+        self.assertFalse(
+            self.storage.exists(stored_name)
+        )

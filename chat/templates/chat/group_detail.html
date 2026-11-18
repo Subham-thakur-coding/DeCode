@@ -1,0 +1,439 @@
+
+{% extends "base.html" %}
+
+{% block title %}{{ conversation.title }} | DeCode{% endblock %}
+
+{% block content %}
+<section class="mx-auto max-w-7xl px-4 py-6 sm:px-5 lg:px-8 lg:py-9">
+
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-4">
+        <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-400">
+                DeCode group chat
+            </p>
+            <h1 class="mt-2 text-2xl font-bold text-white">
+                {{ conversation.title }}
+            </h1>
+        </div>
+
+        <a href="{% url 'chat:group_list' %}"
+           class="rounded-xl border border-white/10 px-4 py-2.5 text-sm text-slate-300 hover:bg-white/5">
+            All groups
+        </a>
+    </div>
+
+    {% if messages %}
+    <div class="mb-5 space-y-3">
+        {% for message in messages %}
+        <p class="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-slate-200">
+            {{ message }}
+        </p>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+
+        <!-- GROUP MESSAGES -->
+        <div class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0D1526]">
+
+            <div class="flex items-center gap-3 border-b border-white/[0.07] px-5 py-4">
+                <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-purple-500/10 text-xl font-bold text-purple-300">
+                    #
+                </div>
+
+                <div class="min-w-0 flex-1">
+                    <h2 class="truncate font-semibold text-white">
+                        {{ conversation.title }}
+                    </h2>
+                    <p id="connection-status"
+                       role="status"
+                       class="mt-1 text-xs text-amber-300">
+                        Connecting...
+                    </p>
+                </div>
+
+                <span class="rounded-full border border-white/10 px-3 py-1 text-xs text-slate-400">
+                    {{ memberships|length }} members
+                </span>
+            </div>
+
+            <div id="message-list"
+                 role="log"
+                 aria-label="Group messages"
+                 aria-live="polite"
+                 aria-relevant="additions"
+                 class="flex h-[460px] flex-col gap-4 overflow-y-auto px-4 py-6 sm:px-6">
+
+                {% for message in chat_messages %}
+                <div class="flex {% if message.sender_id == request.user.pk %}justify-end{% else %}justify-start{% endif %}"
+                     data-message-id="{{ message.pk }}">
+
+                    <div class="max-w-[85%] rounded-2xl px-4 py-3 sm:max-w-[75%] {% if message.sender_id == request.user.pk %}rounded-br-sm bg-indigo-500 text-white{% else %}rounded-bl-sm border border-white/10 bg-[#172238] text-slate-100{% endif %}">
+
+                        {% if message.sender_id != request.user.pk %}
+                        <p class="mb-1 text-xs font-semibold text-cyan-300">
+                            {{ message.sender.full_name|default:message.sender.developer_profile.username|default:message.sender.email }}
+                        </p>
+                        {% endif %}
+
+                        <p class="whitespace-pre-wrap break-words text-sm leading-6">
+                            {{ message.body }}
+                        </p>
+
+                        <p class="mt-1 text-right text-[10px] {% if message.sender_id == request.user.pk %}text-indigo-100{% else %}text-slate-500{% endif %}">
+                            {{ message.created_at|date:"H:i" }}
+                        </p>
+                    </div>
+                </div>
+                {% empty %}
+                <div id="empty-chat" class="my-auto text-center">
+                    <h3 class="font-semibold text-white">
+                        Your group is ready
+                    </h3>
+                    <p class="mt-2 text-sm text-slate-400">
+                        Send the first message to start collaborating.
+                    </p>
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="border-t border-white/[0.07] px-4 py-4 sm:px-6">
+                <p id="chat-error"
+                   role="alert"
+                   class="mb-3 hidden rounded-lg border border-rose-400/20 bg-rose-500/10 px-3 py-2 text-xs text-rose-300"></p>
+
+                <form id="message-form" class="flex items-end gap-3">
+                    <label for="message-input" class="sr-only">
+                        Group message
+                    </label>
+
+                    <textarea id="message-input"
+                              rows="2"
+                              maxlength="5000"
+                              required
+                              disabled
+                              placeholder="Message the group..."
+                              class="max-h-36 min-h-12 flex-1 resize-none rounded-xl border border-white/10 bg-[#080D19] px-4 py-3 text-sm text-white outline-none placeholder:text-slate-500 focus:border-indigo-400/60 disabled:opacity-50"></textarea>
+
+                    <button id="send-button"
+                            type="submit"
+                            disabled
+                            class="min-h-12 rounded-xl bg-indigo-500 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-400 disabled:cursor-not-allowed disabled:opacity-50">
+                        Send
+                    </button>
+                </form>
+
+                <p class="mt-3 text-xs text-slate-600">
+                    Enter to send · Shift + Enter for a new line
+                </p>
+            </div>
+        </div>
+
+        <!-- GROUP MEMBERS -->
+        <aside class="h-fit overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0D1526]">
+
+            <div class="border-b border-white/[0.07] px-5 py-5">
+                <h2 class="font-semibold text-white">Group members</h2>
+                <p class="mt-1 text-xs text-slate-500">
+                    {{ memberships|length }} participants
+                </p>
+            </div>
+
+            <div class="max-h-80 overflow-y-auto">
+                {% for membership in memberships %}
+                <div class="flex items-center gap-3 border-b border-white/[0.05] px-4 py-4 last:border-0">
+                    <div class="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-indigo-500/10 text-sm font-bold text-indigo-300">
+                        {% if membership.user.developer_profile.avatar %}
+                            <img src="{{ membership.user.developer_profile.avatar.url }}"
+                                 alt=""
+                                 class="h-full w-full object-cover">
+                        {% else %}
+                            {{ membership.user.full_name|default:membership.user.email|first|upper }}
+                        {% endif %}
+                    </div>
+
+                    <div class="min-w-0 flex-1">
+                        <p class="truncate text-sm font-semibold text-white">
+                            {{ membership.user.full_name|default:membership.user.developer_profile.username|default:membership.user.email }}
+                        </p>
+                        <p class="text-[11px] text-slate-500">
+                            {{ membership.get_role_display }}
+                        </p>
+                    </div>
+
+                    {% if is_owner and membership.user_id != request.user.pk %}
+                    <form method="post"
+                          action="{% url 'chat:group_remove_member' conversation.pk membership.user.pk %}">
+                        {% csrf_token %}
+                        <button type="submit"
+                                class="rounded-lg border border-rose-400/20 px-2.5 py-1.5 text-xs text-rose-300 hover:bg-rose-500/10"
+                                aria-label="Remove {{ membership.user.email }}">
+                            Remove
+                        </button>
+                    </form>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+
+            {% if is_owner %}
+            <div class="border-t border-white/[0.07] px-5 py-5">
+                <h3 class="text-sm font-semibold text-white">
+                    Invite a developer
+                </h3>
+                <p class="mt-1 text-xs text-slate-500">
+                    Only accepted connections can be invited.
+                </p>
+
+                {% if available_invites %}
+                <form method="post"
+                      action="{% url 'chat:group_add_member' conversation.pk %}"
+                      class="mt-4 space-y-3">
+                    {% csrf_token %}
+
+                    <label for="invite-user" class="sr-only">
+                        Choose a developer
+                    </label>
+
+                    <select id="invite-user"
+                            name="user_id"
+                            required
+                            class="w-full rounded-xl border border-white/10 bg-[#080D19] px-3 py-3 text-sm text-white outline-none focus:border-indigo-400/60">
+                        <option value="">Select developer</option>
+                        {% for developer in available_invites %}
+                        <option value="{{ developer.pk }}">
+                            {{ developer.full_name|default:developer.developer_profile.username|default:developer.email }}
+                        </option>
+                        {% endfor %}
+                    </select>
+
+                    <button type="submit"
+                            class="w-full rounded-xl bg-indigo-500 px-4 py-3 text-sm font-semibold text-white hover:bg-indigo-400">
+                        Add member
+                    </button>
+                </form>
+                {% else %}
+                <p class="mt-4 text-xs text-slate-500">
+                    No additional connected developers available.
+                </p>
+                {% endif %}
+            </div>
+            {% endif %}
+        </aside>
+    </div>
+</section>
+
+{{ conversation.pk|json_script:"chat-conversation-id" }}
+{{ request.user.pk|json_script:"chat-current-user-id" }}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(() => {
+    "use strict";
+
+    const conversationId = JSON.parse(
+        document.getElementById("chat-conversation-id").textContent
+    );
+    const currentUserId = JSON.parse(
+        document.getElementById("chat-current-user-id").textContent
+    );
+
+    const form = document.getElementById("message-form");
+    const input = document.getElementById("message-input");
+    const sendButton = document.getElementById("send-button");
+    const messageList = document.getElementById("message-list");
+    const status = document.getElementById("connection-status");
+    const errorBox = document.getElementById("chat-error");
+
+    const renderedIds = new Set(
+        Array.from(messageList.querySelectorAll("[data-message-id]"))
+            .map(element => String(element.dataset.messageId))
+    );
+
+    const protocol = location.protocol === "https:" ? "wss:" : "ws:";
+    const url = `${protocol}//${location.host}/ws/chat/groups/${conversationId}/`;
+
+    let socket;
+    let reconnectTimer;
+    let reconnectAttempts = 0;
+    let leaving = false;
+
+    function setConnected(connected) {
+        input.disabled = !connected;
+        sendButton.disabled = !connected;
+        status.textContent = connected
+            ? "Connected · Real-time messaging"
+            : "Disconnected";
+        status.classList.toggle("text-emerald-400", connected);
+        status.classList.toggle("text-amber-300", !connected);
+    }
+
+    function showError(text) {
+        errorBox.textContent = text;
+        errorBox.classList.remove("hidden");
+    }
+
+    function clearError() {
+        errorBox.textContent = "";
+        errorBox.classList.add("hidden");
+    }
+
+    function scrollBottom() {
+        messageList.scrollTop = messageList.scrollHeight;
+    }
+
+    function appendMessage(message) {
+        if (!message || message.id == null) return;
+
+        const id = String(message.id);
+        if (renderedIds.has(id)) return;
+        renderedIds.add(id);
+
+        document.getElementById("empty-chat")?.remove();
+
+        const own = Number(message.sender_id) === Number(currentUserId);
+
+        const row = document.createElement("div");
+        row.className = `flex ${own ? "justify-end" : "justify-start"}`;
+        row.dataset.messageId = id;
+
+        const bubble = document.createElement("div");
+        bubble.className = own
+            ? "max-w-[85%] sm:max-w-[75%] rounded-2xl rounded-br-sm bg-indigo-500 px-4 py-3 text-white"
+            : "max-w-[85%] sm:max-w-[75%] rounded-2xl rounded-bl-sm border border-white/10 bg-[#172238] px-4 py-3 text-slate-100";
+
+        if (!own) {
+            const sender = document.createElement("p");
+            sender.className = "mb-1 text-xs font-semibold text-cyan-300";
+            sender.textContent = message.sender_name || "Developer";
+            bubble.appendChild(sender);
+        }
+
+        const body = document.createElement("p");
+        body.className = "whitespace-pre-wrap break-words text-sm leading-6";
+        body.textContent = message.body;
+        bubble.appendChild(body);
+
+        const time = document.createElement("p");
+        time.className = own
+            ? "mt-1 text-right text-[10px] text-indigo-100"
+            : "mt-1 text-right text-[10px] text-slate-500";
+
+        const date = new Date(message.created_at);
+        time.textContent = Number.isNaN(date.getTime())
+            ? ""
+            : date.toLocaleTimeString([], {
+                hour: "2-digit",
+                minute: "2-digit",
+            });
+
+        bubble.appendChild(time);
+        row.appendChild(bubble);
+        messageList.appendChild(row);
+        scrollBottom();
+    }
+
+    function connect() {
+        if (leaving) return;
+
+        status.textContent = "Connecting...";
+        socket = new WebSocket(url);
+
+        socket.addEventListener("open", () => {
+            reconnectAttempts = 0;
+            clearError();
+        });
+
+        socket.addEventListener("message", event => {
+            let payload;
+
+            try {
+                payload = JSON.parse(event.data);
+            } catch {
+                showError("Invalid server response.");
+                return;
+            }
+
+            if (payload.type === "connection.ready") {
+                setConnected(true);
+            } else if (payload.type === "message.new") {
+                appendMessage(payload.message);
+            } else if (payload.type === "error") {
+                showError(payload.message || "Unable to send message.");
+            }
+        });
+
+        socket.addEventListener("error", () => {
+            setConnected(false);
+        });
+
+        socket.addEventListener("close", event => {
+            setConnected(false);
+            if (leaving) return;
+
+            if (event.code === 4401 || event.code === 4403) {
+                showError("You no longer have access to this group.");
+                return;
+            }
+
+            reconnectAttempts += 1;
+            if (reconnectAttempts > 5) {
+                showError("Connection lost. Refresh to try again.");
+                return;
+            }
+
+            status.textContent = "Reconnecting...";
+            const delay = Math.min(
+                1000 * (2 ** (reconnectAttempts - 1)),
+                10000
+            );
+            reconnectTimer = setTimeout(connect, delay);
+        });
+    }
+
+    form.addEventListener("submit", event => {
+        event.preventDefault();
+
+        const body = input.value.trim();
+        if (!body) return;
+
+        if (!socket || socket.readyState !== WebSocket.OPEN) {
+            showError("Chat is disconnected. Please wait.");
+            return;
+        }
+
+        clearError();
+        socket.send(JSON.stringify({
+            type: "message.send",
+            body,
+        }));
+
+        input.value = "";
+        input.focus();
+    });
+
+    input.addEventListener("keydown", event => {
+        if (
+            event.key === "Enter"
+            && !event.shiftKey
+            && !event.isComposing
+        ) {
+            event.preventDefault();
+            form.requestSubmit();
+        }
+    });
+
+    window.addEventListener("pagehide", () => {
+        leaving = true;
+        clearTimeout(reconnectTimer);
+        socket?.close();
+    });
+
+    scrollBottom();
+    connect();
+})();
+</script>
+{% endblock %}

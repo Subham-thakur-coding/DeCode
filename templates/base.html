@@ -1,0 +1,324 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="theme-color" content="#080D19">
+    <meta name="description" content="DeCode by NetVibe — Connect. Collaborate. Create.">
+
+    <title>{% block title %}DeCode — Connect. Collaborate. Create.{% endblock %}</title>
+
+    <!-- DeCode Favicon -->
+    <link
+        rel="icon"
+        type="image/svg+xml"
+        href="{% static 'images/decode-mark.svg' %}"
+    >
+
+    <!-- Tailwind CSS -->
+    <link rel="stylesheet" href="{% static 'css/output.css' %}">
+
+    {% block extra_css %}{% endblock %}
+</head>
+
+<body class="min-h-screen bg-[#080D19] text-slate-100 antialiased selection:bg-indigo-500/30 selection:text-white">
+
+    <div class="flex min-h-screen flex-col">
+
+        <!-- ================= HEADER ================= -->
+        <header class="sticky top-0 z-50 border-b border-white/[0.07] bg-[#080D19]/90 backdrop-blur-2xl">
+
+            <nav
+                class="relative mx-auto flex w-full max-w-7xl items-center justify-between px-5 py-4 lg:px-8"
+                aria-label="Main navigation"
+            >
+
+                <!-- BRAND -->
+                <a
+                    href="{% url 'core:home' %}"
+                    class="group flex shrink-0 items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                    aria-label="DeCode home"
+                >
+                    <span class="relative flex h-10 w-10 items-center justify-center">
+                        <img
+                            src="{% static 'images/decode-mark.svg' %}"
+                            alt=""
+                            class="h-10 w-10 object-contain transition duration-300 group-hover:scale-105"
+                        >
+                    </span>
+
+                    <span class="flex flex-col">
+                        <span class="text-xl font-extrabold tracking-tight text-white">
+                            DeCode<span class="text-cyan-400">.</span>
+                        </span>
+
+                        <span class="mt-0.5 text-[9px] font-semibold uppercase tracking-[0.2em] text-slate-500">
+                            A NetVibe Product
+                        </span>
+                    </span>
+                </a>
+
+                <!-- DESKTOP NAVIGATION -->
+                <div class="hidden min-w-0 items-center gap-4 text-sm font-medium lg:flex xl:gap-6">
+                    <a href="{% url 'core:home' %}" class="text-slate-300 transition hover:text-cyan-300">Home</a>
+                    <a href="{% url 'profiles:directory' %}" class="text-slate-300 transition hover:text-cyan-300">Developers</a>
+                    <a href="{% url 'projects:directory' %}" class="text-slate-300 transition hover:text-cyan-300">Projects</a>
+                    <a href="{% url 'community:feed' %}" class="text-slate-300 transition hover:text-cyan-300">Community</a>
+
+                    {% if request.user.is_authenticated %}
+                        <a href="{% url 'connections:dashboard' %}" class="text-slate-300 transition hover:text-cyan-300">Connections</a>
+                        <a href="{% url 'chat:inbox' %}" class="text-slate-300 transition hover:text-cyan-300">Messages</a>
+                        <a href="{% url 'profiles:me' %}" class="text-slate-300 transition hover:text-cyan-300">My Profile</a>
+                    {% else %}
+                        <a href="{% url 'core:home' %}#features" class="text-slate-400 transition hover:text-white">Features</a>
+                        <a href="{% url 'core:home' %}#about" class="text-slate-400 transition hover:text-white">About</a>
+                    {% endif %}
+                </div>
+
+                <!-- DESKTOP ACTIONS -->
+                <div class="hidden shrink-0 items-center gap-3 lg:flex">
+                    {% if request.user.is_authenticated %}
+                        <span class="max-w-36 truncate text-xs text-slate-400" title="{{ request.user.email }}">
+                            {{ request.user.first_name|default:request.user.email }}
+                        </span>
+
+                        <form method="post" action="{% url 'accounts:logout' %}">
+                            {% csrf_token %}
+                            <button type="submit" class="rounded-xl border border-white/10 px-4 py-2.5 text-sm font-semibold text-slate-200 transition hover:bg-white/5">
+                                Sign out
+                            </button>
+                        </form>
+                    {% else %}
+                        <a href="{% url 'accounts:login' %}" class="text-sm font-semibold text-slate-300 transition hover:text-white">Sign in</a>
+                        <a href="{% url 'core:home' %}#get-started" class="rounded-xl bg-indigo-500 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-400">Get Started</a>
+                    {% endif %}
+                </div>
+
+                <!-- MOBILE MENU BUTTON -->
+                <button
+                    id="mobile-menu-button"
+                    type="button"
+                    class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-slate-300 transition hover:border-indigo-400/40 hover:bg-white/[0.08] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 lg:hidden"
+                    aria-label="Open navigation menu"
+                    aria-expanded="false"
+                    aria-controls="mobile-menu"
+                >
+                    <svg
+                        id="menu-open-icon"
+                        xmlns="http://www.w3.org/2000/svg"
+                        class="h-5 w-5"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        aria-hidden="true"
+                    >
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h16" />
+                    </svg>
+
+                    <svg
+                        id="menu-close-icon"
+                        xmlns="http://www.w3.org/2000/svg"
+                        class="hidden h-5 w-5"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        aria-hidden="true"
+                    >
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6L6 18" />
+                    </svg>
+                </button>
+
+            </nav>
+
+            <!-- MOBILE NAVIGATION -->
+            <div
+                id="mobile-menu"
+                class="hidden border-t border-white/[0.07] bg-[#0B1220] px-5 py-5 lg:hidden"
+                aria-label="Mobile navigation"
+            >
+                <div class="mx-auto flex max-w-7xl flex-col gap-1">
+                    <a href="{% url 'core:home' %}" class="rounded-lg px-4 py-3 text-sm font-medium text-slate-200 hover:bg-white/5">Home</a>
+                    <a href="{% url 'profiles:directory' %}" class="rounded-lg px-4 py-3 text-sm font-medium text-slate-200 hover:bg-white/5">Developers</a>
+                    <a href="{% url 'projects:directory' %}" class="rounded-lg px-4 py-3 text-sm font-medium text-slate-200 hover:bg-white/5">Projects</a>
+                    <a href="{% url 'community:feed' %}" class="rounded-lg px-4 py-3 text-sm font-medium text-slate-200 hover:bg-white/5">Community</a>
+
+                    {% if request.user.is_authenticated %}
+                        <a href="{% url 'projects:mine' %}" class="rounded-lg px-4 py-3 text-sm font-medium text-slate-200 hover:bg-white/5">My Projects</a>
+                        <a href="{% url 'connections:dashboard' %}" class="rounded-lg px-4 py-3 text-sm font-medium text-slate-200 hover:bg-white/5">Connections</a>
+                        <a href="{% url 'chat:inbox' %}" class="rounded-lg px-4 py-3 text-sm font-medium text-slate-200 hover:bg-white/5">Messages</a>
+                        <a href="{% url 'profiles:me' %}" class="rounded-lg px-4 py-3 text-sm font-medium text-slate-200 hover:bg-white/5">My Profile</a>
+                        <a href="{% url 'profiles:edit' %}" class="rounded-lg px-4 py-3 text-sm font-medium text-slate-200 hover:bg-white/5">Edit Profile</a>
+
+                        <div class="my-2 border-t border-white/10"></div>
+
+                        <form method="post" action="{% url 'accounts:logout' %}">
+                            {% csrf_token %}
+                            <button type="submit" class="w-full rounded-xl border border-white/10 px-4 py-3 text-left text-sm font-semibold text-slate-200 hover:bg-white/5">
+                                Sign out
+                            </button>
+                        </form>
+                    {% else %}
+                        <a href="{% url 'core:home' %}#features" class="rounded-lg px-4 py-3 text-sm font-medium text-slate-400 hover:bg-white/5">Features</a>
+                        <a href="{% url 'core:home' %}#about" class="rounded-lg px-4 py-3 text-sm font-medium text-slate-400 hover:bg-white/5">About</a>
+
+                        <div class="my-2 border-t border-white/10"></div>
+
+                        <a href="{% url 'accounts:login' %}" class="rounded-lg px-4 py-3 text-center text-sm font-semibold text-slate-200 hover:bg-white/5">Sign in</a>
+                        <a href="{% url 'core:home' %}#get-started" class="rounded-xl bg-indigo-500 px-4 py-3 text-center text-sm font-semibold text-white hover:bg-indigo-400">Get Started</a>
+                    {% endif %}
+
+                    <p class="mt-3 text-center text-[10px] font-medium uppercase tracking-[0.18em] text-slate-600">
+                        A NetVibe Product
+                    </p>
+                </div>
+            </div>
+        </header>
+
+        <!-- ================= MAIN CONTENT ================= -->
+        <main class="flex-1">
+            {% block content %}{% endblock %}
+        </main>
+
+        <!-- ================= FOOTER ================= -->
+        <footer class="border-t border-white/[0.07] bg-[#080D19]">
+            <div class="mx-auto max-w-7xl px-5 pb-7 pt-12 lg:px-8">
+
+                <div class="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
+
+                    <!-- FOOTER BRAND -->
+                    <div class="sm:col-span-2 lg:col-span-2">
+                        <a
+                            href="{% url 'core:home' %}"
+                            class="inline-flex items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                            aria-label="DeCode home"
+                        >
+                            <img
+                                src="{% static 'images/decode-mark.svg' %}"
+                                alt=""
+                                class="h-10 w-10 object-contain"
+                            >
+
+                            <span class="flex flex-col">
+                                <span class="text-xl font-extrabold tracking-tight text-white">
+                                    DeCode<span class="text-cyan-400">.</span>
+                                </span>
+
+                                <span class="mt-0.5 text-[9px] font-semibold uppercase tracking-[0.2em] text-slate-500">
+                                    A NetVibe Product
+                                </span>
+                            </span>
+                        </a>
+
+                        <p class="mt-5 max-w-sm text-sm leading-7 text-slate-400">
+                            A space for developers to connect, share ideas, discover opportunities and build meaningful things together.
+                        </p>
+
+                        <p class="mt-4 text-sm font-semibold tracking-wide">
+                            <span class="text-white">Connect.</span>
+                            <span class="text-indigo-400">Collaborate.</span>
+                            <span class="text-cyan-400">Create.</span>
+                        </p>
+                    </div>
+
+                    <!-- EXPLORE LINKS -->
+                    <div>
+                        <h3 class="text-xs font-bold uppercase tracking-[0.18em] text-white">
+                            Explore
+                        </h3>
+
+                        <ul class="mt-5 space-y-3 text-sm">
+                            <li><a href="{% url 'profiles:directory' %}" class="text-slate-400 transition hover:text-cyan-300">Developers</a></li>
+                            <li><a href="{% url 'projects:directory' %}" class="text-slate-400 transition hover:text-cyan-300">Projects</a></li>
+                            <li><a href="{% url 'community:feed' %}" class="text-slate-400 transition hover:text-cyan-300">Community</a></li>
+
+                            {% if request.user.is_authenticated %}
+                                <li><a href="{% url 'projects:mine' %}" class="text-slate-400 transition hover:text-cyan-300">My Projects</a></li>
+                                <li><a href="{% url 'connections:dashboard' %}" class="text-slate-400 transition hover:text-cyan-300">Connections</a></li>
+                                <li><a href="{% url 'chat:inbox' %}" class="text-slate-400 transition hover:text-cyan-300">Messages</a></li>
+                                <li><a href="{% url 'profiles:me' %}" class="text-slate-400 transition hover:text-cyan-300">My Profile</a></li>
+                            {% endif %}
+
+                            <li><a href="{% url 'core:home' %}" class="text-slate-400 transition hover:text-cyan-300">Home</a></li>
+                            <li><a href="{% url 'core:home' %}#features" class="text-slate-400 transition hover:text-cyan-300">Features</a></li>
+                            <li><a href="{% url 'core:home' %}#about" class="text-slate-400 transition hover:text-cyan-300">About DeCode</a></li>
+                        </ul>
+                    </div>
+
+                    <!-- BRAND LINKS -->
+                    <div>
+                        <h3 class="text-xs font-bold uppercase tracking-[0.18em] text-white">
+                            Our Brand
+                        </h3>
+
+                        <ul class="mt-5 space-y-3 text-sm">
+                            <li><span class="text-slate-400">A NetVibe Product</span></li>
+                            <li><span class="text-slate-400">Built for Developers</span></li>
+                            <li><span class="text-slate-400">Designed for Collaboration</span></li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- FOOTER BOTTOM -->
+                <div class="mt-12 flex flex-col gap-3 border-t border-white/[0.07] pt-6 text-xs text-slate-600 sm:flex-row sm:items-center sm:justify-between">
+                    <p>© {% now "Y" %} DeCode. All rights reserved.</p>
+                    <p>A product by <span class="font-semibold text-slate-400">NetVibe</span></p>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- ================= MOBILE MENU SCRIPT ================= -->
+    <script>
+        (() => {
+            const menuButton = document.getElementById("mobile-menu-button");
+            const mobileMenu = document.getElementById("mobile-menu");
+            const openIcon = document.getElementById("menu-open-icon");
+            const closeIcon = document.getElementById("menu-close-icon");
+
+            if (!menuButton || !mobileMenu) return;
+
+            function setMenuOpen(isOpen) {
+                mobileMenu.classList.toggle("hidden", !isOpen);
+                openIcon?.classList.toggle("hidden", isOpen);
+                closeIcon?.classList.toggle("hidden", !isOpen);
+
+                menuButton.setAttribute("aria-expanded", String(isOpen));
+                menuButton.setAttribute(
+                    "aria-label",
+                    isOpen ? "Close navigation menu" : "Open navigation menu"
+                );
+            }
+
+            menuButton.addEventListener("click", () => {
+                const isOpen = menuButton.getAttribute("aria-expanded") === "true";
+                setMenuOpen(!isOpen);
+            });
+
+            mobileMenu.querySelectorAll("a").forEach((link) => {
+                link.addEventListener("click", () => setMenuOpen(false));
+            });
+
+            document.addEventListener("keydown", (event) => {
+                if (event.key === "Escape") {
+                    setMenuOpen(false);
+                    menuButton.focus();
+                }
+            });
+
+            window.addEventListener("resize", () => {
+                if (window.innerWidth >= 1024) {
+                    setMenuOpen(false);
+                }
+            });
+        })();
+    </script>
+
+    {% block extra_js %}{% endblock %}
+
+</body>
+</html>

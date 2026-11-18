@@ -1,0 +1,356 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Edit Developer Profile | DeCode{% endblock %}
+
+{% block content %}
+<section class="min-h-screen bg-[#080D19] px-4 py-12 sm:px-6 lg:py-16">
+
+    <div class="mx-auto max-w-5xl">
+
+        <div class="mb-10">
+            <a href="{% url 'profiles:my_profile' %}"
+               class="text-sm font-medium text-cyan-400 hover:text-cyan-300">
+                ← Back to profile
+            </a>
+
+            <p class="mt-8 text-xs font-bold uppercase tracking-[0.2em] text-cyan-400">
+                DEVELOPER IDENTITY
+            </p>
+
+            <h1 class="mt-3 text-3xl font-extrabold text-white sm:text-4xl">
+                Edit your profile
+            </h1>
+
+            <p class="mt-3 text-sm text-slate-400">
+                Tell the community who you are and what you love building.
+            </p>
+        </div>
+
+        {% if form.errors %}
+        <div role="alert"
+             class="mb-8 rounded-xl border border-red-400/20 bg-red-500/10 p-5 text-sm text-red-200">
+            <p class="font-bold">Please correct these errors:</p>
+
+            {% for field in form %}
+                {% for error in field.errors %}
+                    <p class="mt-2">{{ field.label }}: {{ error }}</p>
+                {% endfor %}
+            {% endfor %}
+
+            {% for error in form.non_field_errors %}
+                <p class="mt-2">{{ error }}</p>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <form method="post"
+              enctype="multipart/form-data"
+              class="space-y-8">
+
+            {% csrf_token %}
+
+            <!-- AVATAR -->
+            <div class="rounded-2xl border border-white/10 bg-[#111B2E] p-6 sm:p-8">
+
+                <h2 class="mb-6 text-lg font-bold text-white">
+                    Profile picture
+                </h2>
+
+                <div class="flex flex-wrap items-center gap-6">
+
+                    {% if profile.avatar %}
+                        <img
+                            id="avatarPreview"
+                            src="{{ profile.avatar.url }}"
+                            alt="Your avatar"
+                            class="h-24 w-24 rounded-2xl border border-white/10 object-cover"
+                        >
+                    {% else %}
+                        <div id="avatarPlaceholder"
+                             class="flex h-24 w-24 items-center justify-center rounded-2xl bg-indigo-500/20 text-3xl font-bold text-indigo-300">
+                            {{ request.user.first_name|first|upper|default:"D" }}
+                        </div>
+                        <img
+                            id="avatarPreview"
+                            src=""
+                            alt="Avatar preview"
+                            class="hidden h-24 w-24 rounded-2xl border border-white/10 object-cover"
+                        >
+                    {% endif %}
+
+                    <div class="min-w-0 flex-1">
+                        <input
+                            id="id_avatar"
+                            name="avatar"
+                            type="file"
+                            accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                            class="block w-full max-w-sm text-sm text-slate-400 file:mr-4 file:rounded-lg file:border-0 file:bg-indigo-500/15 file:px-4 file:py-2 file:font-semibold file:text-indigo-300"
+                        >
+
+                        <p class="mt-3 text-xs text-slate-500">
+                            JPG, PNG or WebP. Maximum 5 MB.
+                        </p>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- BASIC DETAILS -->
+            <div class="rounded-2xl border border-white/10 bg-[#111B2E] p-6 sm:p-8">
+
+                <h2 class="mb-6 text-lg font-bold text-white">
+                    Basic information
+                </h2>
+
+                <div class="grid gap-6 sm:grid-cols-2">
+
+                    <div>
+                        <label for="id_username"
+                               class="mb-2 block text-sm font-semibold text-slate-300">
+                            Developer username
+                        </label>
+
+                        <input
+                            id="id_username"
+                            name="username"
+                            type="text"
+                            maxlength="100"
+                            pattern="[a-zA-Z0-9_-]+"
+                            required
+                            value="{{ form.username.value|default_if_none:'' }}"
+                            class="w-full rounded-xl border border-white/10 bg-[#080D19] px-4 py-3 text-sm text-white outline-none focus:border-indigo-400"
+                        >
+
+                        <p class="mt-2 text-xs text-slate-500">
+                            Your public profile address uses this username.
+                        </p>
+                    </div>
+
+                    <div>
+                        <label for="id_location"
+                               class="mb-2 block text-sm font-semibold text-slate-300">
+                            Location
+                        </label>
+
+                        <input
+                            id="id_location"
+                            name="location"
+                            type="text"
+                            maxlength="120"
+                            value="{{ form.location.value|default_if_none:'' }}"
+                            placeholder="Kolkata, India"
+                            class="w-full rounded-xl border border-white/10 bg-[#080D19] px-4 py-3 text-sm text-white outline-none focus:border-indigo-400"
+                        >
+                    </div>
+
+                    <div class="sm:col-span-2">
+                        <label for="id_headline"
+                               class="mb-2 block text-sm font-semibold text-slate-300">
+                            Professional headline
+                        </label>
+
+                        <input
+                            id="id_headline"
+                            name="headline"
+                            type="text"
+                            maxlength="160"
+                            value="{{ form.headline.value|default_if_none:'' }}"
+                            placeholder="Python Full Stack Developer | Open Source Enthusiast"
+                            class="w-full rounded-xl border border-white/10 bg-[#080D19] px-4 py-3 text-sm text-white outline-none focus:border-indigo-400"
+                        >
+                    </div>
+
+                    <div class="sm:col-span-2">
+                        <label for="id_bio"
+                               class="mb-2 block text-sm font-semibold text-slate-300">
+                            About me
+                        </label>
+
+                        <textarea
+                            id="id_bio"
+                            name="bio"
+                            rows="6"
+                            maxlength="2000"
+                            placeholder="Share your background, interests and goals..."
+                            class="w-full resize-y rounded-xl border border-white/10 bg-[#080D19] px-4 py-3 text-sm text-white outline-none focus:border-indigo-400"
+                        >{{ form.bio.value|default_if_none:'' }}</textarea>
+                    </div>
+
+                    <div>
+                        <label for="id_experience_level"
+                               class="mb-2 block text-sm font-semibold text-slate-300">
+                            Experience level
+                        </label>
+
+                        <select
+                            id="id_experience_level"
+                            name="experience_level"
+                            class="w-full rounded-xl border border-white/10 bg-[#080D19] px-4 py-3 text-sm text-white outline-none focus:border-indigo-400"
+                        >
+                            {% for value, label in form.fields.experience_level.choices %}
+                                <option value="{{ value }}"
+                                    {% if form.experience_level.value == value %}selected{% endif %}>
+                                    {{ label }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="flex items-center">
+                        <label class="flex cursor-pointer items-center gap-3 text-sm text-slate-300">
+                            <input
+                                type="checkbox"
+                                name="available_for_collaboration"
+                                {% if form.available_for_collaboration.value %}checked{% endif %}
+                                class="h-5 w-5 accent-indigo-500"
+                            >
+                            Available for collaboration
+                        </label>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- SKILLS -->
+            <div class="rounded-2xl border border-white/10 bg-[#111B2E] p-6 sm:p-8">
+
+                <h2 class="text-lg font-bold text-white">Technical skills</h2>
+
+                <p class="mt-2 text-sm text-slate-400">
+                    Select your skills. Hold Ctrl to select multiple on Windows.
+                </p>
+
+                <select
+                    id="id_skills"
+                    name="skills"
+                    multiple
+                    size="8"
+                    class="mt-5 w-full rounded-xl border border-white/10 bg-[#080D19] px-4 py-3 text-sm text-white outline-none focus:border-indigo-400"
+                >
+                    {% for skill in form.fields.skills.queryset %}
+                        <option
+                            value="{{ skill.pk }}"
+                            {% if skill.pk in form.skills.value %}selected{% endif %}
+                        >
+                            {{ skill.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+
+                <p class="mt-3 text-xs text-slate-500">
+                    Skills are managed through the Django admin panel for now.
+                </p>
+            </div>
+
+            <!-- SOCIAL LINKS -->
+            <div class="rounded-2xl border border-white/10 bg-[#111B2E] p-6 sm:p-8">
+
+                <h2 class="mb-6 text-lg font-bold text-white">
+                    Developer links
+                </h2>
+
+                <div class="space-y-5">
+
+                    <div>
+                        <label for="id_github_url" class="mb-2 block text-sm font-semibold text-slate-300">
+                            GitHub
+                        </label>
+
+                        <input
+                            id="id_github_url"
+                            name="github_url"
+                            type="url"
+                            value="{{ form.github_url.value|default_if_none:'' }}"
+                            placeholder="https://github.com/username"
+                            class="w-full rounded-xl border border-white/10 bg-[#080D19] px-4 py-3 text-sm text-white outline-none focus:border-indigo-400"
+                        >
+                    </div>
+
+                    <div>
+                        <label for="id_linkedin_url" class="mb-2 block text-sm font-semibold text-slate-300">
+                            LinkedIn
+                        </label>
+
+                        <input
+                            id="id_linkedin_url"
+                            name="linkedin_url"
+                            type="url"
+                            value="{{ form.linkedin_url.value|default_if_none:'' }}"
+                            placeholder="https://www.linkedin.com/in/username/"
+                            class="w-full rounded-xl border border-white/10 bg-[#080D19] px-4 py-3 text-sm text-white outline-none focus:border-indigo-400"
+                        >
+                    </div>
+
+                    <div>
+                        <label for="id_portfolio_url" class="mb-2 block text-sm font-semibold text-slate-300">
+                            Portfolio website
+                        </label>
+
+                        <input
+                            id="id_portfolio_url"
+                            name="portfolio_url"
+                            type="url"
+                            value="{{ form.portfolio_url.value|default_if_none:'' }}"
+                            placeholder="https://example.com"
+                            class="w-full rounded-xl border border-white/10 bg-[#080D19] px-4 py-3 text-sm text-white outline-none focus:border-indigo-400"
+                        >
+                    </div>
+
+                </div>
+            </div>
+
+            <div class="flex flex-wrap justify-end gap-4">
+                <a
+                    href="{% url 'profiles:my_profile' %}"
+                    class="rounded-xl border border-white/10 px-6 py-3 text-sm font-semibold text-slate-300 hover:bg-white/5"
+                >
+                    Cancel
+                </a>
+
+                <button
+                    type="submit"
+                    class="rounded-xl bg-gradient-to-r from-indigo-500 to-violet-600 px-7 py-3 text-sm font-bold text-white transition hover:from-indigo-400 hover:to-violet-500"
+                >
+                    Save profile
+                </button>
+            </div>
+
+        </form>
+
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const input = document.getElementById("id_avatar");
+    const preview = document.getElementById("avatarPreview");
+    const placeholder = document.getElementById("avatarPlaceholder");
+
+    if (!input || !preview) return;
+
+    input.addEventListener("change", () => {
+        const file = input.files[0];
+        if (!file) return;
+
+        if (file.size > 5 * 1024 * 1024) {
+            alert("Avatar must be 5 MB or smaller.");
+            input.value = "";
+            return;
+        }
+
+        const url = URL.createObjectURL(file);
+        preview.src = url;
+        preview.classList.remove("hidden");
+
+        if (placeholder) {
+            placeholder.classList.add("hidden");
+        }
+
+        preview.onload = () => URL.revokeObjectURL(url);
+    });
+});
+</script>
+{% endblock %}

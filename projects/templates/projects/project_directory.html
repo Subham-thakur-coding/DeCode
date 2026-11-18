@@ -1,0 +1,234 @@
+
+{% extends "base.html" %}
+
+{% block title %}Explore Projects | DeCode{% endblock %}
+
+{% block content %}
+<section class="relative min-h-screen overflow-hidden bg-[#080D19] px-4 py-12 sm:px-6 lg:py-16">
+
+    <div class="pointer-events-none absolute inset-0 overflow-hidden">
+        <div class="absolute -left-48 top-10 h-96 w-96 rounded-full bg-indigo-600/[0.08] blur-[110px]"></div>
+        <div class="absolute -right-48 top-80 h-96 w-96 rounded-full bg-cyan-500/[0.06] blur-[110px]"></div>
+    </div>
+
+    <div class="relative mx-auto max-w-7xl">
+
+        <!-- HEADER -->
+        <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+            <div class="max-w-2xl">
+                <p class="text-xs font-bold uppercase tracking-[0.2em] text-cyan-400">
+                    BUILD TOGETHER
+                </p>
+
+                <h1 class="mt-3 text-3xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-5xl">
+                    Explore projects<span class="text-cyan-400">.</span>
+                </h1>
+
+                <p class="mt-4 text-sm leading-7 text-slate-400 sm:text-base">
+                    Discover what developers are building, find meaningful opportunities,
+                    and collaborate on projects that match your interests.
+                </p>
+            </div>
+
+            <div class="flex flex-col gap-3 sm:flex-row">
+                {% if user.is_authenticated %}
+                    <a href="{% url 'projects:mine' %}"
+                       class="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] px-5 text-sm font-semibold text-slate-200 transition hover:border-white/20 hover:bg-white/[0.08]">
+                        My projects
+                    </a>
+
+                    <a href="{% url 'projects:create' %}"
+                       class="inline-flex min-h-12 items-center justify-center rounded-xl bg-indigo-600 px-5 text-sm font-semibold text-white transition hover:bg-indigo-500">
+                        + Create project
+                    </a>
+                {% else %}
+                    <a href="{% url 'accounts:login' %}"
+                       class="inline-flex min-h-12 items-center justify-center rounded-xl bg-indigo-600 px-5 text-sm font-semibold text-white transition hover:bg-indigo-500">
+                        Sign in to collaborate
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- SEARCH -->
+        <form method="get"
+              action="{% url 'projects:directory' %}"
+              role="search"
+              class="mt-10 rounded-2xl border border-white/10 bg-[#101A2D]/90 p-4 sm:p-5">
+
+            <label for="project-search"
+                   class="mb-3 block text-xs font-bold uppercase tracking-widest text-slate-400">
+                Find your next collaboration
+            </label>
+
+            <div class="flex flex-col gap-3 sm:flex-row">
+                <input id="project-search"
+                       type="search"
+                       name="q"
+                       value="{{ query }}"
+                       maxlength="200"
+                       placeholder="Search projects, technologies, or ideas..."
+                       class="min-h-12 w-full min-w-0 flex-1 rounded-xl border border-white/10 bg-[#080D19] px-4 text-sm text-white outline-none placeholder:text-slate-500 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/10">
+
+                <button type="submit"
+                        class="min-h-12 rounded-xl bg-indigo-600 px-7 text-sm font-bold text-white transition hover:bg-indigo-500">
+                    Search projects
+                </button>
+
+                {% if query %}
+                    <a href="{% url 'projects:directory' %}"
+                       class="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/10 px-5 text-sm font-semibold text-slate-300 transition hover:bg-white/5">
+                        Clear
+                    </a>
+                {% endif %}
+            </div>
+        </form>
+
+        <!-- RESULTS -->
+        <div class="mb-6 mt-10 flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <h2 class="text-xl font-bold text-white">
+                    Discover collaborations
+                </h2>
+                <p class="mt-1 text-sm text-slate-400">
+                    {{ page_obj.paginator.count }} project{{ page_obj.paginator.count|pluralize }} found
+                </p>
+            </div>
+
+            {% if query %}
+                <p class="max-w-full break-words text-xs text-cyan-300">
+                    Results for “{{ query }}”
+                </p>
+            {% endif %}
+        </div>
+
+        {% if page_obj %}
+            <div class="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+
+                {% for project in page_obj %}
+                    <article class="flex min-w-0 flex-col rounded-2xl border border-white/10 bg-[#101A2D]/90 p-5 transition hover:border-indigo-400/30 sm:p-6">
+
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            {% if project.status == "RECRUITING" %}
+                                <span class="rounded-full border border-cyan-400/20 bg-cyan-400/10 px-3 py-1 text-xs font-semibold text-cyan-300">
+                                    Recruiting
+                                </span>
+                            {% elif project.status == "IN_PROGRESS" %}
+                                <span class="rounded-full border border-indigo-400/20 bg-indigo-400/10 px-3 py-1 text-xs font-semibold text-indigo-300">
+                                    In progress
+                                </span>
+                            {% elif project.status == "COMPLETED" %}
+                                <span class="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 text-xs font-semibold text-emerald-300">
+                                    Completed
+                                </span>
+                            {% endif %}
+
+                            <span class="text-xs text-slate-500">
+                                {{ project.created_at|date:"M d, Y" }}
+                            </span>
+                        </div>
+
+                        <h3 class="mt-5 break-words text-xl font-bold text-white">
+                            <a href="{% url 'projects:detail' project.slug %}"
+                               class="transition hover:text-cyan-300">
+                                {{ project.title }}
+                            </a>
+                        </h3>
+
+                        <p class="mt-3 flex-1 break-words text-sm leading-7 text-slate-400">
+                            {{ project.summary|truncatechars:160 }}
+                        </p>
+
+                        <div class="mt-5 flex flex-wrap gap-2">
+                            {% for skill in project.required_skills.all|slice:":4" %}
+                                <span class="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-slate-300">
+                                    {{ skill.name }}
+                                </span>
+                            {% empty %}
+                                <span class="text-xs text-slate-500">
+                                    Skills not specified
+                                </span>
+                            {% endfor %}
+                        </div>
+
+                        <div class="mt-6 border-t border-white/10 pt-5">
+                            <p class="break-words text-xs text-slate-400">
+                                Created by
+                                <span class="font-semibold text-slate-200">
+                                    {{ project.owner.get_full_name|default:project.owner.email }}
+                                </span>
+                            </p>
+
+                            <a href="{% url 'projects:detail' project.slug %}"
+                               class="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-indigo-400/30 bg-indigo-500/10 px-4 text-sm font-semibold text-indigo-200 transition hover:bg-indigo-500/20">
+                                View project
+                            </a>
+                        </div>
+                    </article>
+                {% endfor %}
+
+            </div>
+        {% else %}
+            <div class="rounded-2xl border border-white/10 bg-[#101A2D] px-6 py-16 text-center">
+                <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-500/10 text-2xl text-indigo-300">
+                    &lt;/&gt;
+                </div>
+
+                <h3 class="mt-5 text-xl font-bold text-white">
+                    No projects found
+                </h3>
+
+                <p class="mx-auto mt-3 max-w-md text-sm leading-7 text-slate-400">
+                    {% if query %}
+                        Try another search term or browse all projects.
+                    {% else %}
+                        There are no published projects yet. Be the first to start a collaboration.
+                    {% endif %}
+                </p>
+
+                <div class="mt-6 flex flex-wrap justify-center gap-3">
+                    {% if query %}
+                        <a href="{% url 'projects:directory' %}"
+                           class="rounded-xl border border-white/10 px-5 py-3 text-sm font-semibold text-slate-200 hover:bg-white/5">
+                            Browse all
+                        </a>
+                    {% endif %}
+
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'projects:create' %}"
+                           class="rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-500">
+                            Create a project
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        {% endif %}
+
+        <!-- PAGINATION -->
+        {% if page_obj.paginator.num_pages > 1 %}
+            <nav aria-label="Project pagination"
+                 class="mt-10 flex flex-wrap items-center justify-center gap-3">
+
+                {% if page_obj.has_previous %}
+                    <a href="?q={{ query|urlencode }}&page={{ page_obj.previous_page_number }}"
+                       class="rounded-xl border border-white/10 px-4 py-2.5 text-sm text-slate-300 transition hover:bg-white/5">
+                        Previous
+                    </a>
+                {% endif %}
+
+                <span class="text-sm text-slate-400">
+                    Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+                </span>
+
+                {% if page_obj.has_next %}
+                    <a href="?q={{ query|urlencode }}&page={{ page_obj.next_page_number }}"
+                       class="rounded-xl border border-white/10 px-4 py-2.5 text-sm text-slate-300 transition hover:bg-white/5">
+                        Next
+                    </a>
+                {% endif %}
+            </nav>
+        {% endif %}
+
+    </div>
+</section>
+{% endblock %}

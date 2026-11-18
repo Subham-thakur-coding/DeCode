@@ -1,0 +1,23 @@
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="decode-gradient" x1="8" y1="8" x2="56" y2="56">
+      <stop offset="0%" stop-color="#8B5CF6"/>
+      <stop offset="52%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#06B6D4"/>
+    </linearGradient>
+  </defs>
+
+  <path
+    d="M10 9H32C47 9 56 18 56 32S47 55 32 55H10L20 45H32C40 45 46 40 46 32S40 19 32 19H20L10 29V9Z"
+    fill="url(#decode-gradient)"
+  />
+
+  <path
+    d="M27 25L20 32L27 39M37 25L44 32L37 39M35 22L29 42"
+    stroke="#080D19"
+    stroke-width="3"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>

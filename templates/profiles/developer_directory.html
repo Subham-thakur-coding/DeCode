@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Explore Developers | DeCode{% endblock %}
+{% block content %}
+<section class="min-h-screen overflow-x-hidden bg-[#080D19] px-4 py-8 sm:px-6 sm:py-12 lg:px-8 lg:py-16">
+  <div class="mx-auto w-full max-w-7xl">
+    <div class="mb-8 flex flex-col gap-5 sm:mb-10 sm:flex-row sm:items-end sm:justify-between">
+      <div class="min-w-0">
+        <p class="text-xs font-bold uppercase tracking-[0.2em] text-cyan-400">THE DECODE COMMUNITY</p>
+        <h1 class="mt-3 text-3xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-5xl">Discover developers</h1>
+        <p class="mt-4 max-w-2xl text-sm leading-7 text-slate-400">Find developers, discover skills, and build meaningful connections.</p>
+      </div>
+      {% if request.user.is_authenticated %}
+        <a href="{% url 'connections:dashboard' %}" class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl border border-indigo-400/25 bg-indigo-500/10 px-5 py-3 text-sm font-semibold text-indigo-200 hover:bg-indigo-500/20">My connections</a>
+      {% endif %}
+    </div>
+    <form method="get" class="mb-8 flex flex-col gap-3 rounded-2xl border border-white/10 bg-[#111B2E] p-3 sm:flex-row sm:p-4">
+      <input type="search" name="q" value="{{ query }}" placeholder="Search developers, skills, locations..." aria-label="Search developers" class="min-w-0 w-full flex-1 rounded-xl border border-white/10 bg-[#080D19] px-4 py-3.5 text-sm text-white outline-none placeholder:text-slate-500 focus:border-indigo-400">
+      <button type="submit" class="min-h-11 w-full rounded-xl bg-indigo-600 px-7 py-3 text-sm font-bold text-white hover:bg-indigo-500 sm:w-auto">Search</button>
+    </form>
+    <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {% for entry in entries %}
+        {% with profile=entry.profile %}
+        <article class="flex min-w-0 flex-col rounded-2xl border border-white/10 bg-[#111B2E] p-5 transition hover:border-indigo-400/30 sm:p-6">
+          <div class="flex min-w-0 items-start gap-4">
+            {% if profile.avatar %}
+              <img src="{{ profile.avatar.url }}" alt="{{ profile.username }} avatar" loading="lazy" class="h-14 w-14 shrink-0 rounded-xl object-cover sm:h-16 sm:w-16">
+            {% else %}
+              <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-indigo-500/20 text-xl font-bold text-indigo-200 sm:h-16 sm:w-16">{{ profile.user.first_name|first|upper|default:"D" }}</div>
+            {% endif %}
+            <div class="min-w-0 flex-1">
+              <h2 class="truncate text-base font-bold text-white sm:text-lg">{% if profile.user.first_name or profile.user.last_name %}{{ profile.user.first_name }} {{ profile.user.last_name }}{% else %}{{ profile.username }}{% endif %}</h2>
+              <p class="mt-1 truncate text-xs text-cyan-400">@{{ profile.username }}</p>
+              {% if profile.location %}<p class="mt-2 truncate text-xs text-slate-500">{{ profile.location }}</p>{% endif %}
+            </div>
+          </div>
+          <p class="mt-5 min-h-12 break-words text-sm leading-6 text-slate-400">{{ profile.headline|default:"Developer at DeCode"|truncatechars:110 }}</p>
+          <div class="mt-4 flex flex-wrap gap-2">
+            {% for skill in profile.skills.all|slice:":4" %}<span class="rounded-lg border border-indigo-400/10 bg-indigo-500/10 px-3 py-1.5 text-xs text-indigo-200">{{ skill.name }}</span>{% endfor %}
+          </div>
+          {% if profile.available_for_collaboration %}<p class="mt-5 flex items-center gap-2 text-xs font-medium text-emerald-400"><span class="h-2 w-2 rounded-full bg-emerald-400"></span>Available for collaboration</p>{% endif %}
+          <div class="mt-auto grid gap-3 pt-6">
+            <a href="{% url 'profiles:detail' profile.username %}" class="flex min-h-11 items-center justify-center rounded-xl border border-white/10 px-4 py-3 text-center text-sm font-semibold text-white hover:border-indigo-400/40 hover:bg-indigo-500/10">View profile</a>
+            {% if request.user.is_authenticated %}
+              {% if entry.state == 'SELF' %}
+                <a href="{% url 'profiles:edit' %}" class="flex min-h-11 items-center justify-center rounded-xl bg-indigo-500/10 px-4 py-3 text-sm font-semibold text-indigo-200 hover:bg-indigo-500/20">Edit my profile</a>
+              {% elif entry.state == 'NONE' %}
+                <form method="post" action="{% url 'connections:send' profile.username %}">{% csrf_token %}<button type="submit" class="min-h-11 w-full rounded-xl bg-indigo-600 px-4 py-3 text-sm font-bold text-white hover:bg-indigo-500">Connect</button></form>
+              {% elif entry.state == 'SENT' %}
+                <form method="post" action="{% url 'connections:cancel' entry.connection.pk %}">{% csrf_token %}<button type="submit" class="min-h-11 w-full rounded-xl border border-white/10 px-4 py-3 text-sm font-semibold text-slate-300 hover:bg-white/5">Cancel request</button></form>
+              {% elif entry.state == 'RECEIVED' %}
+                <form method="post" action="{% url 'connections:accept' entry.connection.pk %}">{% csrf_token %}<button type="submit" class="min-h-11 w-full rounded-xl bg-indigo-600 px-4 py-3 text-sm font-bold text-white hover:bg-indigo-500">Accept request</button></form>
+              {% elif entry.state == 'CONNECTED' %}
+                <span class="flex min-h-11 items-center justify-center rounded-xl border border-emerald-400/20 bg-emerald-500/10 px-4 py-3 text-sm font-semibold text-emerald-300">Connected</span>
+              {% endif %}
+            {% else %}
+              <a href="{% url 'accounts:login' %}" class="flex min-h-11 items-center justify-center rounded-xl bg-indigo-600 px-4 py-3 text-sm font-bold text-white hover:bg-indigo-500">Sign in to connect</a>
+            {% endif %}
+          </div>
+        </article>
+        {% endwith %}
+      {% empty %}
+        <div class="rounded-2xl border border-white/10 bg-[#111B2E] p-8 text-center sm:col-span-2 lg:col-span-3"><h2 class="text-lg font-bold text-white">No developers found</h2><p class="mt-3 text-sm text-slate-400">Try another name, skill, or location.</p></div>
+      {% endfor %}
+    </div>
+    {% if page_obj.has_other_pages %}
+      <nav aria-label="Developer directory pages" class="mt-10 flex flex-wrap items-center justify-center gap-3 text-sm">
+        {% if page_obj.has_previous %}<a href="?q={{ query|urlencode }}&page={{ page_obj.previous_page_number }}" class="rounded-lg border border-white/10 px-4 py-2.5 text-slate-300 hover:text-white">Previous</a>{% endif %}
+        <span class="text-slate-400">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}<a href="?q={{ query|urlencode }}&page={{ page_obj.next_page_number }}" class="rounded-lg border border-white/10 px-4 py-2.5 text-slate-300 hover:text-white">Next</a>{% endif %}
+      </nav>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
