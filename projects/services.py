@@ -1,8 +1,14 @@
+import uuid
 
+from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
+from django.urls import reverse
+
+from notifications.models import Notification
+from notifications.services import create_notification
 
 from .models import (
     Project,
@@ -36,6 +42,92 @@ def require_project_member(project, user):
         raise PermissionDenied(
             "You are not a member of this project."
         )
+
+
+def _schedule_application_notification(*, recipient, actor, notification_type,
+                                       title, message, target_url, event_key):
+    """Publish only after a successful commit, with idempotent event keys."""
+    recipient_id = recipient.pk
+    actor_id = actor.pk
+
+    def notify():
+        from django.contrib.auth import get_user_model
+        User = get_user_model()
+        recipient_user = User.objects.filter(pk=recipient_id, is_active=True).first()
+        actor_user = User.objects.filter(pk=actor_id, is_active=True).first()
+        if recipient_user is None or actor_user is None:
+            return
+        create_notification(
+            recipient=recipient_user,
+            actor=actor_user,
+            notification_type=notification_type,
+            title=title,
+            message=message,
+            target_url=target_url,
+            event_key=event_key,
+        )
+
+    transaction.on_commit(notify)
+
+
+def _schedule_repository_notifications(*, project, actor, event):
+    """Notify current active collaborators after a committed repository change."""
+    project_id = project.pk
+    actor_id = actor.pk
+    event_id = uuid.uuid4().hex
+
+    def notify():
+        current_project = Project.objects.filter(
+            pk=project_id,
+            is_public=True,
+            status__in=(Project.Status.RECRUITING, Project.Status.IN_PROGRESS),
+        ).first()
+        if current_project is None:
+            return
+
+        User = get_user_model()
+        current_actor = User.objects.filter(pk=actor_id, is_active=True).first()
+        if current_actor is None or current_project.owner_id != actor_id:
+            return
+
+        recipient_ids = ProjectMembership.objects.filter(
+            project_id=project_id,
+            membership_role=ProjectMembership.MembershipRole.MEMBER,
+            user__is_active=True,
+        ).exclude(user_id=actor_id).values_list("user_id", flat=True)
+
+        target_url = reverse(
+            "projects:detail", kwargs={"slug": current_project.slug}
+        )
+        titles = {
+            "linked": "GitHub repository linked",
+            "changed": "GitHub repository updated",
+            "unlinked": "GitHub repository unlinked",
+        }
+        for recipient in User.objects.filter(pk__in=recipient_ids, is_active=True):
+            # Membership may have changed since the original update.
+            if not ProjectMembership.objects.filter(
+                project_id=project_id,
+                user_id=recipient.pk,
+                membership_role=ProjectMembership.MembershipRole.MEMBER,
+            ).exists():
+                continue
+            create_notification(
+                recipient=recipient,
+                actor=current_actor,
+                notification_type=Notification.Type.GITHUB_ACTIVITY,
+                title=titles[event],
+                message=f"GitHub repository {event} for project {current_project.title}."[:1000],
+                target_url=target_url,
+                event_key=f"github:repository:{event_id}:recipient:{recipient.pk}",
+            )
+
+    transaction.on_commit(notify)
+
+
+def _display_name(user):
+    name = getattr(user, "full_name", "")
+    return name.strip() if isinstance(name, str) and name.strip() else user.email
 
 
 @transaction.atomic
@@ -117,11 +209,31 @@ def update_project(*, project, user, **changes):
             f"Unsupported project fields: {', '.join(sorted(unknown_fields))}"
         )
 
+    previous_repository_url = locked_project.repository_url
+
     for field, value in changes.items():
         setattr(locked_project, field, value)
 
     locked_project.full_clean()
     locked_project.save()
+
+    if previous_repository_url != locked_project.repository_url:
+        if not previous_repository_url:
+            event = "linked"
+        elif not locked_project.repository_url:
+            event = "unlinked"
+        else:
+            event = "changed"
+        if (
+            locked_project.is_public
+            and locked_project.status in (
+                Project.Status.RECRUITING,
+                Project.Status.IN_PROGRESS,
+            )
+        ):
+            _schedule_repository_notifications(
+                project=locked_project, actor=user, event=event
+            )
 
     return locked_project
 
@@ -322,6 +434,19 @@ def apply_to_project(*, project, applicant, role, message=""):
     application.full_clean()
     application.save()
 
+    _schedule_application_notification(
+        recipient=locked_project.owner,
+        actor=applicant,
+        notification_type=Notification.Type.PROJECT_APPLICATION,
+        title="New project application",
+        message=(
+            f"{_display_name(applicant)} applied for "
+            f"{locked_role.title} in {locked_project.title}."
+        ),
+        target_url=reverse("projects:applications", kwargs={"slug": locked_project.slug}),
+        event_key=f"project-application:{application.pk}:submitted",
+    )
+
     return application
 
 
@@ -414,6 +539,16 @@ def accept_application(*, application, reviewer):
         updated_at=timezone.now(),
     )
 
+    _schedule_application_notification(
+        recipient=locked_application.applicant,
+        actor=reviewer,
+        notification_type=Notification.Type.APPLICATION_ACCEPTED,
+        title="Project application accepted",
+        message=f"Your application to {locked_project.title} was accepted.",
+        target_url=reverse("projects:detail", kwargs={"slug": locked_project.slug}),
+        event_key=f"project-application:{locked_application.pk}:accepted",
+    )
+
     return membership
 
 
@@ -447,6 +582,16 @@ def reject_application(*, application, reviewer):
             "reviewed_at",
             "updated_at",
         ]
+    )
+
+    _schedule_application_notification(
+        recipient=locked_application.applicant,
+        actor=reviewer,
+        notification_type=Notification.Type.APPLICATION_REJECTED,
+        title="Project application declined",
+        message=f"Your application to {locked_project.title} was declined.",
+        target_url=reverse("projects:detail", kwargs={"slug": locked_project.slug}),
+        event_key=f"project-application:{locked_application.pk}:rejected",
     )
 
     return locked_application
