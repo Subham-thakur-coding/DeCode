@@ -45,15 +45,27 @@
                     {{ github_error }}
                 </p>
             </div>
-        {% elif overview %}
 
+        {% elif overview %}
             {% with repo=overview.details %}
 
             <div class="mt-8 rounded-2xl border border-white/10 bg-[#101A2D] p-6 sm:p-8">
                 <div class="flex flex-wrap items-center gap-3">
-                    <span class="rounded-full bg-emerald-400/10 px-3 py-1 text-xs font-bold text-emerald-300">
-                        Public repository
-                    </span>
+
+                    {% if repo.visibility == "private" %}
+                        <span class="rounded-full border border-amber-400/20 bg-amber-400/10 px-3 py-1 text-xs font-bold text-amber-300">
+                            Private repository
+                        </span>
+                    {% elif repo.visibility == "public" %}
+                        <span class="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 text-xs font-bold text-emerald-300">
+                            Public repository
+                        </span>
+                    {% else %}
+                        <span class="rounded-full border border-slate-400/20 bg-slate-400/10 px-3 py-1 text-xs font-bold text-slate-300">
+                            Repository visibility unavailable
+                        </span>
+                    {% endif %}
+
                     <span class="rounded-full bg-cyan-400/10 px-3 py-1 text-xs font-bold text-cyan-300">
                         Read-only integration
                     </span>
@@ -199,7 +211,6 @@
             <p class="mt-7 text-xs text-slate-500">
                 Showing up to 10 recent items per section. GitHub data may be cached for 60 seconds.
             </p>
-
         {% endif %}
 
     </div>

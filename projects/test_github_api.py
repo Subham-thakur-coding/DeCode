@@ -1,4 +1,3 @@
-
 from unittest.mock import Mock, patch
 
 import requests
@@ -85,6 +84,87 @@ class GitHubAPITests(SimpleTestCase):
             github_get("/repos/django/django")
 
     @patch("projects.github_api.requests.get")
+    def test_rate_limit_message(self, mock_get):
+        mock_get.return_value = mock_response(
+            status=403,
+            text="API rate limit exceeded for this account.",
+        )
+
+        with self.assertRaises(GitHubRateLimitError):
+            github_get("/repos/django/django")
+
+    @patch("projects.github_api.requests.get")
+    def test_secondary_rate_limit_message(self, mock_get):
+        mock_get.return_value = mock_response(
+            status=403,
+            text="You have exceeded a secondary rate limit.",
+        )
+
+        with self.assertRaises(GitHubRateLimitError):
+            github_get("/repos/django/django")
+
+    @patch("projects.github_api.requests.get")
+    def test_abuse_detection_message(self, mock_get):
+        mock_get.return_value = mock_response(
+            status=403,
+            text="Request blocked by abuse detection.",
+        )
+
+        with self.assertRaises(GitHubRateLimitError):
+            github_get("/repos/django/django")
+
+    @patch("projects.github_api.requests.get")
+    def test_retry_after_header_indicates_rate_limit(self, mock_get):
+        mock_get.return_value = mock_response(
+            status=403,
+            headers={"Retry-After": "60"},
+        )
+
+        with self.assertRaises(GitHubRateLimitError):
+            github_get("/repos/django/django")
+
+        self.assertEqual(mock_get.call_count, 1)
+
+    @patch("projects.github_api.requests.get")
+    def test_http_429_is_rate_limited(self, mock_get):
+        mock_get.return_value = mock_response(status=429)
+
+        with self.assertRaises(GitHubRateLimitError):
+            github_get("/repos/django/django")
+
+    @patch("projects.github_api.requests.get")
+    def test_plain_403_is_permission_error(self, mock_get):
+        mock_get.return_value = mock_response(
+            status=403,
+            text="Resource not accessible by integration",
+        )
+
+        with self.assertRaises(GitHubAPIError) as caught:
+            github_get("/repos/django/django")
+
+        self.assertNotIsInstance(
+            caught.exception,
+            GitHubRateLimitError,
+        )
+        self.assertEqual(
+            str(caught.exception),
+            "GitHub denied access to this resource.",
+        )
+
+    @patch("projects.github_api.requests.get")
+    def test_rate_limit_text_on_success_is_not_an_error(self, mock_get):
+        mock_get.return_value = mock_response(
+            status=200,
+            data={"description": "How to avoid rate limits"},
+            text="rate limit",
+        )
+
+        self.assertEqual(
+            github_get("/repos/django/django"),
+            {"description": "How to avoid rate limits"},
+        )
+
+    @patch("projects.github_api.requests.get")
     def test_connection_timeout(self, mock_get):
         mock_get.side_effect = requests.Timeout()
 
@@ -160,6 +240,57 @@ class GitHubAPITests(SimpleTestCase):
         self.assertEqual(len(commits), 1)
         self.assertEqual(commits[0]["sha"], "abc123")
         self.assertEqual(commits[0]["author"], "Developer")
+
+    @patch("projects.github_api.github_get")
+    def test_commits_skip_non_dictionary_commit_payloads(self, mock_get):
+        mock_get.return_value = [
+            {"sha": "bad", "commit": "unexpected"},
+            {"sha": "also-bad", "commit": ["unexpected"]},
+            {"sha": "valid", "commit": {"message": "Valid", "author": {}}},
+        ]
+
+        commits = get_repository_commits(REPOSITORY_URL)
+
+        self.assertEqual(len(commits), 1)
+        self.assertEqual(commits[0]["sha"], "valid")
+
+    @patch("projects.github_api.github_get")
+    def test_commits_handle_non_dictionary_author(self, mock_get):
+        mock_get.return_value = [
+            {"sha": "abc123", "commit": {"message": "Fix", "author": "unknown"}}
+        ]
+
+        commits = get_repository_commits(REPOSITORY_URL)
+
+        self.assertEqual(commits[0]["message"], "Fix")
+        self.assertIsNone(commits[0]["author"])
+        self.assertIsNone(commits[0]["date"])
+
+    @patch("projects.github_api.github_get")
+    def test_commits_handle_non_string_message(self, mock_get):
+        mock_get.return_value = [
+            {"sha": "abc123", "commit": {"message": ["unexpected"], "author": {}}}
+        ]
+
+        commits = get_repository_commits(REPOSITORY_URL)
+
+        self.assertEqual(commits[0]["message"], "")
+
+    @patch("projects.github_api.github_get")
+    def test_commits_skip_non_dictionary_list_entries(self, mock_get):
+        mock_get.return_value = [None, "unexpected", 7, {"sha": "abc123", "commit": {}}]
+
+        commits = get_repository_commits(REPOSITORY_URL)
+
+        self.assertEqual(len(commits), 1)
+        self.assertEqual(commits[0]["sha"], "abc123")
+
+    @patch("projects.github_api.github_get")
+    def test_commits_reject_non_list_response(self, mock_get):
+        mock_get.return_value = {"message": "unexpected"}
+
+        with self.assertRaises(GitHubAPIError):
+            get_repository_commits(REPOSITORY_URL)
 
     @patch("projects.github_api.github_get")
     def test_issues_exclude_pull_requests(self, mock_get):

@@ -1,0 +1,585 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+    {% if repository %}
+        {{ repository.name }} | GitHub | DeCode
+    {% else %}
+        Repository Details | DeCode
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+
+<section class="relative min-h-[calc(100vh-80px)] overflow-hidden bg-[#080D19]">
+
+    <div class="pointer-events-none absolute inset-0 overflow-hidden">
+        <div class="absolute -left-40 top-16 h-96 w-96 rounded-full bg-indigo-600/10 blur-[120px]"></div>
+        <div class="absolute -right-40 top-40 h-96 w-96 rounded-full bg-cyan-500/[0.07] blur-[120px]"></div>
+    </div>
+
+    <div class="relative mx-auto max-w-7xl px-5 py-10 sm:px-8 lg:px-10">
+
+        <!-- BREADCRUMB -->
+
+        <nav aria-label="Breadcrumb" class="mb-8">
+            <a
+                href="{% url 'github_integration:dashboard' %}"
+                class="inline-flex items-center gap-2 text-sm font-medium text-slate-400 transition hover:text-cyan-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+            >
+                <span aria-hidden="true">&larr;</span>
+                Back to GitHub repositories
+            </a>
+        </nav>
+
+        {% if error %}
+
+            <div role="alert" class="rounded-2xl border border-amber-400/20 bg-amber-500/[0.07] p-8">
+
+                <h1 class="text-xl font-bold text-white">
+                    Repository unavailable
+                </h1>
+
+                <p class="mt-3 text-sm leading-7 text-slate-300">
+                    {{ error }}
+                </p>
+
+                <a
+                    href="{% url 'github_integration:dashboard' %}"
+                    class="mt-6 inline-flex rounded-xl bg-indigo-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                >
+                    Return to repositories
+                </a>
+
+            </div>
+
+        {% elif repository %}
+
+            <!-- REPOSITORY HEADER -->
+
+            <header class="mb-8 rounded-2xl border border-white/[0.09] bg-[#0D1526] p-6 sm:p-8">
+
+                <div class="mb-5 flex flex-wrap items-center gap-3">
+
+                    <span class="rounded-full border border-indigo-400/20 bg-indigo-500/10 px-3 py-1.5 text-xs font-semibold text-indigo-200">
+                        GitHub Repository
+                    </span>
+
+                    <span class="rounded-full border border-emerald-400/20 bg-emerald-500/[0.07] px-3 py-1.5 text-xs font-semibold text-emerald-300">
+                        Public
+                    </span>
+
+                    {% if repository.archived %}
+                        <span class="rounded-full border border-amber-400/20 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-200">
+                            Archived
+                        </span>
+                    {% endif %}
+
+                    {% if repository.fork %}
+                        <span class="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-300">
+                            Fork
+                        </span>
+                    {% endif %}
+
+                </div>
+
+                <p class="mb-2 break-all text-sm text-slate-500">
+                    {{ github_username }} /
+                </p>
+
+                <h1 class="break-words text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+                    {{ repository.name }}
+                </h1>
+
+                <p class="mt-5 max-w-3xl break-words text-sm leading-7 text-slate-400">
+                    {{ repository.description|default:"No repository description provided." }}
+                </p>
+
+                <div class="mt-7 flex flex-wrap gap-3">
+
+                    <a
+                        href="{{ repository.url }}"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                    >
+                        Open on GitHub
+                        <span aria-hidden="true">&nearr;</span>
+                    </a>
+
+                    {% if repository.homepage %}
+                        <a
+                            href="{{ repository.homepage }}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="inline-flex items-center justify-center rounded-xl border border-white/15 bg-white/[0.04] px-5 py-3 text-sm font-semibold text-slate-200 transition hover:border-cyan-400/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                        >
+                            Project homepage
+                        </a>
+                    {% endif %}
+
+                </div>
+
+            </header>
+
+            <!-- REPOSITORY STATISTICS -->
+
+            <div class="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
+
+                <div class="rounded-2xl border border-white/[0.09] bg-[#0D1526] p-5">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Stars</p>
+                    <p class="mt-3 text-2xl font-bold text-white">{{ repository.stars }}</p>
+                </div>
+
+                <div class="rounded-2xl border border-white/[0.09] bg-[#0D1526] p-5">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Forks</p>
+                    <p class="mt-3 text-2xl font-bold text-white">{{ repository.forks }}</p>
+                </div>
+
+                <div class="rounded-2xl border border-white/[0.09] bg-[#0D1526] p-5">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Language</p>
+                    <p class="mt-3 break-words text-lg font-bold text-white">{{ repository.language }}</p>
+                </div>
+
+                <div class="rounded-2xl border border-white/[0.09] bg-[#0D1526] p-5">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Default branch</p>
+                    <p class="mt-3 break-all text-lg font-bold text-cyan-300">
+                        {{ repository.default_branch|default:"Not available" }}
+                    </p>
+                </div>
+
+            </div>
+
+            <!-- BRANCHES AND COMMITS -->
+
+            <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-5">
+
+                <!-- BRANCHES -->
+
+                <section class="min-w-0 rounded-2xl border border-white/[0.09] bg-[#0D1526] p-6 lg:col-span-2">
+
+                    <div class="mb-6 flex items-center justify-between gap-3">
+                        <h2 class="text-xl font-bold text-white">Branches</h2>
+                        <span class="rounded-full bg-white/[0.05] px-3 py-1 text-xs font-semibold text-slate-400">
+                            {{ branches|length }}
+                        </span>
+                    </div>
+
+                    {% if branches_error %}
+
+                        <p role="alert" class="rounded-xl border border-amber-400/20 bg-amber-500/[0.06] p-4 text-sm leading-6 text-amber-200">
+                            {{ branches_error }}
+                        </p>
+
+                    {% elif branches %}
+
+                        <div class="max-h-[550px] space-y-3 overflow-y-auto">
+
+                            {% for branch in branches %}
+
+                                <div class="rounded-xl border border-white/[0.07] bg-white/[0.025] p-4">
+
+                                    <div class="flex flex-wrap items-center gap-2">
+
+                                        <span class="break-all text-sm font-semibold text-white">
+                                            {{ branch.name }}
+                                        </span>
+
+                                        {% if branch.name == repository.default_branch %}
+                                            <span class="rounded-full bg-indigo-500/10 px-2 py-1 text-[10px] font-semibold text-indigo-300">
+                                                Default
+                                            </span>
+                                        {% endif %}
+
+                                        {% if branch.protected %}
+                                            <span class="rounded-full bg-emerald-500/10 px-2 py-1 text-[10px] font-semibold text-emerald-300">
+                                                Protected
+                                            </span>
+                                        {% endif %}
+
+                                    </div>
+
+                                    {% if branch.commit_sha %}
+                                        <p class="mt-2 break-all font-mono text-xs text-slate-500">
+                                            {{ branch.commit_sha|slice:":7" }}
+                                        </p>
+                                    {% endif %}
+
+                                </div>
+
+                            {% endfor %}
+
+                        </div>
+
+                    {% else %}
+
+                        <p class="text-sm leading-7 text-slate-400">
+                            No branches were returned by GitHub.
+                        </p>
+
+                    {% endif %}
+
+                </section>
+
+                <!-- COMMITS -->
+
+                <section class="min-w-0 rounded-2xl border border-white/[0.09] bg-[#0D1526] p-6 lg:col-span-3">
+
+                    <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+                        <h2 class="text-xl font-bold text-white">Recent commits</h2>
+                        <span class="rounded-full bg-white/[0.05] px-3 py-1 text-xs font-semibold text-slate-400">
+                            {{ commits|length }} loaded
+                        </span>
+                    </div>
+
+                    {% if commits_error %}
+
+                        <p role="alert" class="rounded-xl border border-amber-400/20 bg-amber-500/[0.06] p-4 text-sm leading-6 text-amber-200">
+                            {{ commits_error }}
+                        </p>
+
+                    {% elif commits %}
+
+                        <div class="space-y-3">
+
+                            {% for commit in commits %}
+
+                                <article class="rounded-xl border border-white/[0.07] bg-white/[0.025] p-4">
+
+                                    <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+
+                                        <div class="min-w-0">
+
+                                            <h3 class="break-words text-sm font-semibold leading-6 text-white">
+                                                {{ commit.message|default:"Commit without message" }}
+                                            </h3>
+
+                                            <p class="mt-2 break-words text-xs text-slate-400">
+                                                {{ commit.author }}
+                                                {% if commit.date %}
+                                                    &middot; {{ commit.date }}
+                                                {% endif %}
+                                            </p>
+
+                                        </div>
+
+                                        <a
+                                            href="{{ commit.url }}"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            class="inline-flex shrink-0 items-center gap-1 self-start rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 font-mono text-xs font-semibold text-cyan-300 transition hover:border-cyan-400/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                                            aria-label="View commit {{ commit.short_sha }} on GitHub"
+                                        >
+                                            {{ commit.short_sha }}
+                                            <span aria-hidden="true">&nearr;</span>
+                                        </a>
+
+                                    </div>
+
+                                </article>
+
+                            {% endfor %}
+
+                        </div>
+
+                    {% else %}
+
+                        <p class="text-sm leading-7 text-slate-400">
+                            No recent commits were returned by GitHub.
+                        </p>
+
+                    {% endif %}
+
+                </section>
+
+            </div>
+
+            <!-- ISSUES AND PULL REQUESTS -->
+
+            <div class="mt-8 grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+
+                <!-- ISSUES -->
+
+                <section class="min-w-0 rounded-2xl border border-white/[0.09] bg-[#0D1526] p-6 sm:p-8">
+
+                    <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+
+                        <div>
+                            <h2 class="text-xl font-bold text-white">
+                                GitHub Issues
+                            </h2>
+                            <p class="mt-2 text-xs text-slate-500">
+                                Recently updated open and closed issues
+                            </p>
+                        </div>
+
+                        <span class="rounded-full border border-indigo-400/20 bg-indigo-500/10 px-3 py-1 text-xs font-semibold text-indigo-200">
+                            {{ issues|length }} loaded
+                        </span>
+
+                    </div>
+
+                    {% if issues_error %}
+
+                        <p role="alert" class="rounded-xl border border-amber-400/20 bg-amber-500/[0.06] p-4 text-sm leading-6 text-amber-200">
+                            {{ issues_error }}
+                        </p>
+
+                    {% elif issues %}
+
+                        <div class="max-h-[650px] space-y-3 overflow-y-auto">
+
+                            {% for issue in issues %}
+
+                                <article class="rounded-xl border border-white/[0.07] bg-white/[0.025] p-4">
+
+                                    <div class="mb-3 flex flex-wrap items-center gap-2">
+
+                                        <span class="font-mono text-xs text-slate-500">
+                                            #{{ issue.number }}
+                                        </span>
+
+                                        {% if issue.state == "open" %}
+                                            <span class="rounded-full border border-emerald-400/20 bg-emerald-500/10 px-2.5 py-1 text-[10px] font-bold text-emerald-300">
+                                                Open
+                                            </span>
+                                        {% else %}
+                                            <span class="rounded-full border border-purple-400/20 bg-purple-500/10 px-2.5 py-1 text-[10px] font-bold text-purple-300">
+                                                Closed
+                                            </span>
+                                        {% endif %}
+
+                                    </div>
+
+                                    <h3 class="break-words text-sm font-semibold leading-6 text-white">
+                                        {{ issue.title }}
+                                    </h3>
+
+                                    <p class="mt-2 break-words text-xs text-slate-400">
+                                        Opened by {{ issue.author }}
+                                    </p>
+
+                                    {% if issue.labels %}
+                                        <div class="mt-3 flex flex-wrap gap-2">
+
+                                            {% for label in issue.labels %}
+                                                <span class="max-w-full break-words rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[10px] font-medium text-slate-300">
+                                                    {{ label }}
+                                                </span>
+                                            {% endfor %}
+
+                                        </div>
+                                    {% endif %}
+
+                                    <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] pt-3">
+
+                                        <span class="text-xs text-slate-500">
+                                            {{ issue.comments }} comments
+                                        </span>
+
+                                        <a
+                                            href="{{ issue.url }}"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            class="text-xs font-semibold text-cyan-400 transition hover:text-cyan-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                                        >
+                                            View issue &nearr;
+                                        </a>
+
+                                    </div>
+
+                                </article>
+
+                            {% endfor %}
+
+                        </div>
+
+                    {% else %}
+
+                        <div class="rounded-xl border border-white/[0.07] bg-white/[0.025] p-6 text-center">
+                            <p class="text-sm font-semibold text-white">
+                                No issues found
+                            </p>
+                            <p class="mt-2 text-xs leading-6 text-slate-400">
+                                GitHub returned no issues in this recent preview.
+                            </p>
+                        </div>
+
+                    {% endif %}
+
+                </section>
+
+                <!-- PULL REQUESTS -->
+
+                <section class="min-w-0 rounded-2xl border border-white/[0.09] bg-[#0D1526] p-6 sm:p-8">
+
+                    <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+
+                        <div>
+                            <h2 class="text-xl font-bold text-white">
+                                Pull Requests
+                            </h2>
+                            <p class="mt-2 text-xs text-slate-500">
+                                Recently updated open, closed and merged PRs
+                            </p>
+                        </div>
+
+                        <span class="rounded-full border border-indigo-400/20 bg-indigo-500/10 px-3 py-1 text-xs font-semibold text-indigo-200">
+                            {{ pull_requests|length }} loaded
+                        </span>
+
+                    </div>
+
+                    {% if pull_requests_error %}
+
+                        <p role="alert" class="rounded-xl border border-amber-400/20 bg-amber-500/[0.06] p-4 text-sm leading-6 text-amber-200">
+                            {{ pull_requests_error }}
+                        </p>
+
+                    {% elif pull_requests %}
+
+                        <div class="max-h-[650px] space-y-3 overflow-y-auto">
+
+                            {% for pull_request in pull_requests %}
+
+                                <article class="rounded-xl border border-white/[0.07] bg-white/[0.025] p-4">
+
+                                    <div class="mb-3 flex flex-wrap items-center gap-2">
+
+                                        <span class="font-mono text-xs text-slate-500">
+                                            #{{ pull_request.number }}
+                                        </span>
+
+                                        {% if pull_request.state == "merged" %}
+                                            <span class="rounded-full border border-purple-400/20 bg-purple-500/10 px-2.5 py-1 text-[10px] font-bold text-purple-300">
+                                                Merged
+                                            </span>
+                                        {% elif pull_request.state == "open" %}
+                                            <span class="rounded-full border border-emerald-400/20 bg-emerald-500/10 px-2.5 py-1 text-[10px] font-bold text-emerald-300">
+                                                Open
+                                            </span>
+                                        {% else %}
+                                            <span class="rounded-full border border-rose-400/20 bg-rose-500/10 px-2.5 py-1 text-[10px] font-bold text-rose-300">
+                                                Closed
+                                            </span>
+                                        {% endif %}
+
+                                        {% if pull_request.draft %}
+                                            <span class="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[10px] font-bold text-slate-300">
+                                                Draft
+                                            </span>
+                                        {% endif %}
+
+                                    </div>
+
+                                    <h3 class="break-words text-sm font-semibold leading-6 text-white">
+                                        {{ pull_request.title }}
+                                    </h3>
+
+                                    <p class="mt-2 break-words text-xs text-slate-400">
+                                        By {{ pull_request.author }}
+                                    </p>
+
+                                    {% if pull_request.head_branch or pull_request.base_branch %}
+                                        <div class="mt-3 rounded-lg border border-white/[0.06] bg-[#080D19] px-3 py-2">
+                                            <p class="break-all font-mono text-xs leading-6 text-slate-400">
+                                                {{ pull_request.head_branch|default:"Unknown source" }}
+                                                <span class="text-cyan-400">&rarr;</span>
+                                                {{ pull_request.base_branch|default:"Unknown target" }}
+                                            </p>
+                                        </div>
+                                    {% endif %}
+
+                                    <div class="mt-4 flex justify-end border-t border-white/[0.06] pt-3">
+
+                                        <a
+                                            href="{{ pull_request.url }}"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            class="text-xs font-semibold text-cyan-400 transition hover:text-cyan-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                                        >
+                                            View pull request &nearr;
+                                        </a>
+
+                                    </div>
+
+                                </article>
+
+                            {% endfor %}
+
+                        </div>
+
+                    {% else %}
+
+                        <div class="rounded-xl border border-white/[0.07] bg-white/[0.025] p-6 text-center">
+                            <p class="text-sm font-semibold text-white">
+                                No pull requests found
+                            </p>
+                            <p class="mt-2 text-xs leading-6 text-slate-400">
+                                GitHub returned no pull requests in this recent preview.
+                            </p>
+                        </div>
+
+                    {% endif %}
+
+                </section>
+
+            </div>
+
+            <!-- REPOSITORY INFORMATION -->
+
+            <section class="mt-8 rounded-2xl border border-white/[0.09] bg-[#0D1526] p-6 sm:p-8">
+
+                <h2 class="mb-6 text-xl font-bold text-white">
+                    Repository information
+                </h2>
+
+                <dl class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+
+                    <div>
+                        <dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                            Created
+                        </dt>
+                        <dd class="mt-2 break-words text-sm text-slate-200">
+                            {{ repository.created_at|default:"Not available" }}
+                        </dd>
+                    </div>
+
+                    <div>
+                        <dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                            Last updated
+                        </dt>
+                        <dd class="mt-2 break-words text-sm text-slate-200">
+                            {{ repository.updated_at|default:"Not available" }}
+                        </dd>
+                    </div>
+
+                    <div>
+                        <dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                            Last pushed
+                        </dt>
+                        <dd class="mt-2 break-words text-sm text-slate-200">
+                            {{ repository.pushed_at|default:"Not available" }}
+                        </dd>
+                    </div>
+
+                </dl>
+
+            </section>
+
+            <p class="mt-8 text-xs leading-6 text-slate-500">
+                This page displays read-only public GitHub information.
+                Branches are limited to the first 100 results, commits to
+                the 20 most recent results, and issues and pull requests
+                to recent previews of up to 30 API entries each.
+                Private repository access and DeCode project linking
+                will be implemented separately.
+            </p>
+
+        {% endif %}
+
+    </div>
+
+</section>
+
+{% endblock %}

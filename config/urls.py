@@ -23,9 +23,16 @@ urlpatterns = [
     # Module 7 — Project Workspace
     path("workspace/", include("workspace.urls")),
 
+    # Module 8 — Messaging
     path("messages/", include("chat.urls")),
 
     path("community/", include("community.urls")),
+
+    # Module 9 — GitHub Integration
+    path(
+        "github/",
+        include("github_integration.urls"),
+    ),
 ]
 
 

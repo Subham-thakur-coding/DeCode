@@ -1,4 +1,3 @@
-
 from urllib.parse import quote
 
 import requests
@@ -45,6 +44,34 @@ def get_repository_identity(repository_url):
     return owner, repository
 
 
+def _is_github_rate_limited(response):
+    """Identify primary and secondary rate limits without retrying."""
+    if response.status_code == 429:
+        return True
+
+    if response.status_code != 403:
+        return False
+
+    if response.headers.get("X-RateLimit-Remaining") == "0":
+        return True
+
+    # Retry-After is advisory. Never sleep inside a Django request.
+    if response.headers.get("Retry-After") is not None:
+        return True
+
+    message = response.text.lower()
+    return any(
+        phrase in message
+        for phrase in (
+            "rate limit",
+            "rate-limit",
+            "secondary limit",
+            "abuse detection",
+            "abuse-detection",
+        )
+    )
+
+
 def github_get(endpoint, params=None, token=None):
     """
     Perform a read-only request to the fixed GitHub API host.
@@ -83,23 +110,15 @@ def github_get(endpoint, params=None, token=None):
             "Repository not found or not accessible."
         )
 
-    if response.status_code == 403:
-        if (
-            response.headers.get("X-RateLimit-Remaining") == "0"
-            or "rate limit" in response.text.lower()
-        ):
-            raise GitHubRateLimitError(
-                "GitHub API rate limit reached. "
-                "Please try again later."
-            )
-
-        raise GitHubAPIError(
-            "GitHub denied access to this resource."
+    if _is_github_rate_limited(response):
+        raise GitHubRateLimitError(
+            "GitHub API rate limit reached. "
+            "Please try again later."
         )
 
-    if response.status_code == 429:
-        raise GitHubRateLimitError(
-            "GitHub is temporarily limiting requests."
+    if response.status_code == 403:
+        raise GitHubAPIError(
+            "GitHub denied access to this resource."
         )
 
     if not response.ok:
@@ -218,12 +237,22 @@ def get_repository_commits(repository_url, token=None):
         if not isinstance(item, dict):
             continue
 
-        commit = item.get("commit") or {}
-        author = commit.get("author") or {}
+        commit = item.get("commit")
+        if not isinstance(commit, dict):
+            # Ignore malformed entries instead of raising AttributeError.
+            continue
+
+        author = commit.get("author")
+        if not isinstance(author, dict):
+            author = {}
+
+        message = commit.get("message", "")
+        if not isinstance(message, str):
+            message = ""
 
         commits.append({
             "sha": item.get("sha"),
-            "message": commit.get("message", ""),
+            "message": message,
             "author": author.get("name"),
             "date": author.get("date"),
             "html_url": item.get("html_url"),

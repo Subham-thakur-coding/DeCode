@@ -32,7 +32,6 @@ ALLOWED_HOSTS = [
 # APPLICATIONS
 # ==========================================================
 
-
 INSTALLED_APPS = [
     "daphne",
 
@@ -58,8 +57,10 @@ INSTALLED_APPS = [
     "chat.apps.ChatConfig",
     "community.apps.CommunityConfig",
     "workspace.apps.WorkspaceConfig",
-]
 
+    # Module 9 — GitHub Integration
+    "github_integration.apps.GithubIntegrationConfig",
+]
 
 
 AUTH_USER_MODEL = "accounts.User"
@@ -76,7 +77,6 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
 
-    # Required by django-allauth
     "allauth.account.middleware.AccountMiddleware",
 
     "django.contrib.messages.middleware.MessageMiddleware",
@@ -187,6 +187,7 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
+
 # ==========================================================
 # PRIVATE WORKSPACE FILES
 # ==========================================================
@@ -194,6 +195,7 @@ MEDIA_ROOT = BASE_DIR / "media"
 WORKSPACE_PRIVATE_ROOT = BASE_DIR / "private_workspace_files"
 
 WORKSPACE_MAX_FILE_SIZE = 10 * 1024 * 1024
+
 
 # ==========================================================
 # EMAIL
@@ -227,7 +229,6 @@ LOGOUT_REDIRECT_URL = "accounts:login"
 # DJANGO ALLAUTH
 # ==========================================================
 
-# DeCode uses email instead of username.
 ACCOUNT_USER_MODEL_USERNAME_FIELD = None
 
 ACCOUNT_LOGIN_METHODS = {"email"}
@@ -240,30 +241,22 @@ ACCOUNT_SIGNUP_FIELDS = [
 
 ACCOUNT_UNIQUE_EMAIL = True
 
-# Keep DeCode's existing authentication views.
-# Allauth handles GitHub authentication separately.
-
-# Never automatically authenticate an existing DeCode
-# account solely because a social provider reports
-# the same email address.
 SOCIALACCOUNT_EMAIL_AUTHENTICATION = False
 
-# Do not automatically link matching email accounts.
 SOCIALACCOUNT_EMAIL_AUTHENTICATION_AUTO_CONNECT = False
 
-# New GitHub users may create a DeCode account.
 SOCIALACCOUNT_AUTO_SIGNUP = True
 
-# Social login redirects to the DeCode homepage.
 SOCIALACCOUNT_LOGIN_ON_GET = False
 
 SOCIALACCOUNT_ADAPTER = (
     "allauth.socialaccount.adapter.DefaultSocialAccountAdapter"
 )
 
-# GitHub provider configuration.
-# OAuth application credentials will be configured
-# separately after creating the GitHub OAuth app.
+# Keep token storage disabled until encrypted
+# credential persistence is implemented.
+SOCIALACCOUNT_STORE_TOKENS = False
+
 SOCIALACCOUNT_PROVIDERS = {
     "github": {
         "APP": {
@@ -280,6 +273,32 @@ SOCIALACCOUNT_PROVIDERS = {
 
 
 # ==========================================================
+# GITHUB INTEGRATION — MODULE 9
+# ==========================================================
+
+# Official GitHub REST API base URL.
+GITHUB_API_BASE_URL = "https://api.github.com"
+
+# Timeout for outgoing API requests, in seconds.
+GITHUB_API_TIMEOUT = 10
+
+# ==========================================================
+# GITHUB API CACHE — MODULE 9
+# ==========================================================
+
+# Successful public GitHub API responses are cached temporarily.
+# No paid services or additional packages are required.
+
+GITHUB_API_CACHE_TTL = {
+    "repositories": 300,
+    "details": 300,
+    "branches": 120,
+    "commits": 60,
+    "issues": 120,
+    "pull_requests": 120,
+}
+
+# ==========================================================
 # UPLOAD LIMITS
 # ==========================================================
 
@@ -290,10 +309,6 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
 # ==========================================================
 # DJANGO CHANNELS
 # ==========================================================
-
-# Local development only.
-# Use a shared channel layer when deploying
-# multiple server processes.
 
 CHANNEL_LAYERS = {
     "default": {
