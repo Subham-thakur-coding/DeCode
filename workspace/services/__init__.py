@@ -1,8 +1,11 @@
-
+from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
+from django.urls import reverse
 from django.utils import timezone
 
+from notifications.models import Notification
+from notifications.services import create_notification
 from projects.models import Project, ProjectMembership
 
 from ..models import ProjectActivity, ProjectTask
@@ -13,63 +16,45 @@ from ..permissions import (
 )
 
 
+User = get_user_model()
+
+
 # ==========================================================
 # PROJECT LOCKING AND VALIDATION
 # ==========================================================
 
+
 def _get_locked_project(project):
-    """
-    Lock and refresh the project so permission checks use
-    its latest database status.
-    """
+    """Lock and refresh the project before checking permissions."""
     return Project.objects.select_for_update().get(pk=project.pk)
 
 
 def _validate_assignee(project, assigned_to):
-    """
-    Only active accepted project members can be assigned.
-    """
+    """Only active accepted project members can be assigned."""
     if assigned_to is None:
         return
 
     if not assigned_to.is_active:
         raise ValidationError({
-            "assigned_to": (
-                "The assigned user must have an active account."
-            )
+            "assigned_to": "The assigned user must have an active account."
         })
 
-    is_member = ProjectMembership.objects.filter(
+    if not ProjectMembership.objects.filter(
         project=project,
         user=assigned_to,
-    ).exists()
-
-    if not is_member:
+    ).exists():
         raise ValidationError({
-            "assigned_to": (
-                "The assigned user is not a project team member."
-            )
+            "assigned_to": "The assigned user is not a project team member."
         })
 
 
 # ==========================================================
-# ACTIVITY LOGGING HELPER
+# ACTIVITY LOGGING AND NOTIFICATION HELPERS
 # ==========================================================
 
-def _record_activity(
-    *,
-    project,
-    actor,
-    action,
-    task,
-    details=None,
-):
-    """
-    Record an activity inside the caller's database transaction.
 
-    Task ID and title snapshots remain available even
-    if the original task is deleted later.
-    """
+def _record_activity(*, project, actor, action, task, details=None):
+    """Record activity in the caller's transaction, retaining task snapshots."""
     return ProjectActivity.objects.create(
         project=project,
         actor=actor,
@@ -81,9 +66,45 @@ def _record_activity(
     )
 
 
+def _schedule_workspace_notification(*, activity, recipient_id, actor_id, title, message):
+    """Create one notification after commit, if recipient still has access."""
+    if recipient_id is None or recipient_id == actor_id:
+        return
+
+    project_id = activity.project_id
+    activity_id = activity.pk
+    event_key = f"workspace:activity:{activity_id}:recipient:{recipient_id}"
+
+    def notify():
+        recipient = User.objects.filter(pk=recipient_id, is_active=True).first()
+        actor = User.objects.filter(pk=actor_id, is_active=True).first()
+        project = Project.objects.filter(pk=project_id).first()
+
+        if recipient is None or actor is None or project is None:
+            return
+
+        try:
+            require_workspace_access(project, recipient)
+        except PermissionDenied:
+            return
+
+        create_notification(
+            recipient=recipient,
+            actor=actor,
+            notification_type=Notification.Type.WORKSPACE_ACTIVITY,
+            title=title,
+            message=message,
+            target_url=reverse("workspace:dashboard", kwargs={"slug": project.slug}),
+            event_key=event_key,
+        )
+
+    transaction.on_commit(notify)
+
+
 # ==========================================================
 # CREATE TASK
 # ==========================================================
+
 
 @transaction.atomic
 def create_task(
@@ -96,12 +117,9 @@ def create_task(
     assigned_to=None,
     due_date=None,
 ):
-    """
-    Only the project owner can create tasks.
-    """
+    """Only the project owner can create tasks."""
     locked_project = _get_locked_project(project)
     require_workspace_owner(locked_project, user)
-
     _validate_assignee(locked_project, assigned_to)
 
     task = ProjectTask(
@@ -113,7 +131,6 @@ def create_task(
         assigned_to=assigned_to,
         due_date=due_date,
     )
-
     task.save()
 
     _record_activity(
@@ -128,7 +145,7 @@ def create_task(
     )
 
     if task.assigned_to_id is not None:
-        _record_activity(
+        activity = _record_activity(
             project=locked_project,
             actor=user,
             action=ProjectActivity.Action.TASK_ASSIGNED,
@@ -138,6 +155,13 @@ def create_task(
                 "new_assignee_id": task.assigned_to_id,
             },
         )
+        _schedule_workspace_notification(
+            activity=activity,
+            recipient_id=task.assigned_to_id,
+            actor_id=user.pk,
+            title="Task assigned to you",
+            message=f'You were assigned "{task.title}" in {locked_project.title}.',
+        )
 
     return task
 
@@ -145,6 +169,7 @@ def create_task(
 # ==========================================================
 # UPDATE TASK DETAILS
 # ==========================================================
+
 
 @transaction.atomic
 def update_task(
@@ -157,9 +182,7 @@ def update_task(
     assigned_to,
     due_date,
 ):
-    """
-    Only the project owner can edit task details or assignments.
-    """
+    """Only the project owner can edit task details or assignments."""
     locked_project = _get_locked_project(task.project)
     require_workspace_owner(locked_project, user)
 
@@ -176,9 +199,7 @@ def update_task(
     old_assignee_id = locked_task.assigned_to_id
     old_due_date = locked_task.due_date
 
-    new_assignee_id = (
-        assigned_to.pk if assigned_to is not None else None
-    )
+    new_assignee_id = assigned_to.pk if assigned_to is not None else None
 
     details_changed = (
         old_title != title
@@ -186,10 +207,7 @@ def update_task(
         or old_priority != priority
         or old_due_date != due_date
     )
-
-    assignment_changed = (
-        old_assignee_id != new_assignee_id
-    )
+    assignment_changed = old_assignee_id != new_assignee_id
 
     if not details_changed and not assignment_changed:
         return locked_task
@@ -199,21 +217,16 @@ def update_task(
     locked_task.priority = priority
     locked_task.assigned_to = assigned_to
     locked_task.due_date = due_date
-
     locked_task.save()
 
     if details_changed:
         changed_fields = []
-
         if old_title != title:
             changed_fields.append("title")
-
         if old_description != description:
             changed_fields.append("description")
-
         if old_priority != priority:
             changed_fields.append("priority")
-
         if old_due_date != due_date:
             changed_fields.append("due_date")
 
@@ -232,7 +245,7 @@ def update_task(
         )
 
     if assignment_changed:
-        _record_activity(
+        activity = _record_activity(
             project=locked_project,
             actor=user,
             action=ProjectActivity.Action.TASK_ASSIGNED,
@@ -242,6 +255,13 @@ def update_task(
                 "new_assignee_id": new_assignee_id,
             },
         )
+        _schedule_workspace_notification(
+            activity=activity,
+            recipient_id=new_assignee_id,
+            actor_id=user.pk,
+            title="Task assigned to you",
+            message=f'You were assigned "{locked_task.title}" in {locked_project.title}.',
+        )
 
     return locked_task
 
@@ -250,44 +270,29 @@ def update_task(
 # UPDATE TASK STATUS
 # ==========================================================
 
+
 @transaction.atomic
 def update_task_status(*, task, user, status):
-    """
-    The project owner can update any task status.
-
-    Accepted members can update the status only
-    of tasks assigned to themselves.
-    """
+    """Owner can change any status; members can change assigned tasks only."""
     locked_project = _get_locked_project(task.project)
-    access = require_workspace_writable(
-        locked_project,
-        user,
-    )
+    access = require_workspace_writable(locked_project, user)
 
     locked_task = ProjectTask.objects.select_for_update().get(
         pk=task.pk,
         project=locked_project,
     )
 
-    if not access["is_owner"]:
-        if locked_task.assigned_to_id != user.pk:
-            raise PermissionDenied(
-                "You can only update tasks assigned to you."
-            )
+    if not access["is_owner"] and locked_task.assigned_to_id != user.pk:
+        raise PermissionDenied("You can only update tasks assigned to you.")
 
     if status not in ProjectTask.Status.values:
-        raise ValidationError({
-            "status": "Invalid task status."
-        })
+        raise ValidationError({"status": "Invalid task status."})
 
     old_status = locked_task.status
-
-    # No actual change: avoid duplicate activity entries.
     if old_status == status:
         return locked_task
 
     locked_task.status = status
-
     if status == ProjectTask.Status.DONE:
         if locked_task.completed_at is None:
             locked_task.completed_at = timezone.now()
@@ -298,14 +303,12 @@ def update_task_status(*, task, user, status):
 
     if status == ProjectTask.Status.DONE:
         action = ProjectActivity.Action.TASK_COMPLETED
-
     elif old_status == ProjectTask.Status.DONE:
         action = ProjectActivity.Action.TASK_REOPENED
-
     else:
         action = ProjectActivity.Action.TASK_STATUS_CHANGED
 
-    _record_activity(
+    activity = _record_activity(
         project=locked_project,
         actor=user,
         action=action,
@@ -316,6 +319,23 @@ def update_task_status(*, task, user, status):
         },
     )
 
+    if action == ProjectActivity.Action.TASK_COMPLETED:
+        _schedule_workspace_notification(
+            activity=activity,
+            recipient_id=locked_project.owner_id,
+            actor_id=user.pk,
+            title="Workspace task completed",
+            message=f'"{locked_task.title}" was completed in {locked_project.title}.',
+        )
+    elif action == ProjectActivity.Action.TASK_REOPENED:
+        _schedule_workspace_notification(
+            activity=activity,
+            recipient_id=locked_task.assigned_to_id,
+            actor_id=user.pk,
+            title="Workspace task reopened",
+            message=f'"{locked_task.title}" was reopened in {locked_project.title}.',
+        )
+
     return locked_task
 
 
@@ -323,13 +343,10 @@ def update_task_status(*, task, user, status):
 # DELETE TASK
 # ==========================================================
 
+
 @transaction.atomic
 def delete_task(*, task, user):
-    """
-    Only the project owner can delete tasks.
-
-    Activity history is retained after task deletion.
-    """
+    """Only the project owner can delete tasks; activity is retained."""
     locked_project = _get_locked_project(task.project)
     require_workspace_owner(locked_project, user)
 
@@ -348,7 +365,6 @@ def delete_task(*, task, user):
             "deleted_task_title": locked_task.title,
         },
     )
-
     locked_task.delete()
 
 
@@ -356,12 +372,10 @@ def delete_task(*, task, user):
 # READ WORKSPACE TASKS
 # ==========================================================
 
-def get_project_tasks(*, project, user):
-    """
-    Owner and accepted members can view workspace tasks.
-    """
-    require_workspace_access(project, user)
 
+def get_project_tasks(*, project, user):
+    """Owner and accepted members can view workspace tasks."""
+    require_workspace_access(project, user)
     return (
         ProjectTask.objects.filter(project=project)
         .select_related("assigned_to", "created_by")
@@ -373,15 +387,10 @@ def get_project_tasks(*, project, user):
 # READ PROJECT ACTIVITIES
 # ==========================================================
 
+
 def get_project_activities(*, project, user):
-    """
-    Only authorized project workspace members
-    can view the project's activity history.
-
-    Returns a QuerySet for efficient pagination.
-    """
+    """Authorized members can view the persistent activity timeline."""
     require_workspace_access(project, user)
-
     return (
         ProjectActivity.objects.filter(project=project)
         .select_related("actor", "task")

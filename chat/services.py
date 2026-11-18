@@ -1,10 +1,13 @@
-
 import uuid
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.utils import timezone
+from django.urls import reverse
+
+from notifications.models import Notification
+from notifications.services import create_notification
 
 from connections.models import Connection
 
@@ -16,6 +19,31 @@ from .models import (
 
 
 User = get_user_model()
+
+
+def _schedule_chat_notification(*, recipient_id, actor_id, notification_type,
+                                title, message, target_url, event_key):
+    """Notify after commit, not for a rolled-back chat operation."""
+    def notify():
+        recipient = User.objects.filter(pk=recipient_id, is_active=True).first()
+        actor = User.objects.filter(pk=actor_id, is_active=True).first()
+        if recipient is None or actor is None:
+            return
+        create_notification(
+            recipient=recipient,
+            actor=actor,
+            notification_type=notification_type,
+            title=title,
+            message=message,
+            target_url=target_url,
+            event_key=event_key,
+        )
+
+    transaction.on_commit(notify)
+
+
+def _developer_name(user):
+    return (getattr(user, "full_name", "") or user.email).strip()
 
 
 def require_active_user(user):
@@ -141,10 +169,19 @@ def create_group_conversation(
         )
 
         for user in unique_users.values():
-            ConversationMember.objects.create(
+            membership = ConversationMember.objects.create(
                 conversation=conversation,
                 user=user,
                 role=ConversationMember.Role.MEMBER,
+            )
+            _schedule_chat_notification(
+                recipient_id=user.pk,
+                actor_id=creator.pk,
+                notification_type=Notification.Type.GROUP_INVITATION,
+                title="Added to a group conversation",
+                message=f"{_developer_name(creator)} added you to {conversation.title}.",
+                target_url=reverse("chat:group_detail", kwargs={"conversation_id": conversation.pk}),
+                event_key=f"chat:group:member:{membership.pk}:invited",
             )
 
         return conversation
@@ -188,6 +225,17 @@ def add_group_member(conversation, owner, new_member):
                 },
             )
         )
+
+        if created:
+            _schedule_chat_notification(
+                recipient_id=new_member.pk,
+                actor_id=owner.pk,
+                notification_type=Notification.Type.GROUP_INVITATION,
+                title="Added to a group conversation",
+                message=f"{_developer_name(owner)} added you to {conversation.title}.",
+                target_url=reverse("chat:group_detail", kwargs={"conversation_id": conversation.pk}),
+                event_key=f"chat:group:member:{membership.pk}:invited",
+            )
 
         return membership, created
 
@@ -337,6 +385,22 @@ def send_message_with_ack(
         ).update(
             updated_at=timezone.now(),
         )
+
+        if conversation.conversation_type == Conversation.Type.DIRECT:
+            recipient_id = (
+                conversation.user_high_id
+                if sender.pk == conversation.user_low_id
+                else conversation.user_low_id
+            )
+            _schedule_chat_notification(
+                recipient_id=recipient_id,
+                actor_id=sender.pk,
+                notification_type=Notification.Type.DIRECT_MESSAGE,
+                title="New direct message",
+                message=f"{_developer_name(sender)} sent you a message.",
+                target_url=reverse("chat:direct", kwargs={"conversation_id": conversation.pk}),
+                event_key=f"chat:direct:message:{message.pk}",
+            )
 
         return message, True
 

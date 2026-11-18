@@ -58,8 +58,11 @@ INSTALLED_APPS = [
     "community.apps.CommunityConfig",
     "workspace.apps.WorkspaceConfig",
 
-    # Module 9 — GitHub Integration
+    # Module 9 - GitHub Integration
     "github_integration.apps.GithubIntegrationConfig",
+
+    # Module 10 - Notifications
+    "notifications.apps.NotificationsConfig",
 ]
 
 
@@ -107,6 +110,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "notifications.context_processors.notification_context",
             ],
         },
     },
@@ -273,21 +277,17 @@ SOCIALACCOUNT_PROVIDERS = {
 
 
 # ==========================================================
-# GITHUB INTEGRATION — MODULE 9
+# GITHUB INTEGRATION - MODULE 9
 # ==========================================================
 
-# Official GitHub REST API base URL.
 GITHUB_API_BASE_URL = "https://api.github.com"
 
-# Timeout for outgoing API requests, in seconds.
 GITHUB_API_TIMEOUT = 10
 
-# ==========================================================
-# GITHUB API CACHE — MODULE 9
-# ==========================================================
 
-# Successful public GitHub API responses are cached temporarily.
-# No paid services or additional packages are required.
+# ==========================================================
+# GITHUB API CACHE - MODULE 9
+# ==========================================================
 
 GITHUB_API_CACHE_TTL = {
     "repositories": 300,
@@ -297,6 +297,7 @@ GITHUB_API_CACHE_TTL = {
     "issues": 120,
     "pull_requests": 120,
 }
+
 
 # ==========================================================
 # UPLOAD LIMITS

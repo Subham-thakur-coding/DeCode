@@ -2,7 +2,53 @@
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 
+from notifications.models import Notification
+from notifications.services import create_notification
+
 from .models import Connection
+
+
+def _developer_name(user):
+    """
+    Return a display name compatible with DeCode's
+    custom User model.
+    """
+    name = getattr(user, "full_name", "") or ""
+
+    if isinstance(name, str):
+        name = name.strip()
+    else:
+        name = ""
+
+    return name or user.email
+
+
+def _schedule_connection_notification(
+    *,
+    recipient,
+    actor,
+    notification_type,
+    title,
+    message,
+    event_key,
+):
+    """
+    Create a notification only after the database
+    transaction commits successfully.
+    """
+
+    def create_after_commit():
+        create_notification(
+            recipient=recipient,
+            actor=actor,
+            notification_type=notification_type,
+            title=title,
+            message=message,
+            target_url="/connections/",
+            event_key=event_key,
+        )
+
+    transaction.on_commit(create_after_commit)
 
 
 def get_connection(user_a, user_b):
@@ -39,6 +85,18 @@ def send_connection_request(sender, receiver):
             )
 
             if created:
+                _schedule_connection_notification(
+                    recipient=receiver,
+                    actor=sender,
+                    notification_type=Notification.Type.CONNECTION_REQUEST,
+                    title="New connection request",
+                    message=(
+                        f"{_developer_name(sender)} "
+                        "wants to connect with you."
+                    ),
+                    event_key=f"connection:{connection.pk}:request:initial",
+                )
+
                 return connection, "sent"
 
             connection = Connection.objects.select_for_update().get(
@@ -71,6 +129,21 @@ def send_connection_request(sender, receiver):
                 ]
             )
 
+            _schedule_connection_notification(
+                recipient=receiver,
+                actor=sender,
+                notification_type=Notification.Type.CONNECTION_REQUEST,
+                title="New connection request",
+                message=(
+                    f"{_developer_name(sender)} "
+                    "wants to connect with you."
+                ),
+                event_key=(
+                    f"connection:{connection.pk}:request:"
+                    f"{connection.updated_at.isoformat()}"
+                ),
+            )
+
             return connection, "sent"
 
     except IntegrityError:
@@ -95,6 +168,21 @@ def accept_connection_request(connection, user):
 
         connection.status = Connection.Status.ACCEPTED
         connection.save(update_fields=["status", "updated_at"])
+
+        _schedule_connection_notification(
+            recipient=connection.sender,
+            actor=user,
+            notification_type=Notification.Type.CONNECTION_ACCEPTED,
+            title="Connection request accepted",
+            message=(
+                f"{_developer_name(user)} "
+                "accepted your connection request."
+            ),
+            event_key=(
+                f"connection:{connection.pk}:accepted:"
+                f"{connection.updated_at.isoformat()}"
+            ),
+        )
 
         return connection
 
