@@ -10,13 +10,13 @@ from django.urls import reverse
 
 from projects.models import Project, ProjectMembership
 
-from .models import WorkspaceResource
-from .resource_services import (
+from ..models import WorkspaceResource
+from ..resource_services import (
     create_file_resource,
     create_link_resource,
     delete_project_resource,
 )
-from .storage import WorkspacePrivateStorage
+from ..storage import WorkspacePrivateStorage
 
 
 User = get_user_model()

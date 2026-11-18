@@ -10,9 +10,9 @@ from django.test import TestCase
 
 from projects.models import Project, ProjectMembership
 
-from .file_validation import validate_workspace_file
-from .models import WorkspaceResource
-from .resource_services import (
+from ..file_validation import validate_workspace_file
+from ..models import WorkspaceResource
+from ..resource_services import (
     create_file_resource,
     create_link_resource,
     delete_project_resource,
