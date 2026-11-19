@@ -1,16 +1,36 @@
 
-import logging
-from pathlib import Path
+"""
+DeCode support views.
 
-from django.http import FileResponse, Http404
+Includes:
+- Contact requests
+- Bug report submission
+- User bug-report history
+- Bug-report details
+- Private screenshot delivery
+
+Private screenshots support local filesystem and
+Appwrite-backed storage without public file URLs.
+"""
+
+import logging
+from pathlib import PurePosixPath
+
 from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
+from django.http import (
+    FileResponse,
+    Http404,
+    HttpResponse,
+)
 from django.shortcuts import (
     get_object_or_404,
     redirect,
     render,
 )
 from django.views.decorators.http import require_http_methods
+
+from config.appwrite_client import AppwriteAPIError
 
 from .forms import BugReportForm, ContactRequestForm
 from .models import BugReport
@@ -48,7 +68,6 @@ def get_contact_rate_key(request):
 # ==========================================================
 # CONTACT US VIEWS
 # ==========================================================
-
 
 @require_http_methods(["GET", "POST"])
 def contact(request):
@@ -94,18 +113,14 @@ def contact(request):
                     status=429,
                 )
 
-            contact_request = form.save(
-                commit=False,
-            )
+            contact_request = form.save(commit=False)
 
             if request.user.is_authenticated:
                 contact_request.user = request.user
 
             contact_request.save()
 
-            return redirect(
-                "support:contact_success"
-            )
+            return redirect("support:contact_success")
 
     else:
         initial = {}
@@ -129,9 +144,7 @@ def contact(request):
 
             initial["name"] = full_name
 
-        form = ContactRequestForm(
-            initial=initial,
-        )
+        form = ContactRequestForm(initial=initial)
 
     return render(
         request,
@@ -160,7 +173,6 @@ BUG_REPORT_RATE_WINDOW = 60 * 60
 # BUG REPORT SUBMISSION
 # ==========================================================
 
-
 @login_required
 @require_http_methods(["GET", "POST"])
 def submit_bug_report(request):
@@ -184,9 +196,7 @@ def submit_bug_report(request):
                 current_count = 1
             else:
                 try:
-                    current_count = cache.incr(
-                        counter_key
-                    )
+                    current_count = cache.incr(counter_key)
                 except ValueError:
                     cache.set(
                         counter_key,
@@ -215,9 +225,7 @@ def submit_bug_report(request):
                     status=429,
                 )
 
-            bug_report = form.save(
-                commit=False,
-            )
+            bug_report = form.save(commit=False)
 
             bug_report.reporter = request.user
             bug_report.status = BugReport.Status.NEW
@@ -243,7 +251,6 @@ def submit_bug_report(request):
 # MY BUG REPORTS
 # ==========================================================
 
-
 @login_required
 @require_http_methods(["GET"])
 def my_bug_reports(request):
@@ -261,7 +268,6 @@ def my_bug_reports(request):
 # ==========================================================
 # BUG REPORT DETAIL
 # ==========================================================
-
 
 @login_required
 @require_http_methods(["GET"])
@@ -293,8 +299,33 @@ def bug_report_detail(request, tracking_id):
 
 
 # ==========================================================
-# PRIVATE BUG SCREENSHOT ACCESS
+# PRIVATE SCREENSHOT ACCESS
 # ==========================================================
+
+SCREENSHOT_CONTENT_TYPES = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+}
+
+
+def screenshot_storage_unavailable_response():
+    """
+    Return a safe response during a temporary storage outage.
+    """
+    response = HttpResponse(
+        "Screenshot temporarily unavailable.",
+        status=503,
+        content_type="text/plain; charset=utf-8",
+    )
+
+    response["Cache-Control"] = "private, no-store"
+    response["Retry-After"] = "60"
+    response["X-Content-Type-Options"] = "nosniff"
+    response["X-Robots-Tag"] = "noindex, nofollow"
+
+    return response
 
 
 @login_required
@@ -305,9 +336,12 @@ def bug_report_screenshot(request, tracking_id):
 
     Access is permitted to:
     - The developer who submitted the report.
-    - An active staff user with permission to view BugReport.
+    - An active staff user with view_bugreport permission.
 
-    Other authenticated users receive HTTP 404.
+    All other authenticated users receive HTTP 404.
+
+    The file is opened through Django's storage interface,
+    supporting both local filesystem and Appwrite storage.
     """
 
     report = get_object_or_404(
@@ -320,7 +354,10 @@ def bug_report_screenshot(request, tracking_id):
         tracking_id=tracking_id,
     )
 
-    is_owner = report.reporter_id == request.user.pk
+    is_owner = (
+        request.user.is_active
+        and report.reporter_id == request.user.pk
+    )
 
     is_authorized_admin = (
         request.user.is_active
@@ -339,43 +376,60 @@ def bug_report_screenshot(request, tracking_id):
     storage = report.screenshot.storage
     stored_name = report.screenshot.name
 
-    # Defense in depth: verify that the stored file is
-    # inside the configured private screenshot directory.
-    try:
-        storage_root = Path(storage.location).resolve(
-            strict=True
-        )
-        screenshot_path = Path(
-            storage.path(stored_name)
-        ).resolve(strict=True)
-
-        if not screenshot_path.is_relative_to(storage_root):
-            raise Http404("Screenshot not found.")
-
-        if not screenshot_path.is_file():
-            raise Http404("Screenshot not found.")
-
-    except (OSError, ValueError, NotImplementedError):
+    if (
+        not isinstance(stored_name, str)
+        or not stored_name
+        or "\\" in stored_name
+    ):
         raise Http404("Screenshot not found.")
 
-    extension = screenshot_path.suffix.lower()
+    path = PurePosixPath(stored_name)
 
-    content_types = {
-        ".png": "image/png",
-        ".jpg": "image/jpeg",
-        ".jpeg": "image/jpeg",
-        ".webp": "image/webp",
-    }
+    if (
+        path.is_absolute()
+        or ".." in path.parts
+        or "." in path.parts
+        or not stored_name.startswith("bug_reports/")
+    ):
+        raise Http404("Screenshot not found.")
 
-    content_type = content_types.get(extension)
+    extension = path.suffix.lower()
+
+    content_type = SCREENSHOT_CONTENT_TYPES.get(
+        extension
+    )
 
     if content_type is None:
         raise Http404("Screenshot not found.")
 
     try:
-        file_handle = screenshot_path.open("rb")
+        file_handle = storage.open(
+            stored_name,
+            mode="rb",
+        )
+
+    except FileNotFoundError as exc:
+        raise Http404(
+            "Screenshot not found."
+        ) from exc
+
+    except AppwriteAPIError:
+        logger.exception(
+            "Appwrite screenshot download failed "
+            "for bug report %s.",
+            report.pk,
+        )
+
+        return screenshot_storage_unavailable_response()
+
     except OSError:
-        raise Http404("Screenshot not found.")
+        logger.exception(
+            "Screenshot storage read failed "
+            "for bug report %s.",
+            report.pk,
+        )
+
+        return screenshot_storage_unavailable_response()
 
     response = FileResponse(
         file_handle,
@@ -387,6 +441,8 @@ def bug_report_screenshot(request, tracking_id):
     response["Cache-Control"] = "private, no-store"
     response["X-Content-Type-Options"] = "nosniff"
     response["X-Robots-Tag"] = "noindex, nofollow"
-    response["Content-Security-Policy"] = "default-src 'none'; sandbox"
+    response["Content-Security-Policy"] = (
+        "default-src 'none'; sandbox"
+    )
 
     return response

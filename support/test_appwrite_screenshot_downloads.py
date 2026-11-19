@@ -1,0 +1,296 @@
+
+"""
+DeCode private bug screenshot cloud-delivery tests.
+
+Tests authorization, successful delivery, missing files,
+and simulated Appwrite/storage failures.
+
+All tests are offline. No real Appwrite API calls are made.
+"""
+
+import os
+from unittest.mock import patch
+
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
+from django.core.files.base import ContentFile
+from django.test import TestCase
+from django.urls import reverse
+
+from config.appwrite_client import AppwriteAPIError
+
+from .models import BugReport
+
+
+User = get_user_model()
+
+
+class AppwriteScreenshotDownloadTests(TestCase):
+
+    def setUp(self):
+        self.cloud_toggle = patch.dict(
+            os.environ,
+            {"DECODE_USE_APPWRITE_STORAGE": "true"},
+        )
+        self.cloud_toggle.start()
+        self.addCleanup(self.cloud_toggle.stop)
+
+        self.owner = User.objects.create_user(
+            email="cloud-screenshot-owner@example.com",
+            password="TestPassword123!",
+        )
+
+        self.outsider = User.objects.create_user(
+            email="cloud-screenshot-outsider@example.com",
+            password="TestPassword123!",
+        )
+
+        self.staff = User.objects.create_user(
+            email="cloud-screenshot-staff@example.com",
+            password="TestPassword123!",
+        )
+        self.staff.is_staff = True
+        self.staff.save(update_fields=["is_staff"])
+
+        self.admin = User.objects.create_user(
+            email="cloud-screenshot-admin@example.com",
+            password="TestPassword123!",
+        )
+        self.admin.is_staff = True
+        self.admin.save(update_fields=["is_staff"])
+
+        permission = Permission.objects.get(
+            codename="view_bugreport",
+            content_type__app_label="support",
+        )
+        self.admin.user_permissions.add(permission)
+
+        self.report = BugReport.objects.create(
+            reporter=self.owner,
+            title="Cloud screenshot delivery test",
+            description=(
+                "Verify private Appwrite screenshot "
+                "delivery and error handling."
+            ),
+        )
+
+        # Assign a storage name without uploading anything.
+        self.report.screenshot.name = (
+            f"bug_reports/{self.report.tracking_id}/"
+            "test-image.png"
+        )
+        self.report.save(update_fields=["screenshot"])
+
+        self.url = reverse(
+            "support:bug_report_screenshot",
+            kwargs={
+                "tracking_id": self.report.tracking_id,
+            },
+        )
+
+        self.storage = (
+            BugReport._meta.get_field("screenshot").storage
+        )
+
+    def assert_private_headers(self, response):
+        self.assertEqual(
+            response["Cache-Control"],
+            "private, no-store",
+        )
+        self.assertEqual(
+            response["X-Content-Type-Options"],
+            "nosniff",
+        )
+
+    def test_cloud_backend_is_selected(self):
+        self.assertTrue(
+            self.storage.use_cloud_storage
+        )
+
+    def test_owner_can_download_cloud_screenshot(self):
+        self.client.force_login(self.owner)
+
+        with patch.object(
+            self.storage,
+            "open",
+            return_value=ContentFile(
+                b"\x89PNG\r\n\x1a\ncloud-test"
+            ),
+        ) as mocked_open:
+            response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response["Content-Type"],
+            "image/png",
+        )
+        self.assertIn(
+            "attachment",
+            response["Content-Disposition"],
+        )
+        self.assert_private_headers(response)
+
+        self.assertEqual(
+            b"".join(response.streaming_content),
+            b"\x89PNG\r\n\x1a\ncloud-test",
+        )
+        response.close()
+        mocked_open.assert_called_once_with(
+            self.report.screenshot.name,
+            mode="rb",
+        )
+
+    def test_authorized_admin_can_download(self):
+        self.client.force_login(self.admin)
+
+        with patch.object(
+            self.storage,
+            "open",
+            return_value=ContentFile(b"cloud-image"),
+        ):
+            response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, 200)
+        response.close()
+
+    def test_outsider_is_denied_before_storage_access(self):
+        self.client.force_login(self.outsider)
+
+        with patch.object(
+            self.storage,
+            "open",
+        ) as mocked_open:
+            response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, 404)
+        mocked_open.assert_not_called()
+
+    def test_staff_without_permission_is_denied(self):
+        self.client.force_login(self.staff)
+
+        with patch.object(
+            self.storage,
+            "open",
+        ) as mocked_open:
+            response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, 404)
+        mocked_open.assert_not_called()
+
+    def test_anonymous_user_cannot_access_storage(self):
+        with patch.object(
+            self.storage,
+            "open",
+        ) as mocked_open:
+            response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, 302)
+        mocked_open.assert_not_called()
+
+    def test_missing_cloud_file_returns_404(self):
+        self.client.force_login(self.owner)
+
+        with patch.object(
+            self.storage,
+            "open",
+            side_effect=FileNotFoundError(
+                "Cloud screenshot missing"
+            ),
+        ):
+            response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_appwrite_404_maps_to_missing_file(self):
+        """
+        Test the real cloud storage exception translation,
+        without contacting Appwrite.
+        """
+        self.client.force_login(self.owner)
+
+        with patch.object(
+            self.storage.cloud_storage.client,
+            "download_file",
+            side_effect=AppwriteAPIError(
+                "Not found",
+                status_code=404,
+            ),
+        ):
+            response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_appwrite_401_returns_503(self):
+        self.assert_appwrite_failure_returns_503(401)
+
+    def test_appwrite_500_returns_503(self):
+        self.assert_appwrite_failure_returns_503(500)
+
+    def test_appwrite_503_returns_503(self):
+        self.assert_appwrite_failure_returns_503(503)
+
+    def assert_appwrite_failure_returns_503(
+        self,
+        status_code,
+    ):
+        self.client.force_login(self.owner)
+
+        with patch.object(
+            self.storage,
+            "open",
+            side_effect=AppwriteAPIError(
+                "Simulated Appwrite failure",
+                status_code=status_code,
+            ),
+        ):
+            response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(
+            response["Retry-After"],
+            "60",
+        )
+        self.assert_private_headers(response)
+
+    def test_os_error_returns_503(self):
+        self.client.force_login(self.owner)
+
+        with patch.object(
+            self.storage,
+            "open",
+            side_effect=OSError(
+                "Simulated storage failure"
+            ),
+        ):
+            response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, 503)
+        self.assert_private_headers(response)
+
+    def test_unauthorized_user_during_outage_gets_404(self):
+        self.client.force_login(self.outsider)
+
+        with patch.object(
+            self.storage,
+            "open",
+            side_effect=AppwriteAPIError(
+                "Storage unavailable",
+                status_code=503,
+            ),
+        ) as mocked_open:
+            response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, 404)
+        mocked_open.assert_not_called()
+
+    def test_post_method_is_not_allowed(self):
+        self.client.force_login(self.owner)
+
+        with patch.object(
+            self.storage,
+            "open",
+        ) as mocked_open:
+            response = self.client.post(self.url)
+
+        self.assertEqual(response.status_code, 405)
+        mocked_open.assert_not_called()
