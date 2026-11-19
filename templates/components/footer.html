@@ -1,0 +1,329 @@
+
+{% load static %}
+
+<footer class="relative overflow-hidden border-t border-white/[0.08] bg-[#080D19] text-slate-300">
+
+    <!-- Subtle ambient background -->
+    <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+        <div class="absolute -left-48 top-0 h-80 w-80 rounded-full bg-indigo-600/[0.07] blur-[110px]"></div>
+        <div class="absolute -right-48 bottom-0 h-80 w-80 rounded-full bg-cyan-500/[0.06] blur-[110px]"></div>
+    </div>
+
+    <div class="relative mx-auto max-w-7xl px-5 pb-8 pt-16 sm:px-6 lg:px-8">
+
+        <!-- ==========================================
+             BRAND + NEWSLETTER
+        ========================================== -->
+        <div class="grid gap-12 border-b border-white/[0.08] pb-12 lg:grid-cols-2 lg:gap-20">
+
+            <!-- NETVIBE BRAND -->
+            <div class="max-w-lg">
+
+                <a
+                    href="{% url 'core:home' %}"
+                    class="inline-flex items-center gap-3 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-400"
+                    aria-label="DeCode by NetVibe"
+                >
+                    <span class="flex h-12 w-12 items-center justify-center rounded-2xl border border-indigo-400/20 bg-indigo-500/10">
+                        <img
+                            src="{% static 'images/decode-mark.svg' %}"
+                            alt=""
+                            class="h-9 w-9 object-contain"
+                            loading="lazy"
+                        >
+                    </span>
+
+                    <span class="flex flex-col">
+                        <span class="text-2xl font-extrabold tracking-tight text-white">
+                            NetVibe<span class="text-cyan-400">.</span>
+                        </span>
+
+                        <span class="mt-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+                            Digital Product Ecosystem
+                        </span>
+                    </span>
+                </a>
+
+                <p class="mt-6 max-w-md text-sm leading-7 text-slate-400">
+                    Building connected digital experiences through
+                    technology, creativity, and collaboration.
+                    From developer communities to practical
+                    business solutions, our products are built
+                    to solve real-world problems.
+                </p>
+
+                <div class="mt-6 inline-flex items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.035] px-4 py-2">
+                    <span class="text-base" aria-hidden="true">&#127470;&#127475;</span>
+                    <span class="text-xs font-semibold tracking-wide text-slate-200">
+                        Proudly Built in India
+                    </span>
+                </div>
+
+            </div>
+
+            <!-- NEWSLETTER -->
+            <div class="lg:pl-6">
+
+                <div class="mb-4 inline-flex items-center gap-2 rounded-full border border-cyan-400/15 bg-cyan-400/[0.06] px-3 py-1.5">
+                    <span class="h-1.5 w-1.5 rounded-full bg-cyan-400"></span>
+                    <span class="text-[10px] font-bold uppercase tracking-[0.16em] text-cyan-300">
+                        NetVibe Updates
+                    </span>
+                </div>
+
+                <h2 class="text-2xl font-bold tracking-tight text-white sm:text-3xl">
+                    Stay connected to what's next.
+                </h2>
+
+                <p class="mt-3 max-w-md text-sm leading-7 text-slate-400">
+                    Product announcements, engineering insights,
+                    platform improvements, and news from
+                    across the NetVibe ecosystem.
+                </p>
+
+                <!--
+                    Newsletter backend is not connected yet.
+                    Do not submit or collect email addresses
+                    until a secure subscription endpoint exists.
+                -->
+                <form
+                    id="netvibe-newsletter-form"
+                    class="mt-6"
+                    novalidate
+                >
+                    <label
+                        for="netvibe-newsletter-email"
+                        class="mb-2 block text-xs font-semibold text-slate-300"
+                    >
+                        Email address
+                    </label>
+
+                    <div class="flex flex-col gap-3 sm:flex-row">
+
+                        <input
+                            id="netvibe-newsletter-email"
+                            type="email"
+                            name="email"
+                            autocomplete="email"
+                            placeholder="you@example.com"
+                            disabled
+                            aria-describedby="netvibe-newsletter-status"
+                            class="min-h-12 w-full min-w-0 flex-1 rounded-xl border border-white/[0.12] bg-[#111C30] px-4 text-sm text-white outline-none placeholder:text-slate-500 focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-400/10 disabled:cursor-not-allowed disabled:opacity-65"
+                        >
+
+                        <button
+                            type="submit"
+                            disabled
+                            class="inline-flex min-h-12 shrink-0 items-center justify-center rounded-xl bg-indigo-500 px-6 text-sm font-semibold text-white transition-colors hover:bg-indigo-400 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                            Subscribe
+                        </button>
+
+                    </div>
+
+                    <p
+                        id="netvibe-newsletter-status"
+                        class="mt-3 text-xs leading-6 text-slate-500"
+                    >
+                        Newsletter subscriptions are coming soon.
+                        We'll enable signup when the subscription
+                        service is ready.
+                    </p>
+                </form>
+
+            </div>
+
+        </div>
+
+        <!-- ==========================================
+             FOOTER NAVIGATION
+        ========================================== -->
+        <div class="grid grid-cols-2 gap-x-6 gap-y-12 border-b border-white/[0.08] py-12 md:grid-cols-4">
+
+            <!-- PRODUCTS -->
+            <div>
+                <h3 class="mb-5 text-xs font-bold uppercase tracking-[0.16em] text-white">
+                    Our Ecosystem
+                </h3>
+
+                <ul class="space-y-3.5 text-sm">
+                    <li>
+                        <span class="font-medium text-slate-300">NetVibe</span>
+                        <span class="ml-1 text-[10px] text-slate-500">Parent Brand</span>
+                    </li>
+
+                    <li>
+                        <a href="{% url 'core:home' %}" class="transition-colors hover:text-cyan-300">
+                            DeCode
+                        </a>
+                    </li>
+
+                    <li>
+                        <span class="text-slate-400">QRQ</span>
+                        <span class="ml-1 text-[10px] text-slate-500">Queue Management</span>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- PLATFORM -->
+            <div>
+                <h3 class="mb-5 text-xs font-bold uppercase tracking-[0.16em] text-white">
+                    DeCode Platform
+                </h3>
+
+                <ul class="space-y-3.5 text-sm">
+                    <li>
+                        <a href="{% url 'profiles:directory' %}" class="transition-colors hover:text-cyan-300">
+                            Explore Developers
+                        </a>
+                    </li>
+
+                    <li>
+                        <a href="{% url 'projects:directory' %}" class="transition-colors hover:text-cyan-300">
+                            Discover Projects
+                        </a>
+                    </li>
+
+                    <li>
+                        <a href="{% url 'community:feed' %}" class="transition-colors hover:text-cyan-300">
+                            Community
+                        </a>
+                    </li>
+
+                    {% if request.user.is_authenticated %}
+                        <li>
+                            <a href="{% url 'projects:mine' %}" class="transition-colors hover:text-cyan-300">
+                                My Workspaces
+                            </a>
+                        </li>
+
+                        <li>
+                            <a href="{% url 'connections:dashboard' %}" class="transition-colors hover:text-cyan-300">
+                                Connections
+                            </a>
+                        </li>
+                    {% else %}
+                        <li>
+                            <a href="{% url 'accounts:register' %}" class="transition-colors hover:text-cyan-300">
+                                Join DeCode
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+
+            <!-- COMPANY -->
+            <div>
+                <h3 class="mb-5 text-xs font-bold uppercase tracking-[0.16em] text-white">
+                    Company &amp; Support
+                </h3>
+
+                <ul class="space-y-3.5 text-sm">
+                    <li>
+                        <a href="{% url 'core:about' %}" class="transition-colors hover:text-cyan-300">
+                            About DeCode
+                        </a>
+                    </li>
+
+                    <li>
+                        <a href="{% url 'support:contact' %}" class="transition-colors hover:text-cyan-300">
+                            Contact Us
+                        </a>
+                    </li>
+
+                    <li>
+                        <a href="{% url 'support:submit_bug_report' %}" class="transition-colors hover:text-cyan-300">
+                            Report a Bug
+                        </a>
+                    </li>
+
+                    {% if request.user.is_authenticated %}
+                        <li>
+                            <a href="{% url 'support:my_bug_reports' %}" class="transition-colors hover:text-cyan-300">
+                                My Support Reports
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+
+            <!-- LEGAL -->
+            <div>
+                <h3 class="mb-5 text-xs font-bold uppercase tracking-[0.16em] text-white">
+                    Legal &amp; Trust
+                </h3>
+
+                <ul class="space-y-3.5 text-sm">
+                    <li>
+                        <a href="{% url 'core:terms' %}" class="transition-colors hover:text-cyan-300">
+                            Terms of Service
+                        </a>
+                    </li>
+
+                    <li>
+                        <a href="{% url 'core:privacy' %}" class="transition-colors hover:text-cyan-300">
+                            Privacy Policy
+                        </a>
+                    </li>
+
+                    <li>
+                        <a href="{% url 'core:community_guidelines' %}" class="transition-colors hover:text-cyan-300">
+                            Community Guidelines
+                        </a>
+                    </li>
+                </ul>
+            </div>
+
+        </div>
+
+        <!-- ==========================================
+             TECHNOLOGY + PRODUCT IDENTITY
+        ========================================== -->
+        <div class="flex flex-col gap-6 border-b border-white/[0.08] py-8 lg:flex-row lg:items-center lg:justify-between">
+
+            <div>
+                <p class="text-xs font-bold uppercase tracking-[0.15em] text-slate-500">
+                    Engineered with
+                </p>
+
+                <div class="mt-3 flex flex-wrap gap-2">
+                    <span class="rounded-lg border border-white/[0.08] bg-white/[0.035] px-3 py-1.5 text-xs text-slate-400">Python</span>
+                    <span class="rounded-lg border border-white/[0.08] bg-white/[0.035] px-3 py-1.5 text-xs text-slate-400">Django</span>
+                    <span class="rounded-lg border border-white/[0.08] bg-white/[0.035] px-3 py-1.5 text-xs text-slate-400">PostgreSQL</span>
+                    <span class="rounded-lg border border-white/[0.08] bg-white/[0.035] px-3 py-1.5 text-xs text-slate-400">Tailwind CSS</span>
+                </div>
+            </div>
+
+            <div class="lg:text-right">
+                <p class="text-sm font-semibold text-slate-200">
+                    DeCode<span class="text-cyan-400">.</span>
+                </p>
+                <p class="mt-1 text-xs text-slate-500">
+                    Connect. Collaborate. Create.
+                </p>
+                <p class="mt-1 text-[11px] text-slate-600">
+                    A product of NetVibe
+                </p>
+            </div>
+
+        </div>
+
+        <!-- ==========================================
+             COPYRIGHT
+        ========================================== -->
+        <div class="flex flex-col gap-4 pt-8 text-center sm:flex-row sm:items-center sm:justify-between sm:text-left">
+
+            <p class="text-xs text-slate-500">
+                &copy; {% now "Y" %} NetVibe. All rights reserved.
+            </p>
+
+            <p class="text-xs font-medium text-slate-400">
+                Designed with purpose. Proudly Built in India
+                <span aria-label="Indian flag" role="img">&#127470;&#127475;</span>
+            </p>
+
+        </div>
+
+    </div>
+
+</footer>

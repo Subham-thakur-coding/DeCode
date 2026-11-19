@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block title %}Moderator Dashboard | DeCode{% endblock %}
+
+{% block content %}
+<section class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div class="mb-8">
+        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-400">DeCode moderation</p>
+        <h1 class="mt-2 text-3xl font-bold text-white">Report queue</h1>
+        <p class="mt-2 text-sm text-slate-400">Review submitted reports. This dashboard is currently read-only.</p>
+    </div>
+
+    <div class="mb-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <div class="rounded-2xl border border-white/10 bg-[#0D1526] p-5"><p class="text-xs text-slate-400">All reports</p><p class="mt-2 text-3xl font-bold text-white">{{ status_counts.all }}</p></div>
+        <div class="rounded-2xl border border-white/10 bg-[#0D1526] p-5"><p class="text-xs text-slate-400">Pending</p><p class="mt-2 text-3xl font-bold text-amber-300">{{ status_counts.pending }}</p></div>
+        <div class="rounded-2xl border border-white/10 bg-[#0D1526] p-5"><p class="text-xs text-slate-400">In review</p><p class="mt-2 text-3xl font-bold text-cyan-300">{{ status_counts.in_review }}</p></div>
+        <div class="rounded-2xl border border-white/10 bg-[#0D1526] p-5"><p class="text-xs text-slate-400">Resolved</p><p class="mt-2 text-3xl font-bold text-emerald-300">{{ status_counts.resolved }}</p></div>
+        <div class="rounded-2xl border border-white/10 bg-[#0D1526] p-5"><p class="text-xs text-slate-400">Dismissed</p><p class="mt-2 text-3xl font-bold text-slate-300">{{ status_counts.dismissed }}</p></div>
+    </div>
+
+    <div class="overflow-hidden rounded-2xl border border-white/10 bg-[#0D1526]">
+        <form method="get" class="flex flex-col gap-3 border-b border-white/10 p-5 sm:flex-row sm:items-end">
+            <div class="flex-1">
+                <label for="report-search" class="mb-2 block text-xs font-semibold text-slate-300">Search reports</label>
+                <input id="report-search" name="q" value="{{ search_query }}" maxlength="100" placeholder="Report ID, reporter email, reason, description..." class="w-full rounded-xl border border-white/10 bg-[#080D19] px-4 py-3 text-sm text-white outline-none placeholder:text-slate-500 focus:border-cyan-400/60">
+            </div>
+            <div class="sm:w-48">
+                <label for="report-status" class="mb-2 block text-xs font-semibold text-slate-300">Status</label>
+                <select id="report-status" name="status" class="w-full rounded-xl border border-white/10 bg-[#080D19] px-4 py-3 text-sm text-white outline-none focus:border-cyan-400/60" style="color-scheme: dark;">
+                    <option value="">All statuses</option>
+                    {% for value, label in status_choices %}
+                        <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <button type="submit" class="rounded-xl bg-indigo-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-400">Apply filters</button>
+            <a href="{% url 'moderation:moderator_dashboard' %}" class="rounded-xl border border-white/10 px-5 py-3 text-center text-sm text-slate-300 transition hover:bg-white/5">Clear</a>
+        </form>
+
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-[780px] text-left text-sm">
+                <thead class="border-b border-white/10 bg-white/[0.03] text-xs uppercase tracking-wider text-slate-400">
+                    <tr>
+                        <th scope="col" class="px-5 py-4">Report</th>
+                        <th scope="col" class="px-5 py-4">Reported content</th>
+                        <th scope="col" class="px-5 py-4">Reason</th>
+                        <th scope="col" class="px-5 py-4">Reporter</th>
+                        <th scope="col" class="px-5 py-4">Status</th>
+                        <th scope="col" class="px-5 py-4">Submitted</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-white/[0.06]">
+                    {% for report in page_obj %}
+                        <tr class="align-top transition hover:bg-white/[0.03]">
+                            <td class="px-5 py-4 font-semibold text-white"><a class="text-cyan-300 underline-offset-4 hover:underline" href="{% url 'moderation:moderator_report_detail' report.pk %}">#{{ report.pk }} · View</a></td>
+                            <td class="px-5 py-4 text-slate-300">{{ report.get_target_type_display }} <span class="text-slate-500">#{{ report.target_id }}</span></td>
+                            <td class="px-5 py-4 text-slate-300">{{ report.get_reason_display }}</td>
+                            <td class="px-5 py-4 text-slate-300">{{ report.reporter.email }}</td>
+                            <td class="px-5 py-4"><span class="inline-flex rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-slate-200">{{ report.get_status_display }}</span></td>
+                            <td class="px-5 py-4 text-slate-400">{{ report.created_at|date:"M j, Y H:i" }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="6" class="px-5 py-12 text-center text-slate-400">No reports match your filters.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if page_obj.paginator.num_pages > 1 %}
+            <nav aria-label="Report pagination" class="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 px-5 py-4 text-sm text-slate-300">
+                <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+                <div class="flex items-center gap-2">
+                    {% if page_obj.has_previous %}
+                        <a class="rounded-lg border border-white/10 px-3 py-2 hover:bg-white/5" href="?page={{ page_obj.previous_page_number }}&amp;status={{ status_filter|urlencode }}&amp;q={{ search_query|urlencode }}">Previous</a>
+                    {% endif %}
+                    {% if page_obj.has_next %}
+                        <a class="rounded-lg border border-white/10 px-3 py-2 hover:bg-white/5" href="?page={{ page_obj.next_page_number }}&amp;status={{ status_filter|urlencode }}&amp;q={{ search_query|urlencode }}">Next</a>
+                    {% endif %}
+                </div>
+            </nav>
+        {% endif %}
+    </div>
+    <p class="mt-4 text-xs text-slate-500">Report evidence and private message content are not displayed in this queue. Select a report number to inspect the submitted evidence snapshot.</p>
+</section>
+{% endblock %}

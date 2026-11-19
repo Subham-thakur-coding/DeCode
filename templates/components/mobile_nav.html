@@ -1,0 +1,231 @@
+
+{% load static %}
+
+<!-- MOBILE NAVIGATION OVERLAY -->
+<div
+    id="mobile-menu-overlay"
+    class="decode-drawer-overlay"
+    aria-hidden="true"
+></div>
+
+<!-- MOBILE NAVIGATION DRAWER -->
+<aside
+    id="mobile-menu"
+    class="decode-drawer"
+    role="dialog"
+    aria-modal="true"
+    aria-label="DeCode navigation"
+    aria-hidden="true"
+    tabindex="-1"
+    inert
+>
+
+    <!-- DRAWER HEADER -->
+    <div class="flex h-[72px] shrink-0 items-center justify-between border-b border-white/[0.08] px-5">
+
+        <a
+            href="{% url 'core:home' %}"
+            class="flex items-center gap-2.5"
+            aria-label="DeCode home"
+        >
+            <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-500/10">
+                <img
+                    src="{% static 'images/decode-mark.svg' %}"
+                    alt=""
+                    class="h-8 w-8 object-contain"
+                >
+            </span>
+
+            <span class="text-lg font-extrabold tracking-tight text-white">
+                DeCode<span class="text-cyan-400">.</span>
+            </span>
+        </a>
+
+        <button
+            id="mobile-menu-close"
+            type="button"
+            class="decode-header-icon"
+            aria-label="Close navigation menu"
+        >
+            <svg
+                class="h-5 w-5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                aria-hidden="true"
+            >
+                <path d="M6 6l12 12M18 6L6 18"/>
+            </svg>
+        </button>
+
+    </div>
+
+    <!-- SCROLLABLE CONTENT -->
+    <nav
+        class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5"
+        aria-label="Mobile navigation links"
+    >
+
+        <p class="decode-drawer-heading">Discover</p>
+
+        <a href="{% url 'core:home' %}" class="decode-drawer-link">
+            <span>Home</span>
+        </a>
+
+        <a href="{% url 'profiles:directory' %}" class="decode-drawer-link">
+            <span>Developers</span>
+        </a>
+
+        <a href="{% url 'projects:directory' %}" class="decode-drawer-link">
+            <span>Projects</span>
+        </a>
+
+        <a href="{% url 'community:feed' %}" class="decode-drawer-link">
+            <span>Community</span>
+        </a>
+
+        {% if request.user.is_authenticated %}
+
+            <div class="decode-drawer-divider"></div>
+
+            <p class="decode-drawer-heading">Workspace</p>
+
+            <a href="{% url 'connections:dashboard' %}" class="decode-drawer-link">
+                <span>Connections</span>
+            </a>
+
+            <a href="{% url 'chat:inbox' %}" class="decode-drawer-link">
+                <span>Messages</span>
+            </a>
+
+            <a href="{% url 'chat:group_list' %}" class="decode-drawer-link">
+                <span>Group Chats</span>
+            </a>
+
+            <a href="{% url 'projects:mine' %}" class="decode-drawer-link">
+                <span>My Projects &amp; Workspaces</span>
+            </a>
+
+            <a href="{% url 'projects:create' %}" class="decode-drawer-link">
+                <span>Create Project</span>
+            </a>
+
+            <a href="{% url 'github_integration:dashboard' %}" class="decode-drawer-link">
+                <span>GitHub Integration</span>
+            </a>
+
+            <div class="decode-drawer-divider"></div>
+
+            <p class="decode-drawer-heading">Account</p>
+
+            <a href="{% url 'profiles:me' %}" class="decode-drawer-link">
+                <span>My Profile</span>
+            </a>
+
+            <a href="{% url 'profiles:edit' %}" class="decode-drawer-link">
+                <span>Edit Profile</span>
+            </a>
+
+            <a href="{% url 'notifications:center' %}" class="decode-drawer-link">
+                <span>Notifications</span>
+                {% if navbar_unread_notifications %}
+                    <span class="rounded-full bg-cyan-400/15 px-2 py-0.5 text-xs font-bold text-cyan-300">
+                        {% if navbar_unread_notifications > 99 %}99+{% else %}{{ navbar_unread_notifications }}{% endif %}
+                    </span>
+                {% endif %}
+            </a>
+
+            <a href="{% url 'support:my_bug_reports' %}" class="decode-drawer-link">
+                <span>My Bug Reports</span>
+            </a>
+
+        {% endif %}
+
+        <div class="decode-drawer-divider"></div>
+
+        <p class="decode-drawer-heading">Help &amp; Information</p>
+
+        <a href="{% url 'core:about' %}" class="decode-drawer-link">
+            <span>About DeCode</span>
+        </a>
+
+        <a href="{% url 'support:contact' %}" class="decode-drawer-link">
+            <span>Contact Support</span>
+        </a>
+
+        <a href="{% url 'support:submit_bug_report' %}" class="decode-drawer-link">
+            <span>Report a Bug</span>
+        </a>
+
+        <a href="{% url 'core:community_guidelines' %}" class="decode-drawer-link">
+            <span>Community Guidelines</span>
+        </a>
+
+        <a href="{% url 'core:terms' %}" class="decode-drawer-link">
+            <span>Terms of Service</span>
+        </a>
+
+        <a href="{% url 'core:privacy' %}" class="decode-drawer-link">
+            <span>Privacy Policy</span>
+        </a>
+
+    </nav>
+
+    <!-- DRAWER BOTTOM ACCOUNT AREA -->
+    <div class="shrink-0 border-t border-white/[0.08] bg-[#0C1425] px-4 py-4">
+
+        {% if request.user.is_authenticated %}
+
+            <a
+                href="{% url 'profiles:me' %}"
+                class="mb-3 flex items-center gap-3 rounded-xl bg-white/[0.04] px-3 py-3"
+            >
+                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-cyan-500 text-sm font-bold text-white">
+                    {{ request.user.first_name|default:request.user.email|first|upper }}
+                </span>
+
+                <span class="min-w-0">
+                    <span class="block truncate text-sm font-semibold text-white">
+                        {{ request.user.first_name|default:request.user.email }}
+                    </span>
+                    <span class="block text-xs text-slate-500">
+                        View profile
+                    </span>
+                </span>
+            </a>
+
+            <form method="post" action="{% url 'accounts:logout' %}">
+                {% csrf_token %}
+                <button
+                    type="submit"
+                    class="w-full rounded-xl border border-rose-400/15 bg-rose-500/[0.06] px-4 py-3 text-center text-sm font-semibold text-rose-300 transition-colors hover:bg-rose-500/10"
+                >
+                    Sign out
+                </button>
+            </form>
+
+        {% else %}
+
+            <div class="grid grid-cols-2 gap-3">
+                <a
+                    href="{% url 'accounts:login' %}"
+                    class="rounded-xl border border-white/10 px-3 py-3 text-center text-sm font-semibold text-slate-200"
+                >
+                    Sign in
+                </a>
+
+                <a
+                    href="{% url 'accounts:register' %}"
+                    class="rounded-xl bg-indigo-500 px-3 py-3 text-center text-sm font-semibold text-white"
+                >
+                    Join DeCode
+                </a>
+            </div>
+
+        {% endif %}
+
+    </div>
+
+</aside>

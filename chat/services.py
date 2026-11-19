@@ -1,3 +1,4 @@
+
 import uuid
 
 from django.contrib.auth import get_user_model
@@ -11,6 +12,9 @@ from notifications.services import create_notification
 
 from connections.models import Connection
 
+from moderation.models import AccountRestriction
+from moderation.restriction_services import require_feature_access
+
 from .models import (
     Conversation,
     ConversationMember,
@@ -21,14 +25,32 @@ from .models import (
 User = get_user_model()
 
 
-def _schedule_chat_notification(*, recipient_id, actor_id, notification_type,
-                                title, message, target_url, event_key):
+def _schedule_chat_notification(
+    *,
+    recipient_id,
+    actor_id,
+    notification_type,
+    title,
+    message,
+    target_url,
+    event_key,
+):
     """Notify after commit, not for a rolled-back chat operation."""
+
     def notify():
-        recipient = User.objects.filter(pk=recipient_id, is_active=True).first()
-        actor = User.objects.filter(pk=actor_id, is_active=True).first()
+        recipient = User.objects.filter(
+            pk=recipient_id,
+            is_active=True,
+        ).first()
+
+        actor = User.objects.filter(
+            pk=actor_id,
+            is_active=True,
+        ).first()
+
         if recipient is None or actor is None:
             return
+
         create_notification(
             recipient=recipient,
             actor=actor,
@@ -43,7 +65,10 @@ def _schedule_chat_notification(*, recipient_id, actor_id, notification_type,
 
 
 def _developer_name(user):
-    return (getattr(user, "full_name", "") or user.email).strip()
+    return (
+        getattr(user, "full_name", "")
+        or user.email
+    ).strip()
 
 
 def require_active_user(user):
@@ -59,6 +84,21 @@ def require_active_user(user):
         raise ValidationError(
             "An active account is required."
         )
+
+
+def require_chat_write_access(user):
+    """
+    Require an active account with permission to perform
+    chat write operations.
+
+    PLATFORM and CHAT restrictions block these operations.
+    """
+    require_active_user(user)
+
+    require_feature_access(
+        user,
+        AccountRestriction.RestrictionType.CHAT,
+    )
 
 
 def require_accepted_connection(user_a, user_b):
@@ -83,12 +123,15 @@ def require_accepted_connection(user_a, user_b):
 
 
 def get_or_create_direct_conversation(user_a, user_b):
+    require_chat_write_access(user_a)
     require_accepted_connection(user_a, user_b)
 
     low, high = sorted([user_a.pk, user_b.pk])
 
     try:
         with transaction.atomic():
+            require_chat_write_access(user_a)
+
             conversation, created = (
                 Conversation.objects.get_or_create(
                     conversation_type=Conversation.Type.DIRECT,
@@ -129,7 +172,7 @@ def create_group_conversation(
     title,
     invited_users=None,
 ):
-    require_active_user(creator)
+    require_chat_write_access(creator)
 
     title = (title or "").strip()
 
@@ -156,6 +199,8 @@ def create_group_conversation(
         unique_users[user.pk] = user
 
     with transaction.atomic():
+        require_chat_write_access(creator)
+
         conversation = Conversation.objects.create(
             conversation_type=Conversation.Type.GROUP,
             title=title,
@@ -174,14 +219,28 @@ def create_group_conversation(
                 user=user,
                 role=ConversationMember.Role.MEMBER,
             )
+
             _schedule_chat_notification(
                 recipient_id=user.pk,
                 actor_id=creator.pk,
-                notification_type=Notification.Type.GROUP_INVITATION,
+                notification_type=(
+                    Notification.Type.GROUP_INVITATION
+                ),
                 title="Added to a group conversation",
-                message=f"{_developer_name(creator)} added you to {conversation.title}.",
-                target_url=reverse("chat:group_detail", kwargs={"conversation_id": conversation.pk}),
-                event_key=f"chat:group:member:{membership.pk}:invited",
+                message=(
+                    f"{_developer_name(creator)} "
+                    f"added you to {conversation.title}."
+                ),
+                target_url=reverse(
+                    "chat:group_detail",
+                    kwargs={
+                        "conversation_id": conversation.pk,
+                    },
+                ),
+                event_key=(
+                    f"chat:group:member:"
+                    f"{membership.pk}:invited"
+                ),
             )
 
         return conversation
@@ -206,13 +265,17 @@ def require_group_owner(conversation, user):
 
 
 def add_group_member(conversation, owner, new_member):
+    require_chat_write_access(owner)
     require_group_owner(conversation, owner)
 
     with transaction.atomic():
-        conversation = Conversation.objects.select_for_update().get(
-            pk=conversation.pk,
+        conversation = (
+            Conversation.objects.select_for_update().get(
+                pk=conversation.pk,
+            )
         )
 
+        require_chat_write_access(owner)
         require_group_owner(conversation, owner)
         require_accepted_connection(owner, new_member)
 
@@ -230,17 +293,31 @@ def add_group_member(conversation, owner, new_member):
             _schedule_chat_notification(
                 recipient_id=new_member.pk,
                 actor_id=owner.pk,
-                notification_type=Notification.Type.GROUP_INVITATION,
+                notification_type=(
+                    Notification.Type.GROUP_INVITATION
+                ),
                 title="Added to a group conversation",
-                message=f"{_developer_name(owner)} added you to {conversation.title}.",
-                target_url=reverse("chat:group_detail", kwargs={"conversation_id": conversation.pk}),
-                event_key=f"chat:group:member:{membership.pk}:invited",
+                message=(
+                    f"{_developer_name(owner)} "
+                    f"added you to {conversation.title}."
+                ),
+                target_url=reverse(
+                    "chat:group_detail",
+                    kwargs={
+                        "conversation_id": conversation.pk,
+                    },
+                ),
+                event_key=(
+                    f"chat:group:member:"
+                    f"{membership.pk}:invited"
+                ),
             )
 
         return membership, created
 
 
 def remove_group_member(conversation, owner, member):
+    require_chat_write_access(owner)
     require_group_owner(conversation, owner)
 
     if owner.pk == member.pk:
@@ -249,22 +326,32 @@ def remove_group_member(conversation, owner, member):
         )
 
     with transaction.atomic():
-        conversation = Conversation.objects.select_for_update().get(
-            pk=conversation.pk,
+        conversation = (
+            Conversation.objects.select_for_update().get(
+                pk=conversation.pk,
+            )
         )
 
+        require_chat_write_access(owner)
         require_group_owner(conversation, owner)
 
-        deleted_count, _ = ConversationMember.objects.filter(
-            conversation=conversation,
-            user=member,
-            role=ConversationMember.Role.MEMBER,
-        ).delete()
+        deleted_count, _ = (
+            ConversationMember.objects.filter(
+                conversation=conversation,
+                user=member,
+                role=ConversationMember.Role.MEMBER,
+            ).delete()
+        )
 
         return deleted_count > 0
 
 
 def can_access_conversation(conversation, user):
+    """
+    Preserve existing read access and membership rules.
+
+    CHAT restrictions block writing, not viewing history.
+    """
     if (
         not user
         or not user.is_authenticated
@@ -349,14 +436,25 @@ def send_message_with_ack(
     )
 
     with transaction.atomic():
-        conversation = Conversation.objects.select_for_update().get(
-            pk=conversation.pk,
+        conversation = (
+            Conversation.objects.select_for_update().get(
+                pk=conversation.pk,
+            )
         )
 
-        if not can_access_conversation(conversation, sender):
+        if not can_access_conversation(
+            conversation,
+            sender,
+        ):
             raise ValidationError(
-                "You do not have permission to send messages here."
+                "You do not have permission "
+                "to send messages here."
             )
+
+        # Enforce before checking existing message IDs.
+        # A restricted user must not receive a successful
+        # acknowledgment for a message retry.
+        require_chat_write_access(sender)
 
         if client_message_id is not None:
             existing = Message.objects.filter(
@@ -368,7 +466,8 @@ def send_message_with_ack(
             if existing is not None:
                 if existing.body != body:
                     raise ValidationError(
-                        "This message ID was already used for different content."
+                        "This message ID was already used "
+                        "for different content."
                     )
 
                 return existing, False
@@ -392,14 +491,27 @@ def send_message_with_ack(
                 if sender.pk == conversation.user_low_id
                 else conversation.user_low_id
             )
+
             _schedule_chat_notification(
                 recipient_id=recipient_id,
                 actor_id=sender.pk,
-                notification_type=Notification.Type.DIRECT_MESSAGE,
+                notification_type=(
+                    Notification.Type.DIRECT_MESSAGE
+                ),
                 title="New direct message",
-                message=f"{_developer_name(sender)} sent you a message.",
-                target_url=reverse("chat:direct", kwargs={"conversation_id": conversation.pk}),
-                event_key=f"chat:direct:message:{message.pk}",
+                message=(
+                    f"{_developer_name(sender)} "
+                    "sent you a message."
+                ),
+                target_url=reverse(
+                    "chat:direct",
+                    kwargs={
+                        "conversation_id": conversation.pk,
+                    },
+                ),
+                event_key=(
+                    f"chat:direct:message:{message.pk}"
+                ),
             )
 
         return message, True

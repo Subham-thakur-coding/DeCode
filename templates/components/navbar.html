@@ -1,0 +1,383 @@
+
+{% load static %}
+
+<nav
+    class="mx-auto flex h-[76px] w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8"
+    aria-label="Main navigation"
+>
+
+    <!-- ==================================================
+         BRAND
+    ================================================== -->
+    <a
+        href="{% url 'core:home' %}"
+        class="flex shrink-0 items-center gap-3 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+        aria-label="DeCode home"
+    >
+        <span class="flex h-10 w-10 items-center justify-center rounded-xl border border-indigo-400/20 bg-indigo-500/10">
+            <img
+                src="{% static 'images/decode-mark.svg' %}"
+                alt=""
+                class="h-9 w-9 object-contain"
+            >
+        </span>
+
+        <span class="flex flex-col leading-none">
+            <span class="text-xl font-extrabold tracking-tight text-white">
+                DeCode<span class="text-cyan-400">.</span>
+            </span>
+
+            <span class="mt-1 text-[9px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+                A NetVibe Product
+            </span>
+        </span>
+    </a>
+
+    <!-- ==================================================
+         DESKTOP PRIMARY NAVIGATION
+    ================================================== -->
+    <div class="hidden min-w-0 items-center gap-1 xl:flex">
+
+        <a
+            href="{% url 'core:home' %}"
+            class="decode-nav-link {% if request.resolver_match.namespace == 'core' and request.resolver_match.url_name == 'home' %}decode-nav-active{% endif %}"
+        >
+            Home
+        </a>
+
+        <a
+            href="{% url 'profiles:directory' %}"
+            class="decode-nav-link {% if request.resolver_match.namespace == 'profiles' and request.resolver_match.url_name == 'directory' %}decode-nav-active{% endif %}"
+        >
+            Developers
+        </a>
+
+        <a
+            href="{% url 'projects:directory' %}"
+            class="decode-nav-link {% if request.resolver_match.namespace == 'projects' %}decode-nav-active{% endif %}"
+        >
+            Projects
+        </a>
+
+        <a
+            href="{% url 'community:feed' %}"
+            class="decode-nav-link {% if request.resolver_match.namespace == 'community' %}decode-nav-active{% endif %}"
+        >
+            Community
+        </a>
+
+        {% if request.user.is_authenticated %}
+
+            <!-- WORKSPACE DROPDOWN -->
+            <div class="decode-dropdown relative">
+
+                <button
+                    type="button"
+                    class="decode-nav-link decode-dropdown-trigger"
+                    aria-expanded="false"
+                    aria-haspopup="true"
+                >
+                    Workspace
+
+                    <svg
+                        class="decode-chevron ml-1 h-4 w-4"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        aria-hidden="true"
+                    >
+                        <path d="m6 9 6 6 6-6"/>
+                    </svg>
+                </button>
+
+                <div class="decode-dropdown-panel absolute left-0 top-full z-[80] w-[270px] pt-3">
+
+                    <div class="rounded-2xl border border-white/10 bg-[#10192B] p-2 shadow-2xl shadow-black/40">
+
+                        <p class="px-3 py-2 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">
+                            Your workspace
+                        </p>
+
+                        <a href="{% url 'connections:dashboard' %}" class="decode-dropdown-link">
+                            Connections
+                        </a>
+
+                        <a href="{% url 'chat:inbox' %}" class="decode-dropdown-link">
+                            Messages
+                        </a>
+
+                        <a href="{% url 'chat:group_list' %}" class="decode-dropdown-link">
+                            Group Conversations
+                        </a>
+
+                        <div class="my-2 border-t border-white/[0.07]"></div>
+
+                        <a href="{% url 'projects:mine' %}" class="decode-dropdown-link">
+                            My Projects &amp; Workspaces
+                        </a>
+
+                        <a href="{% url 'projects:create' %}" class="decode-dropdown-link">
+                            Create Project
+                        </a>
+
+                        <a href="{% url 'github_integration:dashboard' %}" class="decode-dropdown-link">
+                            GitHub Integration
+                        </a>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        {% endif %}
+
+        <!-- MORE DROPDOWN -->
+        <div class="decode-dropdown relative">
+
+            <button
+                type="button"
+                class="decode-nav-link decode-dropdown-trigger"
+                aria-expanded="false"
+                aria-haspopup="true"
+            >
+                More
+
+                <svg
+                    class="decode-chevron ml-1 h-4 w-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                >
+                    <path d="m6 9 6 6 6-6"/>
+                </svg>
+            </button>
+
+            <div class="decode-dropdown-panel absolute right-0 top-full z-[80] w-[250px] pt-3">
+
+                <div class="rounded-2xl border border-white/10 bg-[#10192B] p-2 shadow-2xl shadow-black/40">
+
+                    <p class="px-3 py-2 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">
+                        Explore DeCode
+                    </p>
+
+                    <a href="{% url 'core:about' %}" class="decode-dropdown-link">
+                        About DeCode
+                    </a>
+
+                    <a href="{% url 'support:contact' %}" class="decode-dropdown-link">
+                        Contact &amp; Support
+                    </a>
+
+                    <a href="{% url 'support:submit_bug_report' %}" class="decode-dropdown-link">
+                        Report a Bug
+                    </a>
+
+                    <div class="my-2 border-t border-white/[0.07]"></div>
+
+                    <a href="{% url 'core:community_guidelines' %}" class="decode-dropdown-link">
+                        Community Guidelines
+                    </a>
+
+                    <a href="{% url 'core:terms' %}" class="decode-dropdown-link">
+                        Terms of Service
+                    </a>
+
+                    <a href="{% url 'core:privacy' %}" class="decode-dropdown-link">
+                        Privacy Policy
+                    </a>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- ==================================================
+         DESKTOP ACCOUNT ACTIONS
+    ================================================== -->
+    <div class="hidden shrink-0 items-center gap-2 xl:flex">
+
+        {% if request.user.is_authenticated %}
+
+            <!-- NOTIFICATIONS -->
+            <a
+                href="{% url 'notifications:center' %}"
+                class="decode-header-icon relative"
+                aria-label="Notifications{% if navbar_unread_notifications %}, {{ navbar_unread_notifications }} unread{% endif %}"
+                title="Notifications"
+            >
+                <svg
+                    class="h-5 w-5"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                >
+                    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>
+                    <path d="M10 21h4"/>
+                </svg>
+
+                {% if navbar_unread_notifications %}
+                    <span class="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-[#080D19] bg-cyan-400 px-1 text-[10px] font-bold text-[#080D19]">
+                        {% if navbar_unread_notifications > 99 %}99+{% else %}{{ navbar_unread_notifications }}{% endif %}
+                    </span>
+                {% endif %}
+            </a>
+
+            <!-- PROFILE DROPDOWN -->
+            <div class="decode-dropdown relative">
+
+                <button
+                    type="button"
+                    class="decode-header-icon decode-dropdown-trigger"
+                    aria-expanded="false"
+                    aria-haspopup="true"
+                    aria-label="Account menu"
+                >
+                    <span class="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-cyan-500 text-xs font-bold text-white">
+                        {{ request.user.first_name|default:request.user.email|first|upper }}
+                    </span>
+                </button>
+
+                <div class="decode-dropdown-panel absolute right-0 top-full z-[80] w-[245px] pt-3">
+
+                    <div class="rounded-2xl border border-white/10 bg-[#10192B] p-2 shadow-2xl shadow-black/40">
+
+                        <div class="border-b border-white/[0.07] px-3 py-3">
+                            <p class="truncate text-sm font-semibold text-white">
+                                {{ request.user.first_name|default:request.user.email }}
+                            </p>
+
+                            <p class="mt-1 truncate text-xs text-slate-500">
+                                {{ request.user.email }}
+                            </p>
+                        </div>
+
+                        <div class="py-2">
+
+                            <a href="{% url 'profiles:me' %}" class="decode-dropdown-link">
+                                My Profile
+                            </a>
+
+                            <a href="{% url 'profiles:edit' %}" class="decode-dropdown-link">
+                                Edit Profile
+                            </a>
+
+                            <a href="{% url 'projects:mine' %}" class="decode-dropdown-link">
+                                My Projects
+                            </a>
+
+                            <a href="{% url 'support:my_bug_reports' %}" class="decode-dropdown-link">
+                                My Bug Reports
+                            </a>
+
+                        </div>
+
+                        <div class="border-t border-white/[0.07] pt-2">
+
+                            <form method="post" action="{% url 'accounts:logout' %}">
+                                {% csrf_token %}
+
+                                <button
+                                    type="submit"
+                                    class="w-full rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-rose-300 transition-colors hover:bg-rose-500/10"
+                                >
+                                    Sign out
+                                </button>
+                            </form>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        {% else %}
+
+            <a
+                href="{% url 'accounts:login' %}"
+                class="rounded-lg px-3 py-2 text-sm font-semibold text-slate-300 transition-colors hover:text-white"
+            >
+                Sign in
+            </a>
+
+            <a
+                href="{% url 'accounts:register' %}"
+                class="rounded-xl bg-indigo-500 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-indigo-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+            >
+                Join DeCode
+            </a>
+
+        {% endif %}
+    </div>
+
+    <!-- ==================================================
+         MOBILE / TABLET ACTIONS
+    ================================================== -->
+    <div class="flex shrink-0 items-center gap-2 xl:hidden">
+
+        {% if request.user.is_authenticated %}
+
+            <a
+                href="{% url 'notifications:center' %}"
+                class="decode-header-icon relative"
+                aria-label="Notifications"
+            >
+                <svg
+                    class="h-5 w-5"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                >
+                    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>
+                    <path d="M10 21h4"/>
+                </svg>
+
+                {% if navbar_unread_notifications %}
+                    <span class="absolute right-1 top-1 h-2 w-2 rounded-full bg-cyan-400"></span>
+                {% endif %}
+            </a>
+
+        {% endif %}
+
+        <button
+            id="mobile-menu-button"
+            type="button"
+            class="decode-header-icon"
+            aria-label="Open navigation menu"
+            aria-controls="mobile-menu"
+            aria-expanded="false"
+        >
+            <svg
+                class="h-5 w-5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                aria-hidden="true"
+            >
+                <path d="M4 7h16M4 12h16M4 17h16"/>
+            </svg>
+        </button>
+
+    </div>
+
+</nav>

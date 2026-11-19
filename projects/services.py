@@ -7,6 +7,9 @@ from django.db.models import Q
 from django.utils import timezone
 from django.urls import reverse
 
+from moderation.models import AccountRestriction
+from moderation.restriction_services import require_feature_access
+
 from notifications.models import Notification
 from notifications.services import create_notification
 
@@ -21,6 +24,14 @@ from .models import (
 def require_authenticated_user(user):
     if not user or not user.is_authenticated or not user.is_active:
         raise PermissionDenied("An active account is required.")
+
+
+def require_project_write_access(user):
+    require_authenticated_user(user)
+    require_feature_access(
+        user,
+        AccountRestriction.RestrictionType.PROJECTS,
+    )
 
 
 def require_project_owner(project, user):
@@ -142,6 +153,7 @@ def create_project(
     demo_url="",
     is_public=True,
 ):
+    require_project_write_access(owner)
     require_authenticated_user(owner)
 
     project = Project(
@@ -178,6 +190,7 @@ def create_project(
 
 @transaction.atomic
 def update_project(*, project, user, **changes):
+    require_project_write_access(user)
     locked_project = Project.objects.select_for_update().get(
         pk=project.pk
     )
@@ -248,6 +261,7 @@ def create_project_role(
     positions=1,
     is_open=True,
 ):
+    require_project_write_access(user)
     locked_project = Project.objects.select_for_update().get(
         pk=project.pk
     )
@@ -286,6 +300,7 @@ def update_project_role(
     positions=None,
     is_open=None,
 ):
+    require_project_write_access(user)
     locked_project = Project.objects.select_for_update().get(
         pk=role.project_id
     )
@@ -336,6 +351,7 @@ def update_project_role(
 
 @transaction.atomic
 def publish_project(*, project, user):
+    require_project_write_access(user)
     locked_project = Project.objects.select_for_update().get(
         pk=project.pk
     )
@@ -366,6 +382,7 @@ def publish_project(*, project, user):
 
 @transaction.atomic
 def apply_to_project(*, project, applicant, role, message=""):
+    require_project_write_access(applicant)
     require_authenticated_user(applicant)
 
     locked_project = Project.objects.select_for_update().get(
@@ -452,6 +469,7 @@ def apply_to_project(*, project, applicant, role, message=""):
 
 @transaction.atomic
 def accept_application(*, application, reviewer):
+    require_project_write_access(reviewer)
     locked_project = Project.objects.select_for_update().get(
         pk=application.project_id
     )
@@ -554,6 +572,7 @@ def accept_application(*, application, reviewer):
 
 @transaction.atomic
 def reject_application(*, application, reviewer):
+    require_project_write_access(reviewer)
     locked_project = Project.objects.select_for_update().get(
         pk=application.project_id
     )
@@ -599,6 +618,7 @@ def reject_application(*, application, reviewer):
 
 @transaction.atomic
 def withdraw_application(*, application, applicant):
+    require_project_write_access(applicant)
     require_authenticated_user(applicant)
 
     locked_project = Project.objects.select_for_update().get(
@@ -631,6 +651,7 @@ def withdraw_application(*, application, applicant):
 
 @transaction.atomic
 def start_project(*, project, user):
+    require_project_write_access(user)
     locked_project = Project.objects.select_for_update().get(
         pk=project.pk
     )
@@ -657,6 +678,7 @@ def start_project(*, project, user):
 
 @transaction.atomic
 def complete_project(*, project, user):
+    require_project_write_access(user)
     locked_project = Project.objects.select_for_update().get(
         pk=project.pk
     )
@@ -681,6 +703,7 @@ def complete_project(*, project, user):
 
 @transaction.atomic
 def cancel_project(*, project, user):
+    require_project_write_access(user)
     locked_project = Project.objects.select_for_update().get(
         pk=project.pk
     )

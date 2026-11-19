@@ -62,11 +62,19 @@ yarn-error.log*
 Thumbs.db
 desktop.ini
 
-# Temporary files
+# Temporary files and backups
 *.log
 *.tmp
 *.bak
+*.backup
+*_backup.txt
+*.orig
+*.rej
+*~
 github_diagnostic_temp.py
 
 # Private workspace uploads
 /private_workspace_files/
+
+# Private support attachments
+/private_support_media/

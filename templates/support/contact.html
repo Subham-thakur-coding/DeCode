@@ -1,0 +1,314 @@
+
+{% extends "base.html" %}
+
+{% block title %}Contact Us | DeCode{% endblock %}
+
+{% block content %}
+
+<section class="relative isolate overflow-hidden bg-[#080D19]">
+
+    <!-- Background atmosphere -->
+    <div class="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+        <div class="absolute -left-40 top-16 h-96 w-96 rounded-full bg-indigo-600/10 blur-[120px]"></div>
+        <div class="absolute -right-40 top-80 h-96 w-96 rounded-full bg-cyan-500/[0.08] blur-[120px]"></div>
+    </div>
+
+    <div class="mx-auto max-w-7xl px-5 pb-24 pt-16 sm:pt-20 lg:px-8 lg:pb-32">
+
+        <!-- Page heading -->
+        <div class="mx-auto max-w-3xl text-center">
+
+            <div class="inline-flex items-center gap-2 rounded-full border border-cyan-400/20 bg-cyan-400/[0.06] px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-cyan-300">
+                <span class="h-2 w-2 rounded-full bg-cyan-400"></span>
+                DeCode Support
+            </div>
+
+            <h1 class="mt-8 text-4xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-6xl">
+                Let's start a
+                <span class="bg-gradient-to-r from-indigo-400 via-violet-400 to-cyan-300 bg-clip-text text-transparent">
+                    conversation.
+                </span>
+            </h1>
+
+            <p class="mx-auto mt-6 max-w-2xl text-base leading-8 text-slate-400 sm:text-lg">
+                Have a question, need help with your account, or want to share feedback?
+                Send us a message and we'll review your request.
+            </p>
+
+        </div>
+
+        <!-- Main layout -->
+        <div class="mt-16 grid gap-8 lg:grid-cols-5 lg:gap-10">
+
+            <!-- Left information panel -->
+            <div class="space-y-6 lg:col-span-2">
+
+                <div class="rounded-3xl border border-white/[0.08] bg-[#101827]/90 p-7 sm:p-8">
+
+                    <div class="flex h-12 w-12 items-center justify-center rounded-2xl border border-indigo-400/20 bg-indigo-500/10 text-indigo-300">
+                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h8m-8 4h5m-9 6 4-4h10a3 3 0 003-3V6a3 3 0 00-3-3H6a3 3 0 00-3 3v11a3 3 0 001 3z"/>
+                        </svg>
+                    </div>
+
+                    <h2 class="mt-6 text-2xl font-bold tracking-tight text-white">
+                        We're here to help.
+                    </h2>
+
+                    <p class="mt-3 text-sm leading-7 text-slate-400">
+                        Whether you're connecting with developers, managing a project,
+                        or exploring DeCode, your questions and feedback matter.
+                    </p>
+
+                    <div class="mt-8 space-y-6">
+
+                        <div class="flex gap-4">
+                            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cyan-400/10 text-cyan-300">
+                                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-semibold text-white">Account assistance</h3>
+                                <p class="mt-1 text-sm leading-6 text-slate-400">
+                                    Questions about sign-in, profiles, or account access.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-4">
+                            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-400/10 text-indigo-300">
+                                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m5-2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-semibold text-white">Technical support</h3>
+                                <p class="mt-1 text-sm leading-6 text-slate-400">
+                                    Tell us about features that aren't working as expected.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-4">
+                            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-400/10 text-violet-300">
+                                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l2.7 5.47L21 9.38l-4.5 4.39L17.56 20 12 17.1 6.44 20l1.06-6.23L3 9.38l6.3-.91L12 3z"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-semibold text-white">Ideas and feedback</h3>
+                                <p class="mt-1 text-sm leading-6 text-slate-400">
+                                    Share suggestions that could make DeCode better.
+                                </p>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <div class="rounded-3xl border border-cyan-400/10 bg-gradient-to-br from-cyan-400/[0.06] via-[#101827] to-indigo-500/[0.06] p-7 sm:p-8">
+                    <p class="text-xs font-bold uppercase tracking-[0.2em] text-cyan-300">
+                        A community built together
+                    </p>
+                    <p class="mt-4 text-lg font-semibold leading-8 text-white">
+                        Better tools begin with better conversations.
+                    </p>
+                    <p class="mt-3 text-sm leading-7 text-slate-400">
+                        Your message helps us understand what developers need from DeCode.
+                    </p>
+                </div>
+
+            </div>
+
+            <!-- Contact form panel -->
+            <div class="lg:col-span-3">
+
+                <div class="rounded-3xl border border-white/[0.09] bg-[#101827]/95 p-6 shadow-2xl shadow-black/20 sm:p-9 lg:p-10">
+
+                    <div class="mb-9">
+                        <h2 class="text-2xl font-bold tracking-tight text-white">
+                            Send us a message
+                        </h2>
+                        <p class="mt-2 text-sm leading-7 text-slate-400">
+                            Complete the form below. Fields marked with an asterisk are required.
+                        </p>
+                    </div>
+
+                    {% if form.non_field_errors %}
+                        <div role="alert" class="mb-7 rounded-2xl border border-rose-400/20 bg-rose-500/10 p-4 text-sm text-rose-200">
+                            {% for error in form.non_field_errors %}
+                                <p>{{ error }}</p>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+
+                    <form method="post" action="{% url 'support:contact' %}" class="space-y-6">
+                        {% csrf_token %}
+
+                        <!-- Honeypot: visually hidden from regular users -->
+                        <div class="absolute -left-[10000px] h-px w-px overflow-hidden" aria-hidden="true">
+                            <label for="{{ form.website.id_for_label }}">Website</label>
+                            {{ form.website }}
+                        </div>
+
+                        <div class="grid gap-6 sm:grid-cols-2">
+
+                            <!-- Name -->
+                            <div>
+                                <label for="{{ form.name.id_for_label }}" class="mb-2 block text-sm font-semibold text-slate-200">
+                                    Full name <span class="text-cyan-400">*</span>
+                                </label>
+
+                                <input
+                                    type="text"
+                                    name="{{ form.name.html_name }}"
+                                    id="{{ form.name.id_for_label }}"
+                                    value="{{ form.name.value|default_if_none:'' }}"
+                                    maxlength="120"
+                                    autocomplete="name"
+                                    required
+                                    aria-invalid="{% if form.name.errors %}true{% else %}false{% endif %}"
+                                    class="w-full rounded-xl border border-white/10 bg-[#080D19] px-4 py-3.5 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-400/10"
+                                    placeholder="Your full name"
+                                >
+
+                                {% for error in form.name.errors %}
+                                    <p class="mt-2 text-xs text-rose-300">{{ error }}</p>
+                                {% endfor %}
+                            </div>
+
+                            <!-- Email -->
+                            <div>
+                                <label for="{{ form.email.id_for_label }}" class="mb-2 block text-sm font-semibold text-slate-200">
+                                    Email address <span class="text-cyan-400">*</span>
+                                </label>
+
+                                <input
+                                    type="email"
+                                    name="{{ form.email.html_name }}"
+                                    id="{{ form.email.id_for_label }}"
+                                    value="{{ form.email.value|default_if_none:'' }}"
+                                    maxlength="254"
+                                    autocomplete="email"
+                                    required
+                                    aria-invalid="{% if form.email.errors %}true{% else %}false{% endif %}"
+                                    class="w-full rounded-xl border border-white/10 bg-[#080D19] px-4 py-3.5 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-400/10"
+                                    placeholder="you@example.com"
+                                >
+
+                                {% for error in form.email.errors %}
+                                    <p class="mt-2 text-xs text-rose-300">{{ error }}</p>
+                                {% endfor %}
+                            </div>
+
+                        </div>
+
+                        <!-- Subject -->
+                        <div>
+                            <label for="{{ form.subject.id_for_label }}" class="mb-2 block text-sm font-semibold text-slate-200">
+                                Subject <span class="text-cyan-400">*</span>
+                            </label>
+
+                            <input
+                                type="text"
+                                name="{{ form.subject.html_name }}"
+                                id="{{ form.subject.id_for_label }}"
+                                value="{{ form.subject.value|default_if_none:'' }}"
+                                maxlength="200"
+                                required
+                                aria-invalid="{% if form.subject.errors %}true{% else %}false{% endif %}"
+                                class="w-full rounded-xl border border-white/10 bg-[#080D19] px-4 py-3.5 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-400/10"
+                                placeholder="How can we help?"
+                            >
+
+                            {% for error in form.subject.errors %}
+                                <p class="mt-2 text-xs text-rose-300">{{ error }}</p>
+                            {% endfor %}
+                        </div>
+
+                        <!-- Category -->
+                        <div>
+                            <label for="{{ form.category.id_for_label }}" class="mb-2 block text-sm font-semibold text-slate-200">
+                                What is your message about? <span class="text-cyan-400">*</span>
+                            </label>
+
+                            <select
+                                name="{{ form.category.html_name }}"
+                                id="{{ form.category.id_for_label }}"
+                                required
+                                aria-invalid="{% if form.category.errors %}true{% else %}false{% endif %}"
+                                class="w-full rounded-xl border border-white/10 bg-[#080D19] px-4 py-3.5 text-sm text-white outline-none transition focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-400/10"
+                            >
+                                {% for value, label in form.fields.category.choices %}
+                                    <option value="{{ value }}" {% if form.category.value == value %}selected{% endif %}>
+                                        {{ label }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+
+                            {% for error in form.category.errors %}
+                                <p class="mt-2 text-xs text-rose-300">{{ error }}</p>
+                            {% endfor %}
+                        </div>
+
+                        <!-- Message -->
+                        <div>
+                            <div class="mb-2 flex items-center justify-between gap-3">
+                                <label for="{{ form.message.id_for_label }}" class="block text-sm font-semibold text-slate-200">
+                                    Your message <span class="text-cyan-400">*</span>
+                                </label>
+                                <span class="text-xs text-slate-500">Maximum 5,000 characters</span>
+                            </div>
+
+                            <textarea
+                                name="{{ form.message.html_name }}"
+                                id="{{ form.message.id_for_label }}"
+                                rows="7"
+                                maxlength="5000"
+                                minlength="20"
+                                required
+                                aria-invalid="{% if form.message.errors %}true{% else %}false{% endif %}"
+                                class="w-full resize-y rounded-xl border border-white/10 bg-[#080D19] px-4 py-3.5 text-sm leading-7 text-white outline-none transition placeholder:text-slate-600 focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-400/10"
+                                placeholder="Tell us a little more about your question, issue, or suggestion..."
+                            >{{ form.message.value|default_if_none:'' }}</textarea>
+
+                            {% for error in form.message.errors %}
+                                <p class="mt-2 text-xs text-rose-300">{{ error }}</p>
+                            {% endfor %}
+                        </div>
+
+                        <!-- Submit -->
+                        <div class="border-t border-white/[0.07] pt-7">
+
+                            <button
+                                type="submit"
+                                class="group inline-flex w-full items-center justify-center gap-3 rounded-xl bg-gradient-to-r from-indigo-500 to-indigo-600 px-6 py-4 text-sm font-bold text-white shadow-lg shadow-indigo-500/10 transition hover:from-indigo-400 hover:to-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#101827] sm:w-auto"
+                            >
+                                Send message
+
+                                <svg class="h-4 w-4 transition group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6"/>
+                                </svg>
+                            </button>
+
+                            <p class="mt-5 max-w-lg text-xs leading-6 text-slate-500">
+                                Please avoid sharing passwords, access tokens, or other sensitive credentials.
+                                Your request will be reviewed by authorized administrators.
+                            </p>
+
+                        </div>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+{% endblock %}

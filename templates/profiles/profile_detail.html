@@ -1,4 +1,3 @@
-
 {% extends "base.html" %}
 
 {% block title %}{{ profile.username }} | DeCode{% endblock %}
@@ -89,6 +88,14 @@
                         </a>
 
                     {% endif %}
+
+                    <!-- REPORT DEVELOPER: visible only on other users' profiles -->
+                    <a
+                        href="{% url 'moderation:submit_report' target_type='USER' target_id=profile.user.pk %}"
+                        class="flex min-h-11 items-center justify-center rounded-xl border border-rose-400/20 px-5 py-3 text-sm font-semibold text-rose-300 transition hover:border-rose-400/40 hover:bg-rose-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
+                    >
+                        Report developer
+                    </a>
 
                 {% else %}
 

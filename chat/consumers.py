@@ -1,4 +1,7 @@
 
+import json
+import logging
+
 from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
 
@@ -12,12 +15,36 @@ from .services import (
 )
 
 
+logger = logging.getLogger(__name__)
+
 SYNC_BATCH_SIZE = 100
 
 
 class BaseChatConsumer(AsyncJsonWebsocketConsumer):
     conversation_type = None
     group_prefix = None
+
+    async def receive(self, text_data=None, bytes_data=None, **kwargs):
+        """
+        Handle malformed JSON without terminating an otherwise
+        valid WebSocket connection.
+        """
+
+        try:
+            await super().receive(
+                text_data=text_data,
+                bytes_data=bytes_data,
+                **kwargs,
+            )
+
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            logger.warning(
+                "Malformed WebSocket JSON received."
+            )
+
+            await self.send_error(
+                "Invalid JSON message format."
+            )
 
     async def connect(self):
         self.user = self.scope["user"]
@@ -42,18 +69,44 @@ class BaseChatConsumer(AsyncJsonWebsocketConsumer):
             await self.close(code=4403)
             return
 
-        await self.channel_layer.group_add(
-            self.group_name,
-            self.channel_name,
-        )
-        self.joined_group = True
-
-        if not await self.check_permission():
-            await self.channel_layer.group_discard(
+        # Handle channel-layer outages during connection.
+        try:
+            await self.channel_layer.group_add(
                 self.group_name,
                 self.channel_name,
             )
-            self.joined_group = False
+
+        except (ConnectionError, OSError, TimeoutError):
+            logger.exception(
+                "Channel-layer failure while joining "
+                "chat conversation %s.",
+                self.conversation_id,
+            )
+
+            await self.close(code=1011)
+            return
+
+        self.joined_group = True
+
+        if not await self.check_permission():
+            # Recheck authorization after joining the group.
+            # A revoked user must never remain connected.
+            try:
+                await self.channel_layer.group_discard(
+                    self.group_name,
+                    self.channel_name,
+                )
+
+            except (ConnectionError, OSError, TimeoutError):
+                logger.exception(
+                    "Channel-layer cleanup failed after "
+                    "permission revocation for conversation %s.",
+                    self.conversation_id,
+                )
+
+            finally:
+                self.joined_group = False
+
             await self.close(code=4403)
             return
 
@@ -65,11 +118,30 @@ class BaseChatConsumer(AsyncJsonWebsocketConsumer):
         })
 
     async def disconnect(self, close_code):
-        if getattr(self, "joined_group", False):
+        """
+        Clean up channel-layer membership.
+
+        A temporary channel-layer outage must not raise
+        an unhandled exception during WebSocket shutdown.
+        """
+
+        if not getattr(self, "joined_group", False):
+            return
+
+        try:
             await self.channel_layer.group_discard(
                 self.group_name,
                 self.channel_name,
             )
+
+        except (ConnectionError, OSError, TimeoutError):
+            logger.exception(
+                "Channel-layer cleanup failed while "
+                "disconnecting from conversation %s.",
+                self.conversation_id,
+            )
+
+        finally:
             self.joined_group = False
 
     async def receive_json(self, content, **kwargs):
@@ -141,7 +213,7 @@ class BaseChatConsumer(AsyncJsonWebsocketConsumer):
 
         message_data = result["message"]
 
-        # Confirm persistence to the sending browser.
+        # Confirm successful database persistence.
         await self.send_json({
             "type": "message.ack",
             "client_message_id": (
@@ -155,13 +227,29 @@ class BaseChatConsumer(AsyncJsonWebsocketConsumer):
         if not result["created"]:
             return
 
-        await self.channel_layer.group_send(
-            self.group_name,
-            {
-                "type": "chat.message",
-                "message": message_data,
-            },
-        )
+        # Broadcast failures must not invalidate saved messages.
+        try:
+            await self.channel_layer.group_send(
+                self.group_name,
+                {
+                    "type": "chat.message",
+                    "message": message_data,
+                },
+            )
+
+        except (ConnectionError, OSError, TimeoutError):
+            logger.exception(
+                "Channel-layer broadcast failed for "
+                "conversation %s, message %s. "
+                "The message remains saved.",
+                self.conversation_id,
+                message_data["id"],
+            )
+
+            # The sender already received message.ack.
+            # Other clients can recover missed messages
+            # through message.sync.
+            return
 
     async def handle_message_sync(self, content):
         after_id = content.get("after_id")
@@ -308,9 +396,7 @@ class BaseChatConsumer(AsyncJsonWebsocketConsumer):
                 conversation_type=self.conversation_type,
             )
 
-            # Check authorization again inside the database
-            # operation, rather than relying only on the
-            # earlier WebSocket event permission check.
+            # Recheck authorization inside the database operation.
             if not can_access_conversation(
                 conversation,
                 self.user,
@@ -334,8 +420,6 @@ class BaseChatConsumer(AsyncJsonWebsocketConsumer):
                 .order_by("pk")
             )
 
-            # Fetch one extra record to determine whether
-            # another page is available.
             records = list(
                 queryset[:SYNC_BATCH_SIZE + 1]
             )

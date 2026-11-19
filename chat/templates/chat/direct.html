@@ -1,4 +1,3 @@
-
 {% extends "base.html" %}
 
 {% block title %}Chat with {{ other_user.full_name|default:other_user.email }} | DeCode{% endblock %}
@@ -135,9 +134,18 @@
                             {{ message.body }}
                         </p>
 
-                        <p class="mt-1 text-right text-[10px] {% if message.sender_id == request.user.pk %}text-indigo-100{% else %}text-slate-500{% endif %}">
-                            {{ message.created_at|date:"H:i" }}
-                        </p>
+                        <div class="mt-2 flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+                            <a
+                                href="{% url 'moderation:submit_report' target_type='MESSAGE' target_id=message.pk %}"
+                                class="text-[10px] font-medium underline-offset-2 transition hover:underline {% if message.sender_id == request.user.pk %}text-indigo-100/80 hover:text-white{% else %}text-slate-400 hover:text-rose-300{% endif %}"
+                                aria-label="Report this message to DeCode moderators"
+                            >
+                                Report message
+                            </a>
+                            <time class="text-[10px] {% if message.sender_id == request.user.pk %}text-indigo-100{% else %}text-slate-500{% endif %}" datetime="{{ message.created_at|date:'c' }}">
+                                {{ message.created_at|date:"H:i" }}
+                            </time>
+                        </div>
                     </div>
                 </div>
                 {% empty %}
@@ -228,6 +236,9 @@
     const status = document.getElementById("connection-status");
     const errorBox = document.getElementById("chat-error");
     const deliveryStatus = document.getElementById("delivery-status");
+
+    // Django resolves the route; JavaScript substitutes only the message ID.
+    const reportMessageUrlTemplate = "{% url 'moderation:submit_report' target_type='MESSAGE' target_id=123456789 %}";
 
     const renderedMessageIds = new Set(
         Array.from(
@@ -365,7 +376,26 @@
                 minute: "2-digit",
             });
 
-        bubble.append(body, timestamp);
+        const messageActions = document.createElement("div");
+        messageActions.className = "mt-2 flex flex-wrap items-center justify-end gap-x-3 gap-y-1";
+
+        const reportLink = document.createElement("a");
+        reportLink.href = reportMessageUrlTemplate.replace(
+            "123456789/",
+            `${encodeURIComponent(messageId)}/`
+        );
+        reportLink.className = ownMessage
+            ? "text-[10px] font-medium text-indigo-100/80 underline-offset-2 transition hover:text-white hover:underline"
+            : "text-[10px] font-medium text-slate-400 underline-offset-2 transition hover:text-rose-300 hover:underline";
+        reportLink.textContent = "Report message";
+        reportLink.setAttribute(
+            "aria-label",
+            "Report this message to DeCode moderators"
+        );
+
+        timestamp.classList.remove("mt-1", "text-right");
+        messageActions.append(reportLink, timestamp);
+        bubble.append(body, messageActions);
         wrapper.appendChild(bubble);
 
         // Insert messages in ascending database ID order.
@@ -654,7 +684,7 @@
 
         if (!pendingMessage) {
             setDeliveryStatus(
-                "Messages synchronized. Enter to send · Shift + Enter for a new line"
+                "Messages synchronized. Enter to send Â· Shift + Enter for a new line"
             );
         }
     }

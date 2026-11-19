@@ -2,13 +2,59 @@
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Count
-from django.http import HttpResponseNotAllowed, JsonResponse
+from django.db.models import Count, Q
+from django.http import (
+    HttpResponse,
+    HttpResponseNotAllowed,
+    JsonResponse,
+)
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
+from moderation.models import AccountRestriction
+from moderation.restriction_services import is_feature_restricted
+
 from .forms import CommunityPostForm, PostCommentForm
 from .models import CommunityPost, PostComment, PostLike
+
+
+COMMUNITY_RESTRICTION_MESSAGE = (
+    "Your account is currently restricted from performing "
+    "this action."
+)
+
+
+def community_write_restricted(user):
+    """
+    A PLATFORM restriction also blocks Community writes.
+
+    COMMUNITY-only restrictions do not remove read access.
+    """
+    return is_feature_restricted(
+        user,
+        AccountRestriction.RestrictionType.COMMUNITY,
+    )
+
+
+def community_restriction_response(*, json_response=False):
+    """
+    Return an explicit HTTP 403 response without modifying
+    the requested Community resource.
+    """
+    if json_response:
+        return JsonResponse(
+            {
+                "success": False,
+                "error": COMMUNITY_RESTRICTION_MESSAGE,
+            },
+            status=403,
+        )
+
+    return HttpResponse(
+        COMMUNITY_RESTRICTION_MESSAGE,
+        status=403,
+        content_type="text/plain; charset=utf-8",
+    )
 
 
 def published_posts():
@@ -18,7 +64,13 @@ def published_posts():
         .select_related("author", "author__developer_profile")
         .annotate(
             like_count=Count("likes", distinct=True),
-            comment_count=Count("comments", distinct=True),
+            comment_count=Count(
+                "comments",
+                filter=Q(
+                    comments__status=PostComment.Status.PUBLISHED
+                ),
+                distinct=True,
+            ),
         )
         .order_by("-created_at", "-id")
     )
@@ -56,6 +108,9 @@ def community_feed(request):
 def create_post(request):
     if request.method != "POST":
         return HttpResponseNotAllowed(["POST"])
+
+    if community_write_restricted(request.user):
+        return community_restriction_response()
 
     form = CommunityPostForm(request.POST)
 
@@ -107,7 +162,10 @@ def post_detail(request, pk):
 
     comments = (
         PostComment.objects
-        .filter(post=post)
+        .filter(
+            post=post,
+            status=PostComment.Status.PUBLISHED,
+        )
         .select_related("author", "author__developer_profile")
         .order_by("created_at", "id")
     )
@@ -134,6 +192,9 @@ def edit_post(request, pk):
     )
 
     if request.method == "POST":
+        if community_write_restricted(request.user):
+            return community_restriction_response()
+
         form = CommunityPostForm(request.POST, instance=post)
 
         if form.is_valid():
@@ -175,6 +236,9 @@ def delete_post(request, pk):
     if request.method != "POST":
         return HttpResponseNotAllowed(["GET", "POST"])
 
+    if community_write_restricted(request.user):
+        return community_restriction_response()
+
     post.delete()
     return redirect("community:feed")
 
@@ -189,6 +253,11 @@ def toggle_post_like(request, pk):
     )
 
     with transaction.atomic():
+        if community_write_restricted(request.user):
+            return community_restriction_response(
+                json_response=True,
+            )
+
         existing_like = PostLike.objects.filter(
             post=post,
             user=request.user,
@@ -227,6 +296,11 @@ def create_comment(request, pk):
         status=CommunityPost.Status.PUBLISHED,
     )
 
+    if community_write_restricted(request.user):
+        return community_restriction_response(
+            json_response=True,
+        )
+
     form = PostCommentForm(request.POST)
 
     if not form.is_valid():
@@ -241,6 +315,7 @@ def create_comment(request, pk):
     comment = form.save(commit=False)
     comment.post = post
     comment.author = request.user
+    comment.status = PostComment.Status.PUBLISHED
     comment.save()
 
     profile = getattr(request.user, "developer_profile", None)
@@ -263,7 +338,8 @@ def create_comment(request, pk):
                 "can_delete": True,
             },
             "comment_count": PostComment.objects.filter(
-                post=post
+                post=post,
+                status=PostComment.Status.PUBLISHED,
             ).count(),
         },
         status=201,
@@ -278,8 +354,14 @@ def delete_comment(request, pk, comment_id):
         pk=comment_id,
         post_id=pk,
         post__status=CommunityPost.Status.PUBLISHED,
+        status=PostComment.Status.PUBLISHED,
         author=request.user,
     )
+
+    if community_write_restricted(request.user):
+        return community_restriction_response(
+            json_response=True,
+        )
 
     post_id = comment.post_id
     comment.delete()
@@ -289,7 +371,8 @@ def delete_comment(request, pk, comment_id):
             "success": True,
             "deleted_comment_id": comment_id,
             "comment_count": PostComment.objects.filter(
-                post_id=post_id
+                post_id=post_id,
+                status=PostComment.Status.PUBLISHED,
             ).count(),
         }
     )

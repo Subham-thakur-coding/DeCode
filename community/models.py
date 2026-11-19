@@ -63,6 +63,10 @@ class CommunityPost(models.Model):
 
 
 class PostComment(models.Model):
+    class Status(models.TextChoices):
+        PUBLISHED = "published", "Published"
+        HIDDEN = "hidden", "Hidden"
+
     post = models.ForeignKey(
         CommunityPost,
         on_delete=models.CASCADE,
@@ -78,6 +82,13 @@ class PostComment(models.Model):
     content = models.TextField(
         max_length=2000,
         validators=[MaxLengthValidator(2000)],
+    )
+
+    status = models.CharField(
+        max_length=12,
+        choices=Status.choices,
+        default=Status.PUBLISHED,
+        db_index=True,
     )
 
     created_at = models.DateTimeField(

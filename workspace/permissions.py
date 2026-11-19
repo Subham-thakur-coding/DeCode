@@ -1,6 +1,8 @@
 
 from django.core.exceptions import PermissionDenied
 
+from moderation.models import AccountRestriction
+from moderation.restriction_services import require_feature_access
 from projects.models import Project, ProjectMembership
 
 
@@ -23,6 +25,8 @@ def get_workspace_access(project, user):
 
     Completed workspaces are read-only.
     Draft and cancelled workspaces are unavailable.
+
+    Account restrictions do not remove read access.
     """
 
     if (
@@ -70,13 +74,37 @@ def get_workspace_access(project, user):
 def require_workspace_access(project, user):
     """
     Require access to the project workspace.
+
+    Read access remains available to restricted users
+    who otherwise have permission to view the workspace.
     """
     return get_workspace_access(project, user)
 
 
+def require_workspace_write_access(user):
+    """
+    Block workspace writes for accounts with active
+    PROJECTS or PLATFORM restrictions.
+    """
+    if (
+        not user
+        or not user.is_authenticated
+        or not user.is_active
+    ):
+        raise PermissionDenied(
+            "An active account is required."
+        )
+
+    require_feature_access(
+        user,
+        AccountRestriction.RestrictionType.PROJECTS,
+    )
+
+
 def require_workspace_owner(project, user):
     """
-    Require owner access to an active workspace.
+    Require owner access to an active workspace,
+    including moderation restriction enforcement.
     """
     access = get_workspace_access(project, user)
 
@@ -85,12 +113,15 @@ def require_workspace_owner(project, user):
             "Only the project owner can manage tasks."
         )
 
+    require_workspace_write_access(user)
+
     return access
 
 
 def require_workspace_writable(project, user):
     """
-    Require membership in a writable workspace.
+    Require membership in a writable workspace,
+    including moderation restriction enforcement.
     """
     access = get_workspace_access(project, user)
 
@@ -98,5 +129,7 @@ def require_workspace_writable(project, user):
         raise PermissionDenied(
             "Completed project workspaces are read-only."
         )
+
+    require_workspace_write_access(user)
 
     return access

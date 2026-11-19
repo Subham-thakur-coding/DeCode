@@ -1,6 +1,7 @@
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
@@ -8,15 +9,57 @@ from django.shortcuts import get_object_or_404, redirect, render
 from connections.models import Connection
 from connections.services import get_connection
 
+from moderation.models import AccountRestriction
+from moderation.restriction_services import (
+    require_feature_access,
+)
+
+from projects.models import Project, ProjectMembership
+
 from .forms import DeveloperProfileForm
 from .models import DeveloperProfile
-from projects.models import Project, ProjectMembership
+
+
+def require_profile_write_access(user):
+    """
+    Block profile modifications for users with an active
+    PLATFORM restriction.
+
+    CHAT, COMMUNITY, and PROJECTS restrictions alone
+    do not prevent profile editing.
+    """
+    if (
+        user is None
+        or not getattr(user, "is_authenticated", False)
+        or not getattr(user, "is_active", False)
+    ):
+        raise ValidationError("An active account is required.")
+
+    require_feature_access(
+        user,
+        AccountRestriction.RestrictionType.PLATFORM,
+    )
+
 
 @login_required
 def my_profile(request):
-    profile, created = DeveloperProfile.objects.get_or_create(
+    profile = DeveloperProfile.objects.filter(
         user=request.user
-    )
+    ).first()
+
+    if profile is None:
+        try:
+            require_profile_write_access(request.user)
+        except ValidationError as error:
+            messages.error(
+                request,
+                "; ".join(error.messages),
+            )
+            return redirect("profiles:directory")
+
+        profile, created = DeveloperProfile.objects.get_or_create(
+            user=request.user
+        )
 
     return redirect(
         "profiles:detail",
@@ -26,11 +69,44 @@ def my_profile(request):
 
 @login_required
 def edit_profile(request):
-    profile, created = DeveloperProfile.objects.get_or_create(
+    profile = DeveloperProfile.objects.filter(
         user=request.user
-    )
+    ).first()
+
+    if profile is None:
+        try:
+            require_profile_write_access(request.user)
+        except ValidationError as error:
+            messages.error(
+                request,
+                "; ".join(error.messages),
+            )
+            return redirect("profiles:directory")
+
+        profile, created = DeveloperProfile.objects.get_or_create(
+            user=request.user
+        )
 
     if request.method == "POST":
+        try:
+            require_profile_write_access(request.user)
+        except ValidationError as error:
+            messages.error(
+                request,
+                "; ".join(error.messages),
+            )
+
+            form = DeveloperProfileForm(instance=profile)
+
+            return render(
+                request,
+                "profiles/edit_profile.html",
+                {
+                    "form": form,
+                    "profile": profile,
+                },
+            )
+
         form = DeveloperProfileForm(
             request.POST,
             request.FILES,
@@ -61,7 +137,6 @@ def edit_profile(request):
             "profile": profile,
         },
     )
-
 
 
 def profile_detail(request, username):
@@ -169,6 +244,7 @@ def profile_detail(request, username):
         },
     )
 
+
 def developer_directory(request):
     query = request.GET.get("q", "").strip()
 
@@ -190,16 +266,30 @@ def developer_directory(request):
             | Q(user__last_name__icontains=query)
         ).distinct()
 
-    page_obj = Paginator(developers, 12).get_page(request.GET.get("page"))
+    page_obj = Paginator(developers, 12).get_page(
+        request.GET.get("page")
+    )
+
     entries = []
     connections_by_user = {}
 
     if request.user.is_authenticated:
-        visible_user_ids = [p.user_id for p in page_obj.object_list]
+        visible_user_ids = [
+            profile.user_id
+            for profile in page_obj.object_list
+        ]
+
         connections = Connection.objects.filter(
-            Q(sender_id=request.user.pk, receiver_id__in=visible_user_ids)
-            | Q(receiver_id=request.user.pk, sender_id__in=visible_user_ids)
+            Q(
+                sender_id=request.user.pk,
+                receiver_id__in=visible_user_ids,
+            )
+            | Q(
+                receiver_id=request.user.pk,
+                sender_id__in=visible_user_ids,
+            )
         )
+
         for connection in connections:
             other_id = (
                 connection.receiver_id
@@ -211,24 +301,36 @@ def developer_directory(request):
     for profile in page_obj.object_list:
         connection = connections_by_user.get(profile.user_id)
         state = "NONE"
-        if request.user.is_authenticated and profile.user_id == request.user.pk:
+
+        if (
+            request.user.is_authenticated
+            and profile.user_id == request.user.pk
+        ):
             state = "SELF"
+
         elif connection:
             if connection.status == Connection.Status.ACCEPTED:
                 state = "CONNECTED"
+
             elif connection.status == Connection.Status.PENDING:
                 state = (
-                    "SENT" if connection.sender_id == request.user.pk
+                    "SENT"
+                    if connection.sender_id == request.user.pk
                     else "RECEIVED"
                 )
+
         entries.append({
             "profile": profile,
             "connection": connection,
             "state": state,
         })
 
-    return render(request, "profiles/developer_directory.html", {
-        "page_obj": page_obj,
-        "entries": entries,
-        "query": query,
-    })
+    return render(
+        request,
+        "profiles/developer_directory.html",
+        {
+            "page_obj": page_obj,
+            "entries": entries,
+            "query": query,
+        },
+    )

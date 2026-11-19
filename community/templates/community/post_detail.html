@@ -76,6 +76,13 @@
                             Comments
                         </a>
 
+                        {% if request.user.is_authenticated %}
+                            <a href="{% url 'moderation:submit_report' target_type='POST' target_id=post.pk %}"
+                               class="rounded-xl border border-amber-400/20 px-3 py-2 font-semibold text-amber-300 transition hover:bg-amber-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400">
+                                Report Post
+                            </a>
+                        {% endif %}
+
                         <button type="button"
                                 id="post-detail-share-button"
                                 class="rounded-xl border border-white/10 px-3 py-2 font-semibold text-slate-300 transition hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400">
@@ -158,7 +165,9 @@
                role="status"
                aria-live="polite"></p>
 
-            <div id="community-comments-list" class="space-y-4">
+            <div id="community-comments-list"
+                 class="space-y-4"
+                 {% if request.user.is_authenticated %}data-comment-report-url-template="{% url 'moderation:submit_report' target_type='COMMENT' target_id=0 %}"{% endif %}>
                 {% for comment in comments %}
                     <article data-comment-id="{{ comment.pk }}"
                              class="community-comment rounded-2xl border border-white/[0.07] bg-[#080D19] p-5">
@@ -201,6 +210,13 @@
                                     </div>
 
                                     <p class="mt-3 whitespace-pre-wrap break-words text-sm leading-7 text-slate-300">{{ comment.content }}</p>
+
+                                    {% if request.user.is_authenticated %}
+                                        <a href="{% url 'moderation:submit_report' target_type='COMMENT' target_id=comment.pk %}"
+                                           class="mt-4 inline-block text-xs font-semibold text-amber-300 transition hover:text-amber-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400">
+                                            Report Comment
+                                        </a>
+                                    {% endif %}
 
                                     {% if request.user.is_authenticated and request.user == comment.author %}
                                         <form method="post"
@@ -414,6 +430,21 @@
         content.textContent = comment.content;
 
         body.append(header, content);
+
+        // Newly created AJAX comments need the same report action
+        // as comments rendered by Django on initial page load.
+        const reportUrlTemplate = commentsList?.dataset.commentReportUrlTemplate;
+        if (reportUrlTemplate && Number.isSafeInteger(Number(comment.id)) && Number(comment.id) > 0) {
+            const reportLink = document.createElement("a");
+            reportLink.href = reportUrlTemplate.replace(/\/0\/$/, "/" + encodeURIComponent(comment.id) + "/");
+            reportLink.className =
+                "mt-4 inline-block text-xs font-semibold text-amber-300 " +
+                "transition hover:text-amber-200 " +
+                "focus-visible:outline-none focus-visible:ring-2 " +
+                "focus-visible:ring-cyan-400";
+            reportLink.textContent = "Report Comment";
+            body.append(reportLink);
+        }
 
         if (comment.can_delete && commentForm) {
             const deleteForm = document.createElement("form");

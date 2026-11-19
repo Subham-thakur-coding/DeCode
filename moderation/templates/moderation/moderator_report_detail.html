@@ -1,0 +1,455 @@
+
+{% extends "base.html" %}
+
+{% block title %}Report #{{ report.pk }} | DeCode Moderation{% endblock %}
+
+{% block content %}
+
+<section class="mx-auto w-full min-w-0 max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
+
+  <a href="{% url 'moderation:moderator_dashboard' %}"
+     class="inline-flex items-center gap-2 text-sm text-cyan-300 hover:underline">
+    <span aria-hidden="true">←</span>
+    Back to report queue
+  </a>
+
+  <div class="mt-6 flex min-w-0 flex-wrap items-start justify-between gap-4">
+
+    <div class="min-w-0 flex-1">
+      <p class="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-400">
+        DeCode moderation
+      </p>
+
+      <h1 class="mt-2 break-words text-2xl font-bold text-white sm:text-3xl">
+        Report #{{ report.pk }}
+      </h1>
+
+      <p class="mt-2 text-sm text-slate-400">
+        Report details and review workflow
+      </p>
+    </div>
+
+    <span class="shrink-0 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm text-slate-200">
+      {{ report.get_status_display }}
+    </span>
+
+  </div>
+
+  <div class="mt-8 grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-2">
+
+    <!-- REPORT INFORMATION -->
+    <div class="min-w-0 overflow-hidden rounded-2xl border border-white/10 bg-[#0D1526] p-4 sm:p-6">
+
+      <h2 class="text-lg font-semibold text-white">
+        Report information
+      </h2>
+
+      <dl class="mt-5 min-w-0 space-y-4 text-sm">
+
+        <div class="min-w-0">
+          <dt class="text-slate-400">Reporter</dt>
+          <dd class="mt-1 text-white [overflow-wrap:anywhere]">
+            {{ report.reporter.email }}
+          </dd>
+        </div>
+
+        <div class="min-w-0">
+          <dt class="text-slate-400">Target</dt>
+          <dd class="mt-1 text-white [overflow-wrap:anywhere]">
+            {{ report.get_target_type_display }} #{{ report.target_id }}
+          </dd>
+        </div>
+
+        <div class="min-w-0">
+          <dt class="text-slate-400">Reason</dt>
+          <dd class="mt-1 break-words text-white">
+            {{ report.get_reason_display }}
+          </dd>
+        </div>
+
+        <div>
+          <dt class="text-slate-400">Submitted</dt>
+          <dd class="mt-1 text-white">
+            {{ report.created_at|date:"M j, Y H:i" }}
+          </dd>
+        </div>
+
+        <div class="min-w-0">
+          <dt class="text-slate-400">Description</dt>
+          <dd class="mt-1 whitespace-pre-wrap text-white [overflow-wrap:anywhere]">{{ report.description|default:"No description provided." }}</dd>
+        </div>
+
+      </dl>
+    </div>
+
+    <!-- REVIEW INFORMATION -->
+    <div class="min-w-0 overflow-hidden rounded-2xl border border-white/10 bg-[#0D1526] p-4 sm:p-6">
+
+      <h2 class="text-lg font-semibold text-white">
+        Review information
+      </h2>
+
+      <dl class="mt-5 min-w-0 space-y-4 text-sm">
+
+        <div>
+          <dt class="text-slate-400">Status</dt>
+          <dd class="mt-1 text-white">
+            {{ report.get_status_display }}
+          </dd>
+        </div>
+
+        <div class="min-w-0">
+          <dt class="text-slate-400">Reviewer</dt>
+          <dd class="mt-1 text-white [overflow-wrap:anywhere]">
+            {% if report.reviewed_by %}
+              {{ report.reviewed_by.email }}
+            {% else %}
+              Not assigned
+            {% endif %}
+          </dd>
+        </div>
+
+        <div>
+          <dt class="text-slate-400">Reviewed at</dt>
+          <dd class="mt-1 text-white">
+            {% if report.reviewed_at %}
+              {{ report.reviewed_at|date:"M j, Y H:i" }}
+            {% else %}
+              Not reviewed
+            {% endif %}
+          </dd>
+        </div>
+
+        <div class="min-w-0">
+          <dt class="text-slate-400">Resolution note</dt>
+          <dd class="mt-1 whitespace-pre-wrap text-white [overflow-wrap:anywhere]">{{ report.resolution_note|default:"No resolution note yet." }}</dd>
+        </div>
+
+      </dl>
+    </div>
+
+  </div>
+
+  <!-- EVIDENCE -->
+  <div class="mt-5 min-w-0 overflow-hidden rounded-2xl border border-white/10 bg-[#0D1526] p-4 sm:p-6">
+
+    <h2 class="text-lg font-semibold text-white">
+      Submitted evidence snapshot
+    </h2>
+
+    <p class="mt-2 text-sm leading-relaxed text-slate-400">
+      Evidence saved when the report was submitted.
+      This page does not access private conversation history
+      or refresh the original content.
+    </p>
+
+    {% if evidence_fields %}
+
+      <dl class="mt-5 min-w-0 divide-y divide-white/10">
+
+        {% for field in evidence_fields %}
+          <div class="min-w-0 py-3 sm:grid sm:grid-cols-4 sm:gap-4">
+
+            <dt class="min-w-0 text-sm font-medium text-slate-400 [overflow-wrap:anywhere]">
+              {{ field.label }}
+            </dt>
+
+            <dd class="mt-1 min-w-0 whitespace-pre-wrap text-sm text-white [overflow-wrap:anywhere] sm:col-span-3 sm:mt-0">{{ field.value }}</dd>
+
+          </div>
+        {% endfor %}
+
+      </dl>
+
+    {% else %}
+
+      <p class="mt-5 text-sm text-slate-400">
+        No evidence snapshot is available for this report.
+      </p>
+
+    {% endif %}
+
+  </div>
+
+  <!-- REVIEW ACTIONS -->
+  <div class="mt-5 min-w-0 overflow-hidden rounded-2xl border border-white/10 bg-[#0D1526] p-4 sm:p-6">
+
+    <h2 class="text-lg font-semibold text-white">
+      Review actions
+    </h2>
+
+    {% if report.status == "PENDING" %}
+
+      <p class="mt-2 text-sm text-slate-400">
+        Assign this report to yourself and begin review.
+      </p>
+
+      <form class="mt-4"
+            method="post"
+            action="{% url 'moderation:moderator_report_action' report.pk 'start' %}">
+
+        {% csrf_token %}
+
+        <button type="submit"
+                class="w-full rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-500 sm:w-auto">
+          Start review
+        </button>
+
+      </form>
+
+    {% elif report.status == "IN_REVIEW" %}
+
+      {% if report.reviewed_by_id == request.user.pk %}
+
+        <p class="mt-2 text-sm leading-relaxed text-slate-400">
+          Provide an explanation before resolving or dismissing this report.
+        </p>
+
+        <form class="mt-4 min-w-0 space-y-4" method="post">
+
+          {% csrf_token %}
+
+          <label for="resolution_note"
+                 class="block text-sm font-medium text-slate-200">
+            Resolution note (required)
+          </label>
+
+          <textarea id="resolution_note"
+                    name="resolution_note"
+                    required
+                    maxlength="2000"
+                    rows="4"
+                    class="block w-full min-w-0 rounded-xl border border-white/10 bg-[#080D19] p-3 text-sm text-white outline-none focus:border-cyan-400"
+                    placeholder="Explain your decision..."></textarea>
+
+          <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+
+            <button type="submit"
+                    formaction="{% url 'moderation:moderator_report_action' report.pk 'resolve' %}"
+                    class="w-full rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-500 sm:w-auto">
+              Resolve report
+            </button>
+
+            <button type="submit"
+                    formaction="{% url 'moderation:moderator_report_action' report.pk 'dismiss' %}"
+                    class="w-full rounded-xl border border-white/20 px-5 py-3 text-sm font-semibold text-slate-200 hover:bg-white/10 sm:w-auto">
+              Dismiss report
+            </button>
+
+          </div>
+
+        </form>
+
+      {% else %}
+
+        <p class="mt-2 text-sm text-slate-400">
+          This report is assigned to another moderator.
+          Only its assigned reviewer can complete it.
+        </p>
+
+      {% endif %}
+
+    {% else %}
+
+      <p class="mt-2 text-sm text-slate-400">
+        This report is closed. Review decisions cannot be changed
+        through this workflow.
+      </p>
+
+    {% endif %}
+
+  </div>
+
+  <!-- HIDE POST -->
+  {% if report.target_type == "POST" and report.status == "IN_REVIEW" and report.reviewed_by_id == request.user.pk and can_enforce_post %}
+
+    <div class="mt-5 min-w-0 overflow-hidden rounded-2xl border border-rose-400/20 bg-[#0D1526] p-4 sm:p-6">
+
+      <h2 class="text-lg font-semibold text-white">
+        Hide reported community post
+      </h2>
+
+      <p class="mt-2 text-sm leading-relaxed text-slate-400">
+        This removes the post from public community views without
+        deleting its record. The report remains in review until
+        you resolve or dismiss it.
+      </p>
+
+      <form method="post"
+            action="{% url 'moderation:moderator_hide_post' report.pk %}"
+            class="mt-4 min-w-0 space-y-4">
+
+        {% csrf_token %}
+
+        <label for="enforcement_reason"
+               class="block text-sm font-medium text-slate-200">
+          Enforcement reason (required)
+        </label>
+
+        <textarea id="enforcement_reason"
+                  name="reason"
+                  required
+                  maxlength="2000"
+                  rows="3"
+                  class="block w-full min-w-0 rounded-xl border border-white/10 bg-[#080D19] p-3 text-sm text-white outline-none focus:border-rose-400"
+                  placeholder="Explain why this post must be hidden..."></textarea>
+
+        <button type="submit"
+                class="w-full rounded-xl border border-rose-400/40 bg-rose-600/20 px-5 py-3 text-sm font-semibold text-rose-100 hover:bg-rose-600/30 sm:w-auto">
+          Hide post
+        </button>
+
+      </form>
+
+    </div>
+
+  {% endif %}
+
+  <!-- HIDE COMMENT -->
+  {% if report.target_type == "COMMENT" and report.status == "IN_REVIEW" and report.reviewed_by_id == request.user.pk and can_enforce_comment %}
+
+    <div class="mt-5 min-w-0 overflow-hidden rounded-2xl border border-rose-400/20 bg-[#0D1526] p-4 sm:p-6">
+
+      <h2 class="text-lg font-semibold text-white">
+        Hide reported community comment
+      </h2>
+
+      <p class="mt-2 text-sm leading-relaxed text-slate-400">
+        Hide this individual comment from public community views
+        without deleting its record or affecting other comments.
+        The report remains in review until you resolve or dismiss it.
+      </p>
+
+      <form method="post"
+            action="{% url 'moderation:moderator_hide_comment' report.pk %}"
+            class="mt-4 min-w-0 space-y-4">
+
+        {% csrf_token %}
+
+        <label for="comment_enforcement_reason"
+               class="block text-sm font-medium text-slate-200">
+          Enforcement reason (required)
+        </label>
+
+        <textarea id="comment_enforcement_reason"
+                  name="reason"
+                  required
+                  maxlength="2000"
+                  rows="3"
+                  class="block w-full min-w-0 rounded-xl border border-white/10 bg-[#080D19] p-3 text-sm text-white outline-none focus:border-rose-400"
+                  placeholder="Explain why this comment must be hidden..."></textarea>
+
+        <button type="submit"
+                class="w-full rounded-xl border border-rose-400/40 bg-rose-600/20 px-5 py-3 text-sm font-semibold text-rose-100 hover:bg-rose-600/30 sm:w-auto">
+          Hide comment
+        </button>
+
+      </form>
+
+    </div>
+
+  {% endif %}
+
+  <!-- ACCOUNT RESTRICTION -->
+  {% if report.target_type == "USER" and report.status == "IN_REVIEW" and report.reviewed_by_id == request.user.pk and can_restrict_account %}
+
+    <div class="mt-5 min-w-0 overflow-hidden rounded-2xl border border-rose-400/20 bg-[#0D1526] p-4 sm:p-6">
+
+      <h2 class="text-lg font-semibold text-white">
+        Restrict developer account
+      </h2>
+
+      <p class="mt-2 text-sm leading-relaxed text-slate-400">
+        Apply a moderation restriction to the reported developer.
+        Choose the affected feature, provide an enforcement reason,
+        and optionally set an expiration date.
+      </p>
+
+      <p class="mt-3 text-xs leading-relaxed text-amber-300">
+        Restrictions are recorded immediately. Feature-level access
+        enforcement is being integrated separately.
+      </p>
+
+      <form method="post"
+            action="{% url 'moderation:moderator_restrict_account' report.pk %}"
+            class="mt-5 min-w-0 space-y-5">
+
+        {% csrf_token %}
+
+        <div class="min-w-0">
+
+          <label for="restriction_type"
+                 class="mb-2 block text-sm font-medium text-slate-200">
+            Restriction type (required)
+          </label>
+
+          <select id="restriction_type"
+                  name="restriction_type"
+                  required
+                  class="block w-full min-w-0 rounded-xl border border-white/10 bg-[#080D19] p-3 text-sm text-white outline-none focus:border-rose-400">
+
+            <option value="">Select a restriction type</option>
+
+            {% for value, label in restriction_types %}
+              <option value="{{ value }}">{{ label }}</option>
+            {% endfor %}
+
+          </select>
+
+        </div>
+
+        <div class="min-w-0">
+
+          <label for="restriction_expires_at"
+                 class="mb-2 block text-sm font-medium text-slate-200">
+            Expiration date and time (optional)
+          </label>
+
+          <input type="datetime-local"
+                 id="restriction_expires_at"
+                 name="expires_at"
+                 class="block w-full min-w-0 max-w-full rounded-xl border border-white/10 bg-[#080D19] p-3 text-sm text-white outline-none focus:border-rose-400">
+
+          <p class="mt-2 text-xs text-slate-400">
+            Leave empty for a restriction without an automatic expiry.
+            The entered time uses the application's configured timezone.
+          </p>
+
+        </div>
+
+        <div class="min-w-0">
+
+          <label for="restriction_reason"
+                 class="mb-2 block text-sm font-medium text-slate-200">
+            Enforcement reason (required)
+          </label>
+
+          <textarea id="restriction_reason"
+                    name="reason"
+                    required
+                    maxlength="2000"
+                    rows="4"
+                    class="block w-full min-w-0 rounded-xl border border-white/10 bg-[#080D19] p-3 text-sm text-white outline-none focus:border-rose-400"
+                    placeholder="Explain why this developer requires a restriction..."></textarea>
+
+        </div>
+
+        <button type="submit"
+                class="w-full rounded-xl border border-rose-400/40 bg-rose-600/20 px-5 py-3 text-sm font-semibold text-rose-100 hover:bg-rose-600/30 sm:w-auto">
+          Apply account restriction
+        </button>
+
+      </form>
+
+    </div>
+
+  {% endif %}
+
+  <p class="mt-5 text-xs leading-relaxed text-slate-500">
+    Viewing this report alone does not change its status.
+    Only submitted review or enforcement actions modify moderation records.
+  </p>
+
+</section>
+
+{% endblock %}

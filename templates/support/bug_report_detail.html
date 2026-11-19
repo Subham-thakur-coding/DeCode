@@ -1,0 +1,273 @@
+
+{% extends "base.html" %}
+
+{% block title %}Bug Report Details | DeCode{% endblock %}
+
+{% block content %}
+
+<section class="relative min-h-screen overflow-hidden bg-[#080D19] py-12 sm:py-16">
+
+    <!-- BACKGROUND -->
+    <div class="pointer-events-none absolute inset-0 overflow-hidden">
+        <div class="absolute -left-32 top-20 h-80 w-80 rounded-full bg-indigo-600/10 blur-[110px]"></div>
+        <div class="absolute -right-32 bottom-20 h-80 w-80 rounded-full bg-cyan-500/10 blur-[110px]"></div>
+    </div>
+
+    <div class="relative mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+
+        <!-- BACK LINK -->
+        <a href="{% url 'support:my_bug_reports' %}"
+           class="mb-8 inline-flex items-center gap-2 text-sm font-medium text-slate-400 transition hover:text-cyan-300">
+            <span aria-hidden="true">&larr;</span>
+            Back to My Reports
+        </a>
+
+        <!-- PAGE HEADER -->
+        <div class="mb-8">
+            <div class="mb-5 inline-flex items-center gap-2 rounded-full border border-cyan-400/20 bg-cyan-400/5 px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-cyan-300">
+                <span class="h-2 w-2 rounded-full bg-cyan-400"></span>
+                Bug Report Details
+            </div>
+
+            <h1 class="break-words text-3xl font-bold tracking-tight text-white sm:text-4xl">
+                {{ report.title }}
+            </h1>
+
+            <p class="mt-4 font-mono text-sm text-cyan-300">
+                {{ report.tracking_id }}
+            </p>
+        </div>
+
+        <!-- REPORT SUMMARY -->
+        <div class="mb-6 rounded-3xl border border-white/10 bg-[#101827]/90 p-6 sm:p-8">
+
+            <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+
+                <!-- STATUS -->
+                <div>
+                    <p class="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                        Status
+                    </p>
+
+                    {% if report.status == "NEW" %}
+                    <span class="inline-flex rounded-full border border-blue-400/20 bg-blue-500/10 px-3 py-1.5 text-xs font-semibold text-blue-300">
+                        New
+                    </span>
+                    {% elif report.status == "UNDER_REVIEW" %}
+                    <span class="inline-flex rounded-full border border-violet-400/20 bg-violet-500/10 px-3 py-1.5 text-xs font-semibold text-violet-300">
+                        Under Review
+                    </span>
+                    {% elif report.status == "IN_PROGRESS" %}
+                    <span class="inline-flex rounded-full border border-cyan-400/20 bg-cyan-500/10 px-3 py-1.5 text-xs font-semibold text-cyan-300">
+                        In Progress
+                    </span>
+                    {% elif report.status == "RESOLVED" %}
+                    <span class="inline-flex rounded-full border border-emerald-400/20 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-300">
+                        Resolved
+                    </span>
+                    {% else %}
+                    <span class="inline-flex rounded-full border border-slate-400/20 bg-slate-500/10 px-3 py-1.5 text-xs font-semibold text-slate-300">
+                        Closed
+                    </span>
+                    {% endif %}
+                </div>
+
+                <!-- SEVERITY -->
+                <div>
+                    <p class="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                        Severity
+                    </p>
+
+                    {% if report.severity == "CRITICAL" %}
+                    <span class="inline-flex rounded-full border border-rose-400/20 bg-rose-500/10 px-3 py-1.5 text-xs font-semibold text-rose-300">
+                        Critical
+                    </span>
+                    {% elif report.severity == "HIGH" %}
+                    <span class="inline-flex rounded-full border border-orange-400/20 bg-orange-500/10 px-3 py-1.5 text-xs font-semibold text-orange-300">
+                        High
+                    </span>
+                    {% elif report.severity == "MEDIUM" %}
+                    <span class="inline-flex rounded-full border border-amber-400/20 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-300">
+                        Medium
+                    </span>
+                    {% else %}
+                    <span class="inline-flex rounded-full border border-slate-400/20 bg-slate-500/10 px-3 py-1.5 text-xs font-semibold text-slate-300">
+                        Low
+                    </span>
+                    {% endif %}
+                </div>
+
+                <!-- CREATED -->
+                <div>
+                    <p class="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                        Submitted
+                    </p>
+                    <p class="text-sm font-medium text-slate-200">
+                        {{ report.created_at|date:"d M Y" }}
+                    </p>
+                    <p class="mt-1 text-xs text-slate-500">
+                        {{ report.created_at|date:"h:i A" }}
+                    </p>
+                </div>
+
+                <!-- UPDATED -->
+                <div>
+                    <p class="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                        Last Updated
+                    </p>
+                    <p class="text-sm font-medium text-slate-200">
+                        {{ report.updated_at|date:"d M Y" }}
+                    </p>
+                    <p class="mt-1 text-xs text-slate-500">
+                        {{ report.updated_at|date:"h:i A" }}
+                    </p>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- REPORT CONTENT -->
+        <div class="space-y-6">
+
+            <!-- DESCRIPTION -->
+            <div class="rounded-3xl border border-white/10 bg-[#101827]/90 p-6 sm:p-8">
+                <h2 class="mb-4 text-lg font-semibold text-white">
+                    Description
+                </h2>
+
+                <div class="whitespace-pre-wrap break-words text-sm leading-7 text-slate-300">{{ report.description }}</div>
+            </div>
+
+            <!-- STEPS TO REPRODUCE -->
+            {% if report.steps_to_reproduce %}
+            <div class="rounded-3xl border border-white/10 bg-[#101827]/90 p-6 sm:p-8">
+                <h2 class="mb-4 text-lg font-semibold text-white">
+                    Steps to Reproduce
+                </h2>
+
+                <div class="whitespace-pre-wrap break-words text-sm leading-7 text-slate-300">{{ report.steps_to_reproduce }}</div>
+            </div>
+            {% endif %}
+
+            <!-- EXPECTED / ACTUAL -->
+            {% if report.expected_behavior or report.actual_behavior %}
+            <div class="grid gap-6 md:grid-cols-2">
+
+                {% if report.expected_behavior %}
+                <div class="rounded-3xl border border-emerald-400/10 bg-[#101827]/90 p-6 sm:p-8">
+                    <h2 class="mb-4 text-lg font-semibold text-emerald-300">
+                        Expected Behavior
+                    </h2>
+
+                    <div class="whitespace-pre-wrap break-words text-sm leading-7 text-slate-300">{{ report.expected_behavior }}</div>
+                </div>
+                {% endif %}
+
+                {% if report.actual_behavior %}
+                <div class="rounded-3xl border border-rose-400/10 bg-[#101827]/90 p-6 sm:p-8">
+                    <h2 class="mb-4 text-lg font-semibold text-rose-300">
+                        Actual Behavior
+                    </h2>
+
+                    <div class="whitespace-pre-wrap break-words text-sm leading-7 text-slate-300">{{ report.actual_behavior }}</div>
+                </div>
+                {% endif %}
+
+            </div>
+            {% endif %}
+
+            <!-- PRIVATE SCREENSHOT -->
+            {% if report.screenshot %}
+            <div class="rounded-3xl border border-cyan-400/15 bg-[#101827]/90 p-6 sm:p-8">
+
+                <div class="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+
+                    <div class="min-w-0">
+                        <div class="mb-3 flex items-center gap-3">
+                            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-cyan-400/20 bg-cyan-400/10 text-cyan-300">
+                                <svg xmlns="http://www.w3.org/2000/svg"
+                                     width="22"
+                                     height="22"
+                                     viewBox="0 0 24 24"
+                                     fill="none"
+                                     stroke="currentColor"
+                                     stroke-width="1.8"
+                                     stroke-linecap="round"
+                                     stroke-linejoin="round"
+                                     aria-hidden="true">
+                                    <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                                    <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                    <path d="m21 15-5-5L5 21"></path>
+                                </svg>
+                            </div>
+
+                            <h2 class="text-lg font-semibold text-white">
+                                Attached Screenshot
+                            </h2>
+                        </div>
+
+                        <p class="text-sm leading-7 text-slate-400">
+                            Your screenshot is stored privately and can only be downloaded by you or an authorized DeCode administrator.
+                        </p>
+                    </div>
+
+                    <a href="{% url 'support:bug_report_screenshot' tracking_id=report.tracking_id %}"
+                       class="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-cyan-400/25 bg-cyan-400/10 px-5 py-3 text-sm font-semibold text-cyan-300 transition hover:border-cyan-400/40 hover:bg-cyan-400/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400"
+                       aria-label="Download screenshot for bug report {{ report.tracking_id }}">
+
+                        <svg xmlns="http://www.w3.org/2000/svg"
+                             width="18"
+                             height="18"
+                             viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="1.8"
+                             stroke-linecap="round"
+                             stroke-linejoin="round"
+                             aria-hidden="true">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <path d="m7 10 5 5 5-5"></path>
+                            <path d="M12 15V3"></path>
+                        </svg>
+
+                        Download Screenshot
+                    </a>
+
+                </div>
+            </div>
+            {% endif %}
+
+        </div>
+
+        <!-- STATUS INFORMATION -->
+        <div class="mt-8 rounded-2xl border border-cyan-400/15 bg-cyan-500/[0.04] p-5 sm:p-6">
+            <h3 class="text-sm font-semibold text-cyan-300">
+                What happens next?
+            </h3>
+
+            <p class="mt-2 text-sm leading-7 text-slate-400">
+                The DeCode administration team can review your report and update its status.
+                Return to this page anytime to check for progress.
+                Please keep your tracking ID for reference.
+            </p>
+        </div>
+
+        <!-- ACTIONS -->
+        <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+
+            <a href="{% url 'support:my_bug_reports' %}"
+               class="rounded-xl border border-white/10 px-6 py-3 text-center text-sm font-semibold text-slate-300 transition hover:bg-white/5">
+                Back to My Reports
+            </a>
+
+            <a href="{% url 'support:submit_bug_report' %}"
+               class="rounded-xl bg-gradient-to-r from-indigo-500 to-cyan-500 px-6 py-3 text-center text-sm font-semibold text-white transition hover:from-indigo-400 hover:to-cyan-400">
+                Report Another Bug
+            </a>
+
+        </div>
+
+    </div>
+</section>
+
+{% endblock %}

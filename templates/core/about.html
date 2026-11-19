@@ -1,0 +1,523 @@
+
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}About DeCode | Built for Developers{% endblock %}
+
+{% block content %}
+
+<div class="overflow-hidden bg-[#080D19] text-slate-100">
+
+    <!-- =====================================================
+         HERO
+    ====================================================== -->
+    <section class="relative isolate overflow-hidden border-b border-white/[0.06]">
+
+        <div class="pointer-events-none absolute inset-0 -z-10">
+            <div class="absolute -left-40 top-12 h-96 w-96 rounded-full bg-indigo-600/[0.13] blur-[110px]"></div>
+            <div class="absolute -right-40 top-32 h-[450px] w-[450px] rounded-full bg-cyan-500/[0.08] blur-[130px]"></div>
+            <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_60%_30%,rgba(99,102,241,0.06),transparent_55%)]"></div>
+        </div>
+
+        <div class="relative mx-auto grid max-w-7xl items-center gap-14 px-5 py-20 sm:py-24 lg:grid-cols-2 lg:gap-16 lg:px-8 lg:py-32">
+
+            <!-- HERO COPY -->
+            <div class="min-w-0">
+
+                <div class="inline-flex max-w-full items-center gap-3 rounded-full border border-indigo-400/20 bg-indigo-400/[0.07] px-4 py-2">
+                    <span class="h-2 w-2 shrink-0 rounded-full bg-cyan-400 shadow-[0_0_15px_rgba(34,211,238,0.7)]"></span>
+                    <span class="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-200">
+                        The story behind DeCode
+                    </span>
+                </div>
+
+                <h1 class="mt-8 max-w-2xl text-4xl font-black leading-[1.12] tracking-[-0.055em] text-white sm:text-5xl lg:text-6xl xl:text-[4.25rem]">
+                    Developers build
+                    <span class="text-slate-500">the future.</span>
+                    <span class="block bg-gradient-to-r from-indigo-400 via-violet-400 to-cyan-300 bg-clip-text text-transparent">
+                        Together.
+                    </span>
+                </h1>
+
+                <p class="mt-7 max-w-xl text-sm leading-8 text-slate-400 sm:text-base">
+                    DeCode is more than a place to discover developers.
+                    It's a connected environment where ideas meet skills,
+                    people become teammates, and collaboration turns
+                    into something real.
+                </p>
+
+                <p class="mt-5 max-w-xl text-sm leading-7 text-slate-500">
+                    Built for curious minds, independent builders,
+                    growing developers, and teams who believe that
+                    great software starts with great connections.
+                </p>
+
+                <div class="mt-9 flex flex-col gap-3 sm:flex-row">
+                    <a href="{% url 'profiles:directory' %}"
+                       class="group inline-flex min-h-12 items-center justify-center gap-3 rounded-xl bg-indigo-500 px-7 py-3.5 text-sm font-bold text-white shadow-[0_12px_40px_rgba(99,102,241,0.22)] transition duration-300 hover:-translate-y-1 hover:bg-indigo-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400">
+                        Explore developers
+                        <span aria-hidden="true" class="transition-transform group-hover:translate-x-1">&rarr;</span>
+                    </a>
+
+                    <a href="#our-mission"
+                       class="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/10 bg-white/[0.035] px-7 py-3.5 text-sm font-semibold text-slate-200 transition hover:border-white/25 hover:bg-white/[0.07] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400">
+                        Discover our mission
+                    </a>
+                </div>
+
+                <div class="mt-12 grid max-w-lg grid-cols-3 gap-3 border-t border-white/[0.08] pt-7">
+                    <div>
+                        <p class="text-sm font-bold text-white sm:text-base">Connect<span class="text-indigo-400">.</span></p>
+                        <p class="mt-1 text-[10px] leading-5 text-slate-500">Find your people</p>
+                    </div>
+                    <div>
+                        <p class="text-sm font-bold text-white sm:text-base">Collaborate<span class="text-violet-400">.</span></p>
+                        <p class="mt-1 text-[10px] leading-5 text-slate-500">Build together</p>
+                    </div>
+                    <div>
+                        <p class="text-sm font-bold text-white sm:text-base">Create<span class="text-cyan-400">.</span></p>
+                        <p class="mt-1 text-[10px] leading-5 text-slate-500">Make it happen</p>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- HERO VISUAL -->
+            <div class="relative mx-auto w-full min-w-0 max-w-[580px]">
+
+                <div class="pointer-events-none absolute -inset-8 rounded-full bg-indigo-500/10 blur-[85px]"></div>
+
+                <div class="relative overflow-hidden rounded-2xl border border-white/10 bg-[#0D1729] shadow-[0_35px_100px_rgba(0,0,0,0.5)] sm:rounded-3xl">
+
+                    <!-- WINDOW HEADER -->
+                    <div class="flex items-center justify-between gap-3 border-b border-white/[0.08] bg-white/[0.025] px-4 py-4 sm:px-6">
+
+                        <div class="flex shrink-0 items-center gap-2">
+                            <span class="h-2.5 w-2.5 rounded-full bg-rose-400/80"></span>
+                            <span class="h-2.5 w-2.5 rounded-full bg-amber-400/80"></span>
+                            <span class="h-2.5 w-2.5 rounded-full bg-emerald-400/80"></span>
+                        </div>
+
+                        <span class="min-w-0 truncate text-[10px] font-medium tracking-wide text-slate-500">
+                            decode / our philosophy
+                        </span>
+
+                        <span class="shrink-0 text-xs font-bold text-cyan-400">D.</span>
+
+                    </div>
+
+                    <div class="p-4 sm:p-7">
+
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-indigo-300">
+                                    The DeCode network
+                                </p>
+                                <h2 class="mt-2 text-xl font-bold tracking-tight text-white sm:text-2xl">
+                                    Better together.
+                                </h2>
+                            </div>
+
+                            <span class="rounded-lg border border-emerald-400/20 bg-emerald-400/[0.07] px-3 py-2 text-[10px] font-semibold text-emerald-300">
+                                Developer first
+                            </span>
+                        </div>
+
+                        <!-- NETWORK VISUAL -->
+                        <div class="relative mt-7 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#091221] px-3 py-8 sm:px-6 sm:py-10">
+
+                            <div class="pointer-events-none absolute inset-0 opacity-30"
+                                 style="background-image:linear-gradient(rgba(148,163,184,0.06) 1px,transparent 1px),linear-gradient(90deg,rgba(148,163,184,0.06) 1px,transparent 1px);background-size:24px 24px;">
+                            </div>
+
+                            <div class="relative mx-auto flex max-w-sm items-center justify-between gap-2 sm:gap-4">
+
+                                <div class="flex min-w-0 flex-col items-center gap-3">
+                                    <div class="flex h-12 w-12 items-center justify-center rounded-2xl border border-indigo-400/30 bg-indigo-500/15 text-lg font-black text-indigo-300 shadow-[0_0_30px_rgba(99,102,241,0.12)] sm:h-16 sm:w-16">
+                                        &lt;/&gt;
+                                    </div>
+                                    <span class="text-[10px] font-semibold text-slate-400">Connect</span>
+                                </div>
+
+                                <div class="h-px min-w-3 flex-1 bg-gradient-to-r from-indigo-400/60 to-violet-400/60"></div>
+
+                                <div class="flex min-w-0 flex-col items-center gap-3">
+                                    <div class="flex h-14 w-14 items-center justify-center rounded-2xl border border-violet-400/30 bg-violet-500/15 shadow-[0_0_35px_rgba(139,92,246,0.14)] sm:h-20 sm:w-20">
+                                        <img src="{% static 'images/decode-mark.svg' %}"
+                                             alt="DeCode"
+                                             class="h-9 w-9 object-contain sm:h-12 sm:w-12">
+                                    </div>
+                                    <span class="text-[10px] font-semibold text-slate-300">DeCode</span>
+                                </div>
+
+                                <div class="h-px min-w-3 flex-1 bg-gradient-to-r from-violet-400/60 to-cyan-400/60"></div>
+
+                                <div class="flex min-w-0 flex-col items-center gap-3">
+                                    <div class="flex h-12 w-12 items-center justify-center rounded-2xl border border-cyan-400/30 bg-cyan-500/15 text-2xl font-bold text-cyan-300 shadow-[0_0_30px_rgba(34,211,238,0.12)] sm:h-16 sm:w-16">
+                                        +
+                                    </div>
+                                    <span class="text-[10px] font-semibold text-slate-400">Create</span>
+                                </div>
+
+                            </div>
+
+                            <p class="relative mt-8 text-center text-[10px] font-medium uppercase tracking-[0.15em] text-slate-500 sm:text-xs">
+                                One network. Shared possibilities.
+                            </p>
+                        </div>
+
+                        <!-- TERMINAL -->
+                        <div class="mt-4 overflow-hidden rounded-xl border border-white/[0.08] bg-[#080F1C]">
+
+                            <div class="flex items-center justify-between border-b border-white/[0.06] px-4 py-3">
+                                <span class="text-[10px] font-semibold text-slate-400">
+                                    developer_mindset.txt
+                                </span>
+                                <span class="text-[10px] text-slate-600">DECODE</span>
+                            </div>
+
+                            <div class="space-y-2 px-4 py-5 font-mono text-[11px] leading-6 sm:text-xs">
+                                <p><span class="text-indigo-400">01</span> <span class="text-slate-400">discover</span><span class="text-white">("people")</span></p>
+                                <p><span class="text-violet-400">02</span> <span class="text-slate-400">share</span><span class="text-white">("ideas")</span></p>
+                                <p><span class="text-cyan-400">03</span> <span class="text-slate-400">build</span><span class="text-white">("together")</span></p>
+                                <p class="pt-2 text-emerald-400">
+                                    // Your next project starts here.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="mt-5 flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-[10px] text-slate-600">
+                                A space for developers to grow.
+                            </span>
+                            <span class="text-[10px] font-bold tracking-wider text-slate-300">
+                                DECODE<span class="text-cyan-400">.</span>
+                            </span>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+
+    <!-- =====================================================
+         MISSION
+    ====================================================== -->
+    <section id="our-mission" class="relative scroll-mt-24 overflow-hidden border-b border-white/[0.06] bg-[#0C1424]">
+
+        <div class="pointer-events-none absolute -left-40 top-20 h-96 w-96 rounded-full bg-cyan-500/[0.06] blur-[120px]"></div>
+
+        <div class="relative mx-auto grid max-w-7xl items-center gap-12 px-5 py-20 sm:py-28 lg:grid-cols-2 lg:gap-20 lg:px-8">
+
+            <div>
+                <p class="text-[10px] font-bold uppercase tracking-[0.24em] text-cyan-300">
+                    Why we exist
+                </p>
+
+                <h2 class="mt-5 max-w-xl text-4xl font-black leading-tight tracking-[-0.045em] text-white sm:text-5xl">
+                    Great ideas deserve
+                    <span class="text-slate-500">great collaborators.</span>
+                </h2>
+
+                <div class="mt-8 h-1 w-20 rounded-full bg-gradient-to-r from-indigo-400 to-cyan-400"></div>
+            </div>
+
+            <div class="space-y-6">
+                <p class="text-sm leading-8 text-slate-300 sm:text-base">
+                    Learning to code is one journey. Finding the right
+                    people to build with is another.
+                </p>
+
+                <p class="text-sm leading-8 text-slate-400 sm:text-base">
+                    Developers have different skills, experiences,
+                    and ambitions. When those strengths come together,
+                    ideas can become projects and projects can become
+                    meaningful achievements.
+                </p>
+
+                <p class="text-sm leading-8 text-slate-400 sm:text-base">
+                    Our mission is to make that journey more connected:
+                    helping developers discover one another, build
+                    relationships, collaborate on shared goals,
+                    and showcase what they've created.
+                </p>
+
+                <div class="rounded-xl border-l-2 border-indigo-400/60 bg-white/[0.025] px-5 py-5">
+                    <p class="text-sm font-semibold leading-7 text-slate-200">
+                        "Not just a network of developers.
+                        A network of possibilities."
+                    </p>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+
+    <!-- =====================================================
+         WHAT MAKES DECODE
+    ====================================================== -->
+    <section class="relative overflow-hidden border-b border-white/[0.06]">
+
+        <div class="mx-auto max-w-7xl px-5 py-20 sm:py-28 lg:px-8">
+
+            <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+                <div class="max-w-2xl">
+                    <p class="text-[10px] font-bold uppercase tracking-[0.24em] text-indigo-300">
+                        Inside DeCode
+                    </p>
+
+                    <h2 class="mt-5 text-4xl font-black leading-tight tracking-[-0.045em] text-white sm:text-5xl">
+                        Everything starts
+                        <span class="text-slate-500">with a connection.</span>
+                    </h2>
+                </div>
+
+                <p class="max-w-sm text-sm leading-7 text-slate-400">
+                    One platform bringing together the people,
+                    projects, and conversations that shape
+                    a developer's journey.
+                </p>
+            </div>
+
+            <!-- RESPONSIVE BENTO GRID -->
+            <div class="mt-14 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+
+                <article class="group relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#101A2D] p-7 transition duration-300 hover:-translate-y-1 hover:border-indigo-400/40 lg:col-span-2">
+
+                    <div class="absolute -right-12 -top-12 h-48 w-48 rounded-full bg-indigo-500/10 blur-[70px]"></div>
+
+                    <div class="relative">
+                        <div class="flex items-center justify-between gap-3">
+                            <span class="flex h-11 w-11 items-center justify-center rounded-xl border border-indigo-400/20 bg-indigo-400/10 text-xl font-bold text-indigo-300">&lt;/&gt;</span>
+                            <span class="text-[10px] font-semibold uppercase tracking-widest text-slate-600">01 / Identity</span>
+                        </div>
+
+                        <h3 class="mt-8 text-xl font-bold text-white">Your work tells your story.</h3>
+
+                        <p class="mt-3 max-w-md text-sm leading-7 text-slate-400">
+                            Build your developer profile, highlight your skills,
+                            and showcase the projects you've contributed to.
+                        </p>
+
+                        <div class="mt-7 flex flex-wrap gap-2">
+                            <span class="rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-[10px] text-slate-300">Skills</span>
+                            <span class="rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-[10px] text-slate-300">Portfolio</span>
+                            <span class="rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-[10px] text-slate-300">Experience</span>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="group relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#101A2D] p-7 transition duration-300 hover:-translate-y-1 hover:border-cyan-400/40 lg:col-span-2">
+
+                    <div class="absolute -right-12 -bottom-12 h-48 w-48 rounded-full bg-cyan-500/[0.08] blur-[70px]"></div>
+
+                    <div class="relative">
+                        <div class="flex items-center justify-between gap-3">
+                            <span class="flex h-11 w-11 items-center justify-center rounded-xl border border-cyan-400/20 bg-cyan-400/10 text-xl text-cyan-300">&#9678;</span>
+                            <span class="text-[10px] font-semibold uppercase tracking-widest text-slate-600">02 / Community</span>
+                        </div>
+
+                        <h3 class="mt-8 text-xl font-bold text-white">Knowledge grows when shared.</h3>
+
+                        <p class="mt-3 max-w-md text-sm leading-7 text-slate-400">
+                            Share insights, discuss technology, exchange ideas,
+                            and learn from developers with different perspectives.
+                        </p>
+
+                        <div class="mt-7 flex flex-wrap gap-2">
+                            <span class="rounded-lg bg-cyan-400/10 px-3 py-2 text-[10px] text-cyan-300">Discussions</span>
+                            <span class="rounded-lg bg-white/[0.04] px-3 py-2 text-[10px] text-slate-400">Ideas</span>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="group rounded-2xl border border-white/[0.08] bg-[#101A2D] p-7 transition duration-300 hover:-translate-y-1 hover:border-violet-400/40 lg:col-span-2">
+
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="flex h-11 w-11 items-center justify-center rounded-xl border border-violet-400/20 bg-violet-400/10 text-xl text-violet-300">&#8599;</span>
+                        <span class="text-[10px] font-semibold uppercase tracking-widest text-slate-600">03 / Opportunities</span>
+                    </div>
+
+                    <h3 class="mt-8 text-xl font-bold text-white">Find your next team.</h3>
+
+                    <p class="mt-3 max-w-md text-sm leading-7 text-slate-400">
+                        Discover projects, apply to collaborate,
+                        and find developers who share your ambitions.
+                    </p>
+
+                    <div class="mt-7 flex flex-wrap gap-2">
+                        <span class="rounded-lg bg-violet-400/10 px-3 py-2 text-[10px] text-violet-300">Projects</span>
+                        <span class="rounded-lg bg-white/[0.04] px-3 py-2 text-[10px] text-slate-400">Recruitment</span>
+                    </div>
+                </article>
+
+                <article class="group rounded-2xl border border-white/[0.08] bg-[#101A2D] p-7 transition duration-300 hover:-translate-y-1 hover:border-indigo-400/40 lg:col-span-2">
+
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="flex h-11 w-11 items-center justify-center rounded-xl border border-indigo-400/20 bg-indigo-400/10 text-xl text-indigo-300">&#9671;</span>
+                        <span class="text-[10px] font-semibold uppercase tracking-widest text-slate-600">04 / Workspace</span>
+                    </div>
+
+                    <h3 class="mt-8 text-xl font-bold text-white">Turn teamwork into progress.</h3>
+
+                    <p class="mt-3 max-w-md text-sm leading-7 text-slate-400">
+                        Organize project tasks, manage shared resources,
+                        and coordinate work with your collaborators.
+                    </p>
+
+                    <div class="mt-7 flex flex-wrap gap-2">
+                        <span class="rounded-lg bg-indigo-400/10 px-3 py-2 text-[10px] text-indigo-300">Tasks</span>
+                        <span class="rounded-lg bg-white/[0.04] px-3 py-2 text-[10px] text-slate-400">Teamwork</span>
+                    </div>
+                </article>
+
+                <article class="group rounded-2xl border border-white/[0.08] bg-[#101A2D] p-7 transition duration-300 hover:-translate-y-1 hover:border-cyan-400/40 lg:col-span-2">
+
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="flex h-11 w-11 items-center justify-center rounded-xl border border-cyan-400/20 bg-cyan-400/10 text-xl text-cyan-300">&#9993;</span>
+                        <span class="text-[10px] font-semibold uppercase tracking-widest text-slate-600">05 / Communication</span>
+                    </div>
+
+                    <h3 class="mt-8 text-xl font-bold text-white">Stay in the conversation.</h3>
+
+                    <p class="mt-3 max-w-md text-sm leading-7 text-slate-400">
+                        Connect with other developers through private
+                        conversations and collaborative group discussions.
+                    </p>
+                </article>
+
+                <article class="group rounded-2xl border border-white/[0.08] bg-[#101A2D] p-7 transition duration-300 hover:-translate-y-1 hover:border-violet-400/40 lg:col-span-2">
+
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="flex h-11 w-11 items-center justify-center rounded-xl border border-violet-400/20 bg-violet-400/10 text-xl text-violet-300">&#10022;</span>
+                        <span class="text-[10px] font-semibold uppercase tracking-widest text-slate-600">06 / Growth</span>
+                    </div>
+
+                    <h3 class="mt-8 text-xl font-bold text-white">Make every project count.</h3>
+
+                    <p class="mt-3 max-w-md text-sm leading-7 text-slate-400">
+                        Build your portfolio through real collaboration
+                        and demonstrate what you've helped create.
+                    </p>
+                </article>
+
+            </div>
+        </div>
+    </section>
+
+
+    <!-- =====================================================
+         PHILOSOPHY
+    ====================================================== -->
+    <section class="relative overflow-hidden border-b border-white/[0.06] bg-[#0C1424]">
+
+        <div class="mx-auto max-w-7xl px-5 py-20 sm:py-28 lg:px-8">
+
+            <div class="mb-14 max-w-2xl">
+                <p class="text-[10px] font-bold uppercase tracking-[0.24em] text-cyan-300">
+                    What drives us
+                </p>
+
+                <h2 class="mt-5 text-4xl font-black leading-tight tracking-[-0.045em] text-white sm:text-5xl">
+                    Three words.
+                    <span class="text-slate-500">One mindset.</span>
+                </h2>
+            </div>
+
+            <div class="grid gap-4 md:grid-cols-3">
+
+                <div class="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111B2E] p-8">
+                    <div class="absolute -right-8 -top-8 h-36 w-36 rounded-full bg-indigo-500/10 blur-[50px]"></div>
+                    <span class="relative text-xs font-bold uppercase tracking-[0.2em] text-indigo-400">01 / Connect</span>
+                    <h3 class="relative mt-8 text-3xl font-black tracking-tight text-white">Find your people.</h3>
+                    <p class="relative mt-5 text-sm leading-8 text-slate-400">
+                        Meet developers who bring different skills,
+                        perspectives, and possibilities to your journey.
+                    </p>
+                </div>
+
+                <div class="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111B2E] p-8">
+                    <div class="absolute -right-8 -top-8 h-36 w-36 rounded-full bg-violet-500/10 blur-[50px]"></div>
+                    <span class="relative text-xs font-bold uppercase tracking-[0.2em] text-violet-400">02 / Collaborate</span>
+                    <h3 class="relative mt-8 text-3xl font-black tracking-tight text-white">Build together.</h3>
+                    <p class="relative mt-5 text-sm leading-8 text-slate-400">
+                        Combine ideas, share responsibilities,
+                        and create stronger results through teamwork.
+                    </p>
+                </div>
+
+                <div class="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111B2E] p-8">
+                    <div class="absolute -right-8 -top-8 h-36 w-36 rounded-full bg-cyan-500/10 blur-[50px]"></div>
+                    <span class="relative text-xs font-bold uppercase tracking-[0.2em] text-cyan-400">03 / Create</span>
+                    <h3 class="relative mt-8 text-3xl font-black tracking-tight text-white">Make it real.</h3>
+                    <p class="relative mt-5 text-sm leading-8 text-slate-400">
+                        Transform your ideas and collective effort
+                        into projects worth sharing with the world.
+                    </p>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+
+    <!-- =====================================================
+         NETVIBE & FINAL CTA
+    ====================================================== -->
+    <section class="relative isolate overflow-hidden">
+
+        <div class="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,rgba(99,102,241,0.15),transparent_65%)]"></div>
+
+        <div class="mx-auto max-w-5xl px-5 py-24 text-center sm:py-32 lg:px-8">
+
+            <div class="mx-auto inline-flex items-center gap-2 rounded-full border border-indigo-400/20 bg-indigo-400/[0.07] px-4 py-2">
+                <span class="h-1.5 w-1.5 rounded-full bg-cyan-400"></span>
+                <span class="text-[10px] font-bold uppercase tracking-[0.2em] text-indigo-200">
+                    DeCode by NetVibe
+                </span>
+            </div>
+
+            <h2 class="mx-auto mt-8 max-w-4xl text-4xl font-black leading-tight tracking-[-0.05em] text-white sm:text-6xl">
+                The future isn't built
+                <span class="block bg-gradient-to-r from-indigo-400 to-cyan-300 bg-clip-text text-transparent">
+                    in isolation.
+                </span>
+            </h2>
+
+            <p class="mx-auto mt-6 max-w-2xl text-sm leading-8 text-slate-400 sm:text-base">
+                DeCode is a NetVibe project created to bring developers,
+                ideas, and opportunities closer together.
+                Your next collaboration could begin with one connection.
+            </p>
+
+            <div class="mt-10 flex flex-col justify-center gap-3 sm:flex-row">
+
+                <a href="{% url 'profiles:directory' %}"
+                   class="group inline-flex min-h-12 items-center justify-center gap-3 rounded-xl bg-indigo-500 px-8 py-4 text-sm font-bold text-white shadow-xl shadow-indigo-500/20 transition duration-300 hover:-translate-y-1 hover:bg-indigo-400">
+                    Discover developers
+                    <span aria-hidden="true" class="transition-transform group-hover:translate-x-1">&rarr;</span>
+                </a>
+
+                <a href="{% url 'projects:directory' %}"
+                   class="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/10 px-8 py-4 text-sm font-semibold text-slate-300 transition hover:border-white/25 hover:bg-white/[0.04]">
+                    Explore projects
+                </a>
+
+            </div>
+
+            <p class="mt-12 text-xs font-semibold tracking-[0.18em] text-slate-500">
+                CONNECT.
+                <span class="text-indigo-400">COLLABORATE.</span>
+                <span class="text-cyan-400">CREATE.</span>
+            </p>
+
+        </div>
+    </section>
+
+</div>
+
+{% endblock %}

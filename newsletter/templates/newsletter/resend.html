@@ -1,0 +1,101 @@
+
+{% extends "base.html" %}
+
+{% block title %}Resend Verification | DeCode{% endblock %}
+
+{% block content %}
+
+<section class="relative isolate flex min-h-[70vh] items-center justify-center overflow-hidden bg-[#080D19] px-4 py-20">
+
+    <div class="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+        <div class="absolute -left-32 top-10 h-80 w-80 rounded-full bg-indigo-600/10 blur-[110px]"></div>
+        <div class="absolute -right-32 bottom-0 h-80 w-80 rounded-full bg-cyan-500/10 blur-[110px]"></div>
+    </div>
+
+    <div class="w-full max-w-lg rounded-2xl border border-white/10 bg-white/[0.03] p-8 shadow-2xl sm:p-12">
+
+        <div class="mb-6 text-center">
+            <p class="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-cyan-400">
+                NetVibe Newsletter
+            </p>
+
+            <h1 class="mb-4 text-3xl font-bold tracking-tight text-white">
+                Resend Verification
+            </h1>
+
+            <p class="text-sm leading-7 text-slate-400">
+                Didn't receive your verification email?
+                Enter your email address to request another
+                confirmation link.
+            </p>
+        </div>
+
+        <form
+            method="post"
+            action="{% url 'newsletter:resend' %}"
+            class="space-y-6"
+        >
+            {% csrf_token %}
+
+            <div>
+                <label
+                    for="newsletter-resend-email"
+                    class="mb-2 block text-sm font-medium text-slate-200"
+                >
+                    Email address
+                </label>
+
+                <input
+                    type="email"
+                    id="newsletter-resend-email"
+                    name="email"
+                    value="{{ form.email.value|default_if_none:'' }}"
+                    required
+                    maxlength="254"
+                    autocomplete="email"
+                    placeholder="developer@example.com"
+                    class="w-full rounded-xl border border-white/10 bg-[#111827] px-4 py-3 text-white outline-none transition placeholder:text-slate-500 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                >
+
+                {% if form.email.errors %}
+                    <div
+                        class="mt-2 text-sm text-rose-400"
+                        role="alert"
+                    >
+                        {% for error in form.email.errors %}
+                            <p>{{ error }}</p>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+
+            <button
+                type="submit"
+                class="w-full rounded-xl bg-indigo-600 px-6 py-3 font-semibold text-white transition hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:ring-offset-2 focus:ring-offset-[#080D19]"
+            >
+                Resend Verification Email
+            </button>
+        </form>
+
+        <div class="mt-8 border-t border-white/10 pt-6">
+            <p class="text-center text-xs leading-6 text-slate-500">
+                For security, we don't disclose whether an
+                email address is subscribed.
+                Repeated requests may be temporarily limited.
+            </p>
+
+            <div class="mt-5 text-center">
+                <a
+                    href="/"
+                    class="text-sm font-medium text-cyan-400 transition hover:text-cyan-300"
+                >
+                    Return to DeCode
+                </a>
+            </div>
+        </div>
+
+    </div>
+
+</section>
+
+{% endblock %}

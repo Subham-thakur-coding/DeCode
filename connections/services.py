@@ -2,10 +2,32 @@
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 
+from moderation.models import AccountRestriction
+from moderation.restriction_services import require_feature_access
 from notifications.models import Notification
 from notifications.services import create_notification
 
 from .models import Connection
+
+
+def require_connection_write_access(user):
+    """
+    Block connection mutations for accounts with an active
+    PLATFORM restriction.
+
+    Other restriction categories do not affect Connections.
+    """
+    if (
+        user is None
+        or not getattr(user, "is_authenticated", False)
+        or not getattr(user, "is_active", False)
+    ):
+        raise ValidationError("An active account is required.")
+
+    require_feature_access(
+        user,
+        AccountRestriction.RestrictionType.PLATFORM,
+    )
 
 
 def _developer_name(user):
@@ -64,6 +86,8 @@ def get_connection(user_a, user_b):
 
 
 def send_connection_request(sender, receiver):
+    require_connection_write_access(sender)
+
     if sender.pk == receiver.pk:
         raise ValidationError("You cannot connect with yourself.")
 
@@ -153,6 +177,8 @@ def send_connection_request(sender, receiver):
 
 
 def accept_connection_request(connection, user):
+    require_connection_write_access(user)
+
     with transaction.atomic():
         connection = Connection.objects.select_for_update().get(
             pk=connection.pk
@@ -188,6 +214,8 @@ def accept_connection_request(connection, user):
 
 
 def reject_connection_request(connection, user):
+    require_connection_write_access(user)
+
     with transaction.atomic():
         connection = Connection.objects.select_for_update().get(
             pk=connection.pk
@@ -208,6 +236,8 @@ def reject_connection_request(connection, user):
 
 
 def cancel_connection_request(connection, user):
+    require_connection_write_access(user)
+
     with transaction.atomic():
         connection = Connection.objects.select_for_update().get(
             pk=connection.pk
@@ -225,6 +255,8 @@ def cancel_connection_request(connection, user):
 
 
 def remove_connection(connection, user):
+    require_connection_write_access(user)
+
     with transaction.atomic():
         connection = Connection.objects.select_for_update().get(
             pk=connection.pk

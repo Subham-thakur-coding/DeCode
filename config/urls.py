@@ -11,34 +11,27 @@ urlpatterns = [
     path("", include("core.urls")),
 
     path("accounts/", include("accounts.urls")),
-
     path("auth/", include("allauth.urls")),
 
     path("developers/", include("profiles.urls")),
-
     path("connections/", include("connections.urls")),
 
     path("projects/", include("projects.urls")),
-
-    # Module 7 - Project Workspace
     path("workspace/", include("workspace.urls")),
 
-    # Module 8 - Messaging
     path("messages/", include("chat.urls")),
-
     path("community/", include("community.urls")),
 
-    # Module 9 - GitHub Integration
-    path(
-        "github/",
-        include("github_integration.urls"),
-    ),
+    path("github/", include("github_integration.urls")),
+    path("notifications/", include("notifications.urls")),
 
-    # Module 10 - Notifications
-    path(
-        "notifications/",
-        include("notifications.urls"),
-    ),
+    path("moderation/", include("moderation.urls")),
+
+    # Module 12 - Contact Support & Bug Reporting
+    path("", include("support.urls")),
+
+    # NetVibe Ecosystem Newsletter
+    path("newsletter/", include("newsletter.urls")),
 ]
 
 

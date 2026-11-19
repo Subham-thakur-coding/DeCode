@@ -1,7 +1,9 @@
 
+import math
 import os
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 
@@ -10,13 +12,57 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
 
 
+def env_bool(name, default=False):
+    value = os.getenv(
+        name,
+        str(default),
+    ).strip().lower()
+
+    if value in {"true", "1", "yes", "on"}:
+        return True
+
+    if value in {"false", "0", "no", "off"}:
+        return False
+
+    raise ImproperlyConfigured(
+        f"{name} must be a boolean value."
+    )
+
+
+def env_positive_float(
+    name,
+    default,
+    maximum=120,
+):
+    raw_value = os.getenv(name, str(default)).strip()
+
+    try:
+        value = float(raw_value)
+    except (TypeError, ValueError) as exc:
+        raise ImproperlyConfigured(
+            f"{name} must be a valid number."
+        ) from exc
+
+    if (
+        not math.isfinite(value)
+        or value <= 0
+        or value > maximum
+    ):
+        raise ImproperlyConfigured(
+            f"{name} must be greater than zero "
+            f"and no greater than {maximum}."
+        )
+
+    return value
+
+
 # ==========================================================
 # SECURITY
 # ==========================================================
 
 SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
 
-DEBUG = os.getenv("DJANGO_DEBUG", "True").lower() == "true"
+DEBUG = env_bool("DJANGO_DEBUG", True)
 
 ALLOWED_HOSTS = [
     host.strip()
@@ -26,6 +72,43 @@ ALLOWED_HOSTS = [
     ).split(",")
     if host.strip()
 ]
+
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv(
+        "DJANGO_CSRF_TRUSTED_ORIGINS",
+        "",
+    ).split(",")
+    if origin.strip()
+]
+
+TRUST_PROXY_SSL_HEADER = env_bool(
+    "DJANGO_TRUST_PROXY_SSL_HEADER",
+    False,
+)
+
+if TRUST_PROXY_SSL_HEADER:
+    SECURE_PROXY_SSL_HEADER = (
+        "HTTP_X_FORWARDED_PROTO",
+        "https",
+    )
+
+SECURE_SSL_REDIRECT = not DEBUG
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
+
+SECURE_CONTENT_TYPE_NOSNIFF = True
+
+SECURE_HSTS_SECONDS = (
+    0 if DEBUG else 31536000
+)
+
+SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+SECURE_HSTS_PRELOAD = False
+
+SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+
+X_FRAME_OPTIONS = "DENY"
 
 
 # ==========================================================
@@ -42,13 +125,11 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
 
-    # Django Allauth
     "allauth",
     "allauth.account",
     "allauth.socialaccount",
     "allauth.socialaccount.providers.github",
 
-    # DeCode applications
     "accounts",
     "core",
     "profiles.apps.ProfilesConfig",
@@ -58,11 +139,11 @@ INSTALLED_APPS = [
     "community.apps.CommunityConfig",
     "workspace.apps.WorkspaceConfig",
 
-    # Module 9 - GitHub Integration
     "github_integration.apps.GithubIntegrationConfig",
-
-    # Module 10 - Notifications
     "notifications.apps.NotificationsConfig",
+    "moderation.apps.ModerationConfig",
+    "support.apps.SupportConfig",
+    "newsletter.apps.NewsletterConfig",
 ]
 
 
@@ -79,9 +160,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
-
     "allauth.account.middleware.AccountMiddleware",
-
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -121,12 +200,100 @@ TEMPLATES = [
 # DATABASE
 # ==========================================================
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+DATABASE_ENGINE = os.getenv(
+    "DJANGO_DATABASE_ENGINE",
+    "sqlite",
+).strip().lower()
+
+if DATABASE_ENGINE in {"sqlite", "sqlite3"}:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": BASE_DIR / "db.sqlite3",
+        }
     }
-}
+
+elif DATABASE_ENGINE in {"postgresql", "postgres"}:
+    POSTGRES_DB = os.getenv(
+        "POSTGRES_DB",
+        "decode_concurrency_dev",
+    ).strip()
+
+    POSTGRES_USER = os.getenv(
+        "POSTGRES_USER",
+        "",
+    ).strip()
+
+    POSTGRES_PASSWORD = os.getenv(
+        "POSTGRES_PASSWORD",
+        "",
+    )
+
+    POSTGRES_HOST = os.getenv(
+        "POSTGRES_HOST",
+        "127.0.0.1",
+    ).strip()
+
+    POSTGRES_PORT = os.getenv(
+        "POSTGRES_PORT",
+        "5432",
+    ).strip()
+
+    if not all(
+        (
+            POSTGRES_DB,
+            POSTGRES_USER,
+            POSTGRES_PASSWORD,
+            POSTGRES_HOST,
+            POSTGRES_PORT,
+        )
+    ):
+        raise ImproperlyConfigured(
+            "PostgreSQL requires POSTGRES_DB, "
+            "POSTGRES_USER, POSTGRES_PASSWORD, "
+            "POSTGRES_HOST, and POSTGRES_PORT."
+        )
+
+    if not POSTGRES_PORT.isdecimal():
+        raise ImproperlyConfigured(
+            "POSTGRES_PORT must be a valid port number."
+        )
+
+    port_number = int(POSTGRES_PORT)
+
+    if not 1 <= port_number <= 65535:
+        raise ImproperlyConfigured(
+            "POSTGRES_PORT must be between 1 and 65535."
+        )
+
+    POSTGRES_TEST_DB = "test_decode_concurrency_dev"
+
+    if POSTGRES_DB == POSTGRES_TEST_DB:
+        raise ImproperlyConfigured(
+            "POSTGRES_DB cannot be the Django test "
+            "database name."
+        )
+
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": POSTGRES_DB,
+            "USER": POSTGRES_USER,
+            "PASSWORD": POSTGRES_PASSWORD,
+            "HOST": POSTGRES_HOST,
+            "PORT": port_number,
+            "CONN_MAX_AGE": 0,
+            "TEST": {
+                "NAME": POSTGRES_TEST_DB,
+            },
+        }
+    }
+
+else:
+    raise ImproperlyConfigured(
+        "DJANGO_DATABASE_ENGINE must be "
+        "'sqlite' or 'postgresql'."
+    )
 
 
 # ==========================================================
@@ -196,22 +363,195 @@ MEDIA_ROOT = BASE_DIR / "media"
 # PRIVATE WORKSPACE FILES
 # ==========================================================
 
-WORKSPACE_PRIVATE_ROOT = BASE_DIR / "private_workspace_files"
+WORKSPACE_PRIVATE_ROOT = (
+    BASE_DIR / "private_workspace_files"
+)
 
 WORKSPACE_MAX_FILE_SIZE = 10 * 1024 * 1024
 
 
 # ==========================================================
-# EMAIL
+# CACHE
 # ==========================================================
 
-MAILERS = {
-    "default": {
-        "BACKEND": "django.core.mail.backends.console.EmailBackend",
-    },
-}
+REDIS_URL = os.getenv(
+    "REDIS_URL",
+    "",
+).strip()
 
-DEFAULT_FROM_EMAIL = "DeCode <noreply@decode.local>"
+if DEBUG:
+    CACHES = {
+        "default": {
+            "BACKEND": (
+                "django.core.cache.backends.locmem.LocMemCache"
+            ),
+            "LOCATION": "decode-development-cache",
+        },
+    }
+
+else:
+    if not REDIS_URL:
+        raise ImproperlyConfigured(
+            "REDIS_URL is required when "
+            "DJANGO_DEBUG=False."
+        )
+
+    if not REDIS_URL.startswith(
+        ("redis://", "rediss://")
+    ):
+        raise ImproperlyConfigured(
+            "REDIS_URL must use redis:// or rediss://."
+        )
+
+    CACHES = {
+        "default": {
+            "BACKEND": (
+                "django.core.cache.backends.redis.RedisCache"
+            ),
+            "LOCATION": REDIS_URL,
+            "KEY_PREFIX": "decode",
+            "TIMEOUT": 300,
+        },
+    }
+
+
+# ==========================================================
+# EMAIL - DJANGO 6.1 MAILERS CONFIGURATION
+# ==========================================================
+
+EMAIL_MODE = os.getenv(
+    "DJANGO_EMAIL_MODE",
+    "console",
+).strip().lower()
+
+if EMAIL_MODE not in {"console", "smtp"}:
+    raise ImproperlyConfigured(
+        "DJANGO_EMAIL_MODE must be "
+        "'console' or 'smtp'."
+    )
+
+DEFAULT_FROM_EMAIL = os.getenv(
+    "DJANGO_DEFAULT_FROM_EMAIL",
+    "DeCode <noreply@decode.local>",
+).strip()
+
+if not DEFAULT_FROM_EMAIL:
+    raise ImproperlyConfigured(
+        "DJANGO_DEFAULT_FROM_EMAIL cannot be empty."
+    )
+
+# Custom application settings, not deprecated
+# Django EMAIL_* configuration settings.
+#
+# SMTP timeout is passed exclusively through
+# MAILERS["default"]["OPTIONS"]["timeout"].
+
+SMTP_CONNECTION_TIMEOUT = env_positive_float(
+    "DJANGO_EMAIL_TIMEOUT",
+    30,
+)
+
+NEWSLETTER_EMAIL_TIMEOUT = env_positive_float(
+    "NEWSLETTER_EMAIL_TIMEOUT",
+    30,
+)
+
+if EMAIL_MODE == "console":
+    MAILERS = {
+        "default": {
+            "BACKEND": (
+                "django.core.mail.backends.console.EmailBackend"
+            ),
+        },
+    }
+
+else:
+    SMTP_HOST = os.getenv(
+        "DJANGO_EMAIL_HOST",
+        "",
+    ).strip()
+
+    SMTP_PORT_RAW = os.getenv(
+        "DJANGO_EMAIL_PORT",
+        "587",
+    ).strip()
+
+    SMTP_USERNAME = os.getenv(
+        "DJANGO_EMAIL_HOST_USER",
+        "",
+    ).strip()
+
+    SMTP_PASSWORD = os.getenv(
+        "DJANGO_EMAIL_HOST_PASSWORD",
+        "",
+    )
+
+    SMTP_USE_TLS = env_bool(
+        "DJANGO_EMAIL_USE_TLS",
+        True,
+    )
+
+    SMTP_USE_SSL = env_bool(
+        "DJANGO_EMAIL_USE_SSL",
+        False,
+    )
+
+    if not SMTP_HOST:
+        raise ImproperlyConfigured(
+            "DJANGO_EMAIL_HOST is required "
+            "when DJANGO_EMAIL_MODE=smtp."
+        )
+
+    if not SMTP_USERNAME or not SMTP_PASSWORD:
+        raise ImproperlyConfigured(
+            "SMTP mode requires "
+            "DJANGO_EMAIL_HOST_USER and "
+            "DJANGO_EMAIL_HOST_PASSWORD."
+        )
+
+    if not SMTP_PORT_RAW.isdecimal():
+        raise ImproperlyConfigured(
+            "DJANGO_EMAIL_PORT must be a valid port."
+        )
+
+    SMTP_PORT = int(SMTP_PORT_RAW)
+
+    if not 1 <= SMTP_PORT <= 65535:
+        raise ImproperlyConfigured(
+            "DJANGO_EMAIL_PORT must be "
+            "between 1 and 65535."
+        )
+
+    if SMTP_USE_TLS == SMTP_USE_SSL:
+        raise ImproperlyConfigured(
+            "Exactly one of DJANGO_EMAIL_USE_TLS "
+            "or DJANGO_EMAIL_USE_SSL must be enabled."
+        )
+
+    if "@decode.local" in DEFAULT_FROM_EMAIL.lower():
+        raise ImproperlyConfigured(
+            "SMTP mode requires a configured "
+            "production sender address."
+        )
+
+    MAILERS = {
+        "default": {
+            "BACKEND": (
+                "django.core.mail.backends.smtp.EmailBackend"
+            ),
+            "OPTIONS": {
+                "host": SMTP_HOST,
+                "port": SMTP_PORT,
+                "username": SMTP_USERNAME,
+                "password": SMTP_PASSWORD,
+                "use_tls": SMTP_USE_TLS,
+                "use_ssl": SMTP_USE_SSL,
+                "timeout": SMTP_CONNECTION_TIMEOUT,
+            },
+        },
+    }
+
+
 PASSWORD_RESET_TIMEOUT = 3600
 
 
@@ -257,8 +597,6 @@ SOCIALACCOUNT_ADAPTER = (
     "allauth.socialaccount.adapter.DefaultSocialAccountAdapter"
 )
 
-# Keep token storage disabled until encrypted
-# credential persistence is implemented.
 SOCIALACCOUNT_STORE_TOKENS = False
 
 SOCIALACCOUNT_PROVIDERS = {
@@ -310,6 +648,10 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
 # ==========================================================
 # DJANGO CHANNELS
 # ==========================================================
+
+# Development-only channel layer.
+# Production Redis channel-layer configuration will
+# be completed separately with chat regression tests.
 
 CHANNEL_LAYERS = {
     "default": {
