@@ -1,5 +1,24 @@
 
-from pathlib import Path
+"""
+DeCode private workspace resource download tests.
+
+Coverage:
+- Owner and accepted-member downloads
+- Authentication and authorization
+- Completed-project access
+- Cross-project resource isolation
+- Missing files and invalid resource types
+- Private storage URL restrictions
+- Secure download response headers
+- Appwrite API failure handling
+- Local filesystem failure handling
+- Storage failures never bypass authorization
+- File deletion after transaction commit
+
+All tests use isolated temporary filesystem storage.
+No live Appwrite requests are made.
+"""
+
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
@@ -8,6 +27,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
 
+from config.appwrite_client import AppwriteAPIError
 from projects.models import Project, ProjectMembership
 
 from ..models import WorkspaceResource
@@ -24,10 +44,10 @@ User = get_user_model()
 
 class WorkspaceResourceDownloadTests(TestCase):
     """
-    Test private file downloads with isolated temporary storage.
+    Test private workspace downloads with isolated storage.
 
     No test files are written into the real private workspace
-    directory.
+    directory or uploaded to Appwrite.
     """
 
     def setUp(self):
@@ -38,8 +58,6 @@ class WorkspaceResourceDownloadTests(TestCase):
             location=self.temporary_directory.name
         )
 
-        # The FileField storage instance is created when the model
-        # is loaded. Override it directly for this test case.
         file_field = WorkspaceResource._meta.get_field("file")
 
         storage_patcher = patch.object(
@@ -112,12 +130,55 @@ class WorkspaceResourceDownloadTests(TestCase):
 
     def read_download(self, response):
         """
-        Consume the streaming response and close its file handle.
+        Consume a streaming response and close its handle.
         """
         try:
             return b"".join(response.streaming_content)
         finally:
             response.close()
+
+    def assert_storage_unavailable(self, response):
+        """
+        Verify the storage outage response is safe.
+        """
+        self.assertEqual(
+            response.status_code,
+            503,
+        )
+
+        self.assertEqual(
+            response["Cache-Control"],
+            "private, no-store",
+        )
+
+        self.assertEqual(
+            response["Retry-After"],
+            "60",
+        )
+
+        self.assertEqual(
+            response["X-Content-Type-Options"],
+            "nosniff",
+        )
+
+        self.assertNotIn(
+            "attachment",
+            response.get("Content-Disposition", ""),
+        )
+
+        self.assertNotIn(
+            b"Private DeCode workspace document.",
+            response.content,
+        )
+
+        self.assertNotIn(
+            b"Appwrite",
+            response.content,
+        )
+
+    # ======================================================
+    # SUCCESSFUL AUTHORIZED DOWNLOADS
+    # ======================================================
 
     def test_owner_can_download_private_file(self):
         resource = self.create_file()
@@ -152,6 +213,29 @@ class WorkspaceResourceDownloadTests(TestCase):
             self.file_contents,
         )
 
+    def test_completed_project_file_remains_downloadable(self):
+        resource = self.create_file()
+
+        self.project.status = Project.Status.COMPLETED
+        self.project.save(update_fields=["status"])
+
+        self.client.force_login(self.member)
+
+        response = self.client.get(
+            self.download_url(resource)
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        self.assertEqual(
+            self.read_download(response),
+            self.file_contents,
+        )
+
+    # ======================================================
+    # AUTHENTICATION AND AUTHORIZATION
+    # ======================================================
+
     def test_outsider_cannot_download_private_file(self):
         resource = self.create_file()
 
@@ -171,25 +255,6 @@ class WorkspaceResourceDownloadTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 302)
-
-    def test_completed_project_file_remains_downloadable(self):
-        resource = self.create_file()
-
-        self.project.status = Project.Status.COMPLETED
-        self.project.save(update_fields=["status"])
-
-        self.client.force_login(self.member)
-
-        response = self.client.get(
-            self.download_url(resource)
-        )
-
-        self.assertEqual(response.status_code, 200)
-
-        self.assertEqual(
-            self.read_download(response),
-            self.file_contents,
-        )
 
     def test_resource_from_another_project_returns_404(self):
         resource = self.create_file()
@@ -216,6 +281,10 @@ class WorkspaceResourceDownloadTests(TestCase):
         response = self.client.get(url)
 
         self.assertEqual(response.status_code, 404)
+
+    # ======================================================
+    # MISSING AND NON-DOWNLOADABLE RESOURCES
+    # ======================================================
 
     def test_link_resource_cannot_be_downloaded(self):
         resource = create_link_resource(
@@ -247,6 +316,33 @@ class WorkspaceResourceDownloadTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 404)
+
+    def test_appwrite_404_maps_to_missing_file(self):
+        resource = self.create_file()
+
+        self.client.force_login(self.owner)
+
+        error = FileNotFoundError(
+            "Appwrite file not found"
+        )
+
+        with patch.object(
+            self.storage,
+            "open",
+            side_effect=error,
+        ):
+            response = self.client.get(
+                self.download_url(resource)
+            )
+
+        self.assertEqual(
+            response.status_code,
+            404,
+        )
+
+    # ======================================================
+    # PRIVATE FILE DELIVERY
+    # ======================================================
 
     def test_private_file_has_no_public_url(self):
         resource = self.create_file()
@@ -291,8 +387,146 @@ class WorkspaceResourceDownloadTests(TestCase):
                 "application/octet-stream",
             )
 
+            self.assertEqual(
+                response["Content-Security-Policy"],
+                "sandbox",
+            )
+
         finally:
             response.close()
+
+    # ======================================================
+    # APPWRITE STORAGE FAILURE HANDLING
+    # ======================================================
+
+    def test_appwrite_401_returns_503(self):
+        resource = self.create_file()
+
+        self.client.force_login(self.owner)
+
+        with patch.object(
+            self.storage,
+            "open",
+            side_effect=AppwriteAPIError(
+                "Unauthorized storage request",
+                status_code=401,
+            ),
+        ):
+            response = self.client.get(
+                self.download_url(resource)
+            )
+
+        self.assert_storage_unavailable(response)
+
+    def test_appwrite_500_returns_503(self):
+        resource = self.create_file()
+
+        self.client.force_login(self.owner)
+
+        with patch.object(
+            self.storage,
+            "open",
+            side_effect=AppwriteAPIError(
+                "Internal storage error",
+                status_code=500,
+            ),
+        ):
+            response = self.client.get(
+                self.download_url(resource)
+            )
+
+        self.assert_storage_unavailable(response)
+
+    def test_appwrite_503_returns_503(self):
+        resource = self.create_file()
+
+        self.client.force_login(self.member)
+
+        with patch.object(
+            self.storage,
+            "open",
+            side_effect=AppwriteAPIError(
+                "Storage service unavailable",
+                status_code=503,
+            ),
+        ):
+            response = self.client.get(
+                self.download_url(resource)
+            )
+
+        self.assert_storage_unavailable(response)
+
+    def test_local_storage_oserror_returns_503(self):
+        resource = self.create_file()
+
+        self.client.force_login(self.owner)
+
+        with patch.object(
+            self.storage,
+            "open",
+            side_effect=OSError(
+                "Simulated local storage failure"
+            ),
+        ):
+            response = self.client.get(
+                self.download_url(resource)
+            )
+
+        self.assert_storage_unavailable(response)
+
+    # ======================================================
+    # SECURITY DURING STORAGE OUTAGES
+    # ======================================================
+
+    def test_outsider_still_denied_during_storage_outage(self):
+        resource = self.create_file()
+
+        self.client.force_login(self.outsider)
+
+        with patch.object(
+            self.storage,
+            "open",
+            side_effect=AppwriteAPIError(
+                "Storage unavailable",
+                status_code=503,
+            ),
+        ) as mocked_open:
+            response = self.client.get(
+                self.download_url(resource)
+            )
+
+        self.assertEqual(
+            response.status_code,
+            403,
+        )
+
+        mocked_open.assert_not_called()
+
+    def test_anonymous_still_redirected_during_outage(self):
+        resource = self.create_file()
+
+        with patch.object(
+            self.storage,
+            "open",
+            side_effect=AppwriteAPIError(
+                "Storage unavailable",
+                status_code=503,
+            ),
+        ) as mocked_open:
+            response = self.client.get(
+                self.download_url(resource)
+            )
+
+        self.assertEqual(
+            response.status_code,
+            302,
+        )
+
+        mocked_open.assert_not_called()
+
+    # ======================================================
+    # FILE DELETION
+    # ======================================================
 
     def test_owner_deletion_removes_file_after_commit(self):
         resource = self.create_file()
@@ -303,8 +537,6 @@ class WorkspaceResourceDownloadTests(TestCase):
             self.storage.exists(stored_name)
         )
 
-        # TestCase wraps tests in a transaction, so explicitly
-        # execute the registered on_commit callbacks.
         with self.captureOnCommitCallbacks(
             execute=True
         ):

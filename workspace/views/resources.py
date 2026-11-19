@@ -1,43 +1,90 @@
 
+"""
+DeCode workspace resource views.
+
+Private workspace files are delivered only through
+authenticated and authorized Django endpoints.
+
+Temporary storage failures return HTTP 503 without
+exposing internal storage information.
+"""
+
+import logging
 from pathlib import Path
 
-from django.contrib.auth.decorators import login_required
-from django.http import FileResponse, Http404
-from django.shortcuts import get_object_or_404
-from django.views.decorators.http import require_GET
 from django.contrib import messages
-from django.shortcuts import redirect, render
-from django.views.decorators.http import require_POST
+from django.contrib.auth.decorators import login_required
+from django.http import (
+    FileResponse,
+    Http404,
+    HttpResponse,
+)
+from django.shortcuts import (
+    get_object_or_404,
+    redirect,
+    render,
+)
+from django.views.decorators.http import (
+    require_GET,
+    require_POST,
+)
+
+from config.appwrite_client import AppwriteAPIError
+from projects.models import Project
 
 from ..forms import (
     WorkspaceFileResourceForm,
     WorkspaceLinkResourceForm,
 )
-from ..permissions import require_workspace_access, require_workspace_writable
+from ..models import WorkspaceResource
+from ..permissions import (
+    require_workspace_access,
+    require_workspace_writable,
+)
+from ..resource_services import get_project_resource
 from ..services.resources import (
     create_file_resource,
     create_link_resource,
     delete_project_resource,
     get_project_resources,
 )
-from projects.models import Project
 
-from ..models import WorkspaceResource
-from ..resource_services import get_project_resource
+
+logger = logging.getLogger(__name__)
+
+
+def storage_unavailable_response():
+    """
+    Return a safe response for temporary storage failures.
+    """
+
+    response = HttpResponse(
+        "Workspace file temporarily unavailable.",
+        status=503,
+        content_type="text/plain; charset=utf-8",
+    )
+
+    response["Cache-Control"] = "private, no-store"
+    response["Retry-After"] = "60"
+    response["X-Content-Type-Options"] = "nosniff"
+
+    return response
 
 
 @login_required
 @require_GET
 def download_workspace_resource(request, slug, resource_id):
     """
-    Download a private workspace file.
+    Download a private workspace resource.
 
-    Access rules:
+    Rules:
     - Authentication is required.
-    - Only the project owner and accepted members can download.
+    - Only the owner and accepted project members may download.
     - Resources must belong to the requested project.
     - Completed projects remain readable.
     - External links cannot be downloaded as files.
+    - Missing files return 404.
+    - Storage failures return 503.
     """
 
     project = get_object_or_404(
@@ -52,18 +99,43 @@ def download_workspace_resource(request, slug, resource_id):
     )
 
     if resource.resource_type != WorkspaceResource.ResourceType.FILE:
-        raise Http404("This resource is not a downloadable file.")
+        raise Http404(
+            "This resource is not a downloadable file."
+        )
 
     if not resource.file or not resource.file.name:
-        raise Http404("The requested file is unavailable.")
+        raise Http404(
+            "The requested file is unavailable."
+        )
 
     try:
         file_handle = resource.file.storage.open(
             resource.file.name,
             mode="rb",
         )
-    except (FileNotFoundError, OSError):
-        raise Http404("The requested file is unavailable.")
+
+    except FileNotFoundError as exc:
+        raise Http404(
+            "The requested file is unavailable."
+        ) from exc
+
+    except AppwriteAPIError:
+        logger.exception(
+            "Appwrite workspace download failed "
+            "for resource %s.",
+            resource.pk,
+        )
+
+        return storage_unavailable_response()
+
+    except OSError:
+        logger.exception(
+            "Workspace storage read failed "
+            "for resource %s.",
+            resource.pk,
+        )
+
+        return storage_unavailable_response()
 
     filename = Path(
         resource.original_filename or resource.file.name
@@ -90,7 +162,10 @@ def download_workspace_resource(request, slug, resource_id):
 
 @login_required
 def workspace_resource_list(request, slug):
-    project = get_object_or_404(Project, slug=slug)
+    project = get_object_or_404(
+        Project,
+        slug=slug,
+    )
 
     access = require_workspace_access(
         project=project,
@@ -120,7 +195,10 @@ def workspace_resource_list(request, slug):
 
 @login_required
 def workspace_resource_upload(request, slug):
-    project = get_object_or_404(Project, slug=slug)
+    project = get_object_or_404(
+        Project,
+        slug=slug,
+    )
 
     require_workspace_writable(
         project=project,
@@ -149,6 +227,7 @@ def workspace_resource_upload(request, slug):
                 "workspace:resource_list",
                 slug=project.slug,
             )
+
     else:
         form = WorkspaceFileResourceForm()
 
@@ -172,7 +251,10 @@ def workspace_resource_upload(request, slug):
 
 @login_required
 def workspace_resource_add_link(request, slug):
-    project = get_object_or_404(Project, slug=slug)
+    project = get_object_or_404(
+        Project,
+        slug=slug,
+    )
 
     require_workspace_writable(
         project=project,
@@ -180,7 +262,9 @@ def workspace_resource_add_link(request, slug):
     )
 
     if request.method == "POST":
-        form = WorkspaceLinkResourceForm(request.POST)
+        form = WorkspaceLinkResourceForm(
+            request.POST,
+        )
 
         if form.is_valid():
             create_link_resource(
@@ -198,6 +282,7 @@ def workspace_resource_add_link(request, slug):
                 "workspace:resource_list",
                 slug=project.slug,
             )
+
     else:
         form = WorkspaceLinkResourceForm()
 
@@ -221,8 +306,15 @@ def workspace_resource_add_link(request, slug):
 
 @login_required
 @require_POST
-def workspace_resource_delete(request, slug, resource_id):
-    project = get_object_or_404(Project, slug=slug)
+def workspace_resource_delete(
+    request,
+    slug,
+    resource_id,
+):
+    project = get_object_or_404(
+        Project,
+        slug=slug,
+    )
 
     delete_project_resource(
         project=project,
