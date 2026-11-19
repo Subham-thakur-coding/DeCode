@@ -1,12 +1,23 @@
+
 from django.conf import settings
 from django.core.validators import FileExtensionValidator
 from django.db import models
 from django.utils.text import slugify
 
+from .avatar_field import DeveloperAvatarField
+from .avatar_storage import DeveloperAvatarStorage
+
 
 class Skill(models.Model):
-    name = models.CharField(max_length=80, unique=True)
-    slug = models.SlugField(max_length=100, unique=True)
+    name = models.CharField(
+        max_length=80,
+        unique=True,
+    )
+
+    slug = models.SlugField(
+        max_length=100,
+        unique=True,
+    )
 
     class Meta:
         ordering = ["name"]
@@ -17,11 +28,11 @@ class Skill(models.Model):
     def save(self, *args, **kwargs):
         if not self.slug:
             self.slug = slugify(self.name)
+
         super().save(*args, **kwargs)
 
 
 class DeveloperProfile(models.Model):
-
     EXPERIENCE_CHOICES = [
         ("BEGINNER", "Beginner"),
         ("JUNIOR", "Junior Developer"),
@@ -57,14 +68,20 @@ class DeveloperProfile(models.Model):
         blank=True,
     )
 
-    avatar = models.ImageField(
+    avatar = DeveloperAvatarField(
+        storage=DeveloperAvatarStorage(),
         upload_to="developer_avatars/",
         blank=True,
         null=True,
         validators=[
             FileExtensionValidator(
-                allowed_extensions=["jpg", "jpeg", "png", "webp"]
-            )
+                allowed_extensions=[
+                    "jpg",
+                    "jpeg",
+                    "png",
+                    "webp",
+                ],
+            ),
         ],
     )
 
@@ -84,12 +101,25 @@ class DeveloperProfile(models.Model):
         related_name="developers",
     )
 
-    github_url = models.URLField(blank=True)
-    linkedin_url = models.URLField(blank=True)
-    portfolio_url = models.URLField(blank=True)
+    github_url = models.URLField(
+        blank=True,
+    )
 
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
+    linkedin_url = models.URLField(
+        blank=True,
+    )
+
+    portfolio_url = models.URLField(
+        blank=True,
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True,
+    )
 
     class Meta:
         ordering = ["-created_at"]
@@ -99,13 +129,23 @@ class DeveloperProfile(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.username:
-            base = slugify(self.user.email.split("@")[0])[:70] or "developer"
+            base = (
+                slugify(
+                    self.user.email.split("@")[0]
+                )[:70]
+                or "developer"
+            )
+
             candidate = base
             number = 2
 
-            while DeveloperProfile.objects.filter(
-                username=candidate
-            ).exclude(pk=self.pk).exists():
+            while (
+                DeveloperProfile.objects.filter(
+                    username=candidate
+                )
+                .exclude(pk=self.pk)
+                .exists()
+            ):
                 candidate = f"{base}-{number}"
                 number += 1
 
