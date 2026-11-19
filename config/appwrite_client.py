@@ -2,12 +2,23 @@
 """
 DeCode Appwrite Cloud API client.
 
-Provides authenticated, server-side access to Appwrite Storage.
+Authenticated, server-side Appwrite Storage REST operations.
 
-API credentials must never be exposed to browsers.
+Features:
+- Private bucket verification
+- File metadata and existence checks
+- Single-request uploads
+- Chunked uploads for files larger than 5 MiB
+- File downloads
+- File deletion
+- Validation and safe error reporting
+
+Never expose the Appwrite API key to the browser.
 """
 
+import io
 import os
+import re
 from urllib.parse import quote, urlparse
 
 import requests
@@ -16,7 +27,7 @@ from django.core.exceptions import ImproperlyConfigured
 
 
 class AppwriteAPIError(Exception):
-    """Raised when an Appwrite API operation fails."""
+    """An Appwrite request failed."""
 
     def __init__(self, message, status_code=None):
         super().__init__(message)
@@ -24,12 +35,21 @@ class AppwriteAPIError(Exception):
 
 
 class AppwriteClient:
-    """
-    Appwrite REST API client for DeCode private storage.
-    """
+    """Server-side Appwrite Storage REST client."""
 
     DEFAULT_TIMEOUT = 30
-    MAX_SINGLE_UPLOAD = 5 * 1024 * 1024
+    CHUNK_SIZE = 5 * 1024 * 1024
+
+    # Retain the original constant for compatibility.
+    MAX_SINGLE_UPLOAD = CHUNK_SIZE
+
+    # DeCode's current largest application upload is 10 MiB.
+    # This is deliberately smaller than the verified bucket limit.
+    MAX_UPLOAD_SIZE = 10 * 1024 * 1024
+
+    FILE_ID_PATTERN = re.compile(
+        r"^[A-Za-z0-9][A-Za-z0-9._-]{0,35}$"
+    )
 
     def __init__(
         self,
@@ -80,12 +100,14 @@ class AppwriteClient:
 
         if (
             parsed.scheme != "https"
-            or not parsed.netloc
+            or not parsed.hostname
             or parsed.username is not None
             or parsed.password is not None
+            or parsed.port is not None
             or parsed.query
             or parsed.fragment
-            or not parsed.path.rstrip("/").endswith("/v1")
+            or parsed.params
+            or parsed.path.rstrip("/") != "/v1"
         ):
             raise ImproperlyConfigured(
                 "APPWRITE_ENDPOINT must be a valid HTTPS "
@@ -104,6 +126,29 @@ class AppwriteClient:
                 "Appwrite timeout must be between "
                 "0 and 120 seconds."
             )
+
+    @classmethod
+    def validate_file_id(cls, file_id):
+        """
+        Validate Appwrite's file ID requirements.
+
+        IDs:
+        - Must contain 1 to 36 characters.
+        - Must begin with a letter or number.
+        - May contain letters, numbers, dots, dashes,
+          and underscores.
+        """
+        if (
+            not isinstance(file_id, str)
+            or not cls.FILE_ID_PATTERN.fullmatch(file_id)
+        ):
+            raise ValueError(
+                "Invalid Appwrite file ID. Use 1-36 characters, "
+                "starting with a letter or number, followed by "
+                "letters, numbers, dots, dashes or underscores."
+            )
+
+        return file_id
 
     def _headers(self):
         return {
@@ -132,14 +177,16 @@ class AppwriteClient:
             return response
 
         except requests.exceptions.HTTPError as exc:
+            response = exc.response
+
             status = (
-                exc.response.status_code
-                if exc.response is not None
+                response.status_code
+                if response is not None
                 else None
             )
 
-            if exc.response is not None:
-                exc.response.close()
+            if response is not None:
+                response.close()
 
             raise AppwriteAPIError(
                 f"Appwrite API request failed "
@@ -159,12 +206,11 @@ class AppwriteClient:
         )
 
     def _file_path(self, file_id):
-        if not file_id:
-            raise ValueError("Appwrite file ID is required.")
+        file_id = self.validate_file_id(file_id)
 
         return (
             f"{self._bucket_path()}/files/"
-            f"{quote(str(file_id), safe='')}"
+            f"{quote(file_id, safe='')}"
         )
 
     @staticmethod
@@ -179,6 +225,7 @@ class AppwriteClient:
             response.close()
 
     def get_bucket(self):
+        """Retrieve configured bucket metadata."""
         response = self._request(
             "GET",
             self._bucket_path(),
@@ -186,10 +233,13 @@ class AppwriteClient:
         return self._json_response(response)
 
     def verify_private_bucket(self):
+        """Verify essential bucket security settings."""
         bucket = self.get_bucket()
 
         checks = {
-            "bucket_enabled": bucket.get("enabled") is True,
+            "bucket_enabled": (
+                bucket.get("enabled") is True
+            ),
             "file_security_enabled": (
                 bucket.get("fileSecurity") is True
             ),
@@ -211,9 +261,7 @@ class AppwriteClient:
         }
 
     def get_file(self, file_id):
-        """
-        Retrieve metadata for one stored file.
-        """
+        """Retrieve file metadata."""
         response = self._request(
             "GET",
             self._file_path(file_id),
@@ -221,12 +269,11 @@ class AppwriteClient:
         return self._json_response(response)
 
     def file_exists(self, file_id):
-        """
-        Return False only for a confirmed HTTP 404.
-        """
+        """Return False only for a confirmed 404."""
         try:
             self.get_file(file_id)
             return True
+
         except AppwriteAPIError as exc:
             if exc.status_code == 404:
                 return False
@@ -234,10 +281,10 @@ class AppwriteClient:
 
     def download_file(self, file_id):
         """
-        Download a file into memory.
+        Download a file as bytes.
 
-        The caller is responsible for enforcing application
-        authorization before calling this method.
+        Application-level authorization must happen before
+        this method is called.
         """
         response = self._request(
             "GET",
@@ -249,6 +296,53 @@ class AppwriteClient:
         finally:
             response.close()
 
+    def _upload_chunk(
+        self,
+        *,
+        file_id,
+        filename,
+        chunk,
+        content_type,
+        start,
+        total_size,
+        upload_id=None,
+    ):
+        """
+        Upload one chunk.
+
+        Appwrite uses Content-Range to identify the chunk.
+        Subsequent chunks use X-Appwrite-ID to identify the
+        upload created by the first request.
+        """
+        end = start + len(chunk) - 1
+
+        headers = {
+            "Content-Range": (
+                f"bytes {start}-{end}/{total_size}"
+            ),
+        }
+
+        if upload_id:
+            headers["X-Appwrite-ID"] = upload_id
+
+        response = self._request(
+            "POST",
+            f"{self._bucket_path()}/files",
+            headers=headers,
+            data={
+                "fileId": file_id,
+            },
+            files={
+                "file": (
+                    filename,
+                    chunk,
+                    content_type,
+                ),
+            },
+        )
+
+        return self._json_response(response)
+
     def upload_file(
         self,
         file_id,
@@ -257,50 +351,143 @@ class AppwriteClient:
         content_type="application/octet-stream",
     ):
         """
-        Upload a file using Appwrite's multipart REST API.
+        Upload a file using the appropriate Appwrite protocol.
 
-        This method supports files up to 5 MiB.
-        Larger files require Appwrite's chunked upload API,
-        which will be implemented separately.
+        Files up to 5 MiB use a single multipart request.
+        Larger files use consecutive 5 MiB chunks.
+
+        This method accepts bytes and delegates to
+        upload_stream for consistent handling.
         """
         if not isinstance(file_content, bytes):
             raise TypeError(
                 "file_content must be bytes."
             )
 
-        if not file_content:
+        return self.upload_stream(
+            file_id=file_id,
+            stream=io.BytesIO(file_content),
+            size=len(file_content),
+            filename=filename,
+            content_type=content_type,
+        )
+
+    def upload_stream(
+        self,
+        *,
+        file_id,
+        stream,
+        size,
+        filename,
+        content_type="application/octet-stream",
+    ):
+        """
+        Upload a binary stream.
+
+        The caller supplies its exact size. The stream is read
+        in chunks, avoiding a second full-file copy.
+
+        Uploads are sequential, as required by Appwrite.
+
+        If a later chunk fails, this method attempts to delete
+        the partial upload. Cleanup failures are not silently
+        ignored: they are chained to the original exception.
+        """
+        file_id = self.validate_file_id(file_id)
+
+        if not isinstance(size, int) or isinstance(size, bool):
+            raise TypeError(
+                "File size must be an integer."
+            )
+
+        if size <= 0:
             raise ValueError(
                 "Empty files are not supported."
             )
 
-        if len(file_content) > self.MAX_SINGLE_UPLOAD:
+        if size > self.MAX_UPLOAD_SIZE:
             raise ValueError(
-                "File exceeds the single-request upload limit."
+                "File exceeds DeCode's 10 MiB upload limit."
             )
 
-        response = self._request(
-            "POST",
-            f"{self._bucket_path()}/files",
-            data={
-                "fileId": file_id,
-            },
-            files={
-                "file": (
-                    filename,
-                    file_content,
-                    content_type,
-                ),
-            },
-        )
+        if not isinstance(filename, str) or not filename:
+            raise ValueError(
+                "A filename is required."
+            )
 
-        return self._json_response(response)
+        if (
+            not hasattr(stream, "read")
+            or not callable(stream.read)
+        ):
+            raise TypeError(
+                "stream must provide a read() method."
+            )
+
+        uploaded = 0
+        upload_id = None
+        result = None
+        first_chunk_completed = False
+
+        try:
+            while uploaded < size:
+                required = min(
+                    self.CHUNK_SIZE,
+                    size - uploaded,
+                )
+
+                chunk = stream.read(required)
+
+                if not isinstance(chunk, bytes):
+                    raise TypeError(
+                        "Upload stream must return bytes."
+                    )
+
+                if len(chunk) != required:
+                    raise ValueError(
+                        "Upload stream ended before "
+                        "the declared file size."
+                    )
+
+                result = self._upload_chunk(
+                    file_id=file_id,
+                    filename=filename,
+                    chunk=chunk,
+                    content_type=content_type,
+                    start=uploaded,
+                    total_size=size,
+                    upload_id=upload_id,
+                )
+
+                first_chunk_completed = True
+
+                returned_id = result.get("$id")
+
+                if returned_id != file_id:
+                    raise AppwriteAPIError(
+                        "Appwrite returned an unexpected "
+                        "file identifier."
+                    )
+
+                upload_id = returned_id
+                uploaded += len(chunk)
+
+            return result
+
+        except Exception as upload_error:
+            if first_chunk_completed:
+                try:
+                    self.delete_file(file_id)
+                except AppwriteAPIError as cleanup_error:
+                    if cleanup_error.status_code != 404:
+                        raise AppwriteAPIError(
+                            "Upload failed and partial-file "
+                            "cleanup also failed."
+                        ) from cleanup_error
+
+            raise upload_error
 
     def delete_file(self, file_id):
-        """
-        Permanently delete a file from Appwrite.
-
-        Call only after application-level authorization.
-        """
+        """Permanently delete a stored file."""
         response = self._request(
             "DELETE",
             self._file_path(file_id),
