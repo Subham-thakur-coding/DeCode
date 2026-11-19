@@ -649,12 +649,26 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
 # DJANGO CHANNELS
 # ==========================================================
 
-# Development-only channel layer.
-# Production Redis channel-layer configuration will
-# be completed separately with chat regression tests.
+# Local development uses an in-memory channel layer.
+# Production uses Redis for cross-process WebSocket messaging.
 
-CHANNEL_LAYERS = {
-    "default": {
-        "BACKEND": "channels.layers.InMemoryChannelLayer",
-    },
-}
+if DEBUG:
+    CHANNEL_LAYERS = {
+        "default": {
+            "BACKEND": "channels.layers.InMemoryChannelLayer",
+        },
+    }
+
+else:
+    CHANNEL_LAYERS = {
+        "default": {
+            "BACKEND": "channels_redis.core.RedisChannelLayer",
+            "CONFIG": {
+                "hosts": [REDIS_URL],
+                "prefix": "decode:channels",
+                "capacity": 1500,
+                "expiry": 60,
+                "group_expiry": 86400,
+            },
+        },
+    }
