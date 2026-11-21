@@ -340,6 +340,22 @@ class WorkspaceResource(models.Model):
         blank=True,
     )
 
+    storage_backend = models.CharField(
+        max_length=20,
+        blank=True,
+        default="",
+        choices=[
+            ("LOCAL", "Local private storage"),
+            ("APPWRITE", "Appwrite private storage"),
+        ],
+    )
+
+    storage_identity = models.CharField(
+        max_length=500,
+        blank=True,
+        default="",
+    )
+
     external_url = models.URLField(
         max_length=1000,
         blank=True,
@@ -417,6 +433,30 @@ class WorkspaceResource(models.Model):
             raise ValidationError(errors)
 
     def save(self, *args, **kwargs):
+        """
+        Preserve the original storage destination for file resources.
+
+        New uploads record the backend and destination identity
+        associated with their actual FieldFile storage instance.
+
+        Existing resources retain their recorded identity.
+        Legacy resources with unknown identity are not guessed.
+        """
+        from .services.storage_identity import (
+            get_workspace_storage_identity,
+        )
+
+        if self.resource_type == self.ResourceType.FILE:
+            field_file = self.file
+
+            if field_file and not field_file._committed:
+                backend, identity = get_workspace_storage_identity(
+                    storage=field_file.storage,
+                )
+
+                self.storage_backend = backend
+                self.storage_identity = identity
+
         self.full_clean()
         return super().save(*args, **kwargs)
 

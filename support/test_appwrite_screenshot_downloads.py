@@ -9,11 +9,13 @@ All tests are offline. No real Appwrite API calls are made.
 """
 
 import os
+from contextlib import ExitStack
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.core.files.base import ContentFile
+from django.db import connections
 from django.test import TestCase
 from django.urls import reverse
 
@@ -92,6 +94,35 @@ class AppwriteScreenshotDownloadTests(TestCase):
             BugReport._meta.get_field("screenshot").storage
         )
 
+    def close_test_response(self, response):
+        """
+        Close streaming response resources without closing
+        the active Django TestCase database transaction.
+
+        HttpResponse.close() emits request_finished, which
+        invokes close_old_connections.
+
+        During TestCase atomic transactions, this can close
+        the PostgreSQL connection and break subsequent tests.
+
+        Temporarily protect initialized database connections
+        while preserving normal response resource cleanup.
+
+        This helper is test-only.
+        """
+        with ExitStack() as stack:
+            for connection in connections.all(
+                initialized_only=True
+            ):
+                stack.enter_context(
+                    patch.object(
+                        connection,
+                        "close_if_unusable_or_obsolete",
+                    )
+                )
+
+            response.close()
+
     def assert_private_headers(self, response):
         self.assertEqual(
             response["Cache-Control"],
@@ -134,7 +165,9 @@ class AppwriteScreenshotDownloadTests(TestCase):
             b"".join(response.streaming_content),
             b"\x89PNG\r\n\x1a\ncloud-test",
         )
-        response.close()
+
+        self.close_test_response(response)
+
         mocked_open.assert_called_once_with(
             self.report.screenshot.name,
             mode="rb",
@@ -151,7 +184,8 @@ class AppwriteScreenshotDownloadTests(TestCase):
             response = self.client.get(self.url)
 
         self.assertEqual(response.status_code, 200)
-        response.close()
+
+        self.close_test_response(response)
 
     def test_outsider_is_denied_before_storage_access(self):
         self.client.force_login(self.outsider)

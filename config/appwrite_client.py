@@ -1,4 +1,3 @@
-
 """
 DeCode Appwrite Cloud API client.
 
@@ -382,16 +381,16 @@ class AppwriteClient:
         content_type="application/octet-stream",
     ):
         """
-        Upload a binary stream.
+        Upload a binary stream using sequential Appwrite chunks.
 
-        The caller supplies its exact size. The stream is read
-        in chunks, avoiding a second full-file copy.
+        The caller supplies the exact size. A failed upload raises
+        its original exception without deleting the remote file ID.
 
-        Uploads are sequential, as required by Appwrite.
-
-        If a later chunk fails, this method attempts to delete
-        the partial upload. Cleanup failures are not silently
-        ignored: they are chained to the original exception.
+        A deterministic file ID is not proof of physical object
+        ownership. In particular, an earlier successful chunk does
+        not authorize deleting whatever object currently has that ID.
+        Any ambiguous partial upload requires separately verified
+        recovery; this client never guesses ownership on failure.
         """
         file_id = self.validate_file_id(file_id)
 
@@ -426,65 +425,48 @@ class AppwriteClient:
         uploaded = 0
         upload_id = None
         result = None
-        first_chunk_completed = False
 
-        try:
-            while uploaded < size:
-                required = min(
-                    self.CHUNK_SIZE,
-                    size - uploaded,
+        while uploaded < size:
+            required = min(
+                self.CHUNK_SIZE,
+                size - uploaded,
+            )
+
+            chunk = stream.read(required)
+
+            if not isinstance(chunk, bytes):
+                raise TypeError(
+                    "Upload stream must return bytes."
                 )
 
-                chunk = stream.read(required)
-
-                if not isinstance(chunk, bytes):
-                    raise TypeError(
-                        "Upload stream must return bytes."
-                    )
-
-                if len(chunk) != required:
-                    raise ValueError(
-                        "Upload stream ended before "
-                        "the declared file size."
-                    )
-
-                result = self._upload_chunk(
-                    file_id=file_id,
-                    filename=filename,
-                    chunk=chunk,
-                    content_type=content_type,
-                    start=uploaded,
-                    total_size=size,
-                    upload_id=upload_id,
+            if len(chunk) != required:
+                raise ValueError(
+                    "Upload stream ended before "
+                    "the declared file size."
                 )
 
-                first_chunk_completed = True
+            result = self._upload_chunk(
+                file_id=file_id,
+                filename=filename,
+                chunk=chunk,
+                content_type=content_type,
+                start=uploaded,
+                total_size=size,
+                upload_id=upload_id,
+            )
 
-                returned_id = result.get("$id")
+            returned_id = result.get("$id")
 
-                if returned_id != file_id:
-                    raise AppwriteAPIError(
-                        "Appwrite returned an unexpected "
-                        "file identifier."
-                    )
+            if returned_id != file_id:
+                raise AppwriteAPIError(
+                    "Appwrite returned an unexpected "
+                    "file identifier."
+                )
 
-                upload_id = returned_id
-                uploaded += len(chunk)
+            upload_id = returned_id
+            uploaded += len(chunk)
 
-            return result
-
-        except Exception as upload_error:
-            if first_chunk_completed:
-                try:
-                    self.delete_file(file_id)
-                except AppwriteAPIError as cleanup_error:
-                    if cleanup_error.status_code != 404:
-                        raise AppwriteAPIError(
-                            "Upload failed and partial-file "
-                            "cleanup also failed."
-                        ) from cleanup_error
-
-            raise upload_error
+        return result
 
     def delete_file(self, file_id):
         """Permanently delete a stored file."""

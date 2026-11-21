@@ -1,8 +1,9 @@
-
 import math
 import os
 from pathlib import Path
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
+import certifi
 from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
@@ -60,9 +61,36 @@ def env_positive_float(
 # SECURITY
 # ==========================================================
 
-SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
-
 DEBUG = env_bool("DJANGO_DEBUG", True)
+
+SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "")
+if not SECRET_KEY:
+    raise ImproperlyConfigured(
+        "DJANGO_SECRET_KEY must be configured."
+    )
+
+if not DEBUG and (
+    len(SECRET_KEY) < 50
+    or len(set(SECRET_KEY)) < 5
+    or SECRET_KEY.startswith("django-insecure-")
+):
+    raise ImproperlyConfigured(
+        "Production DJANGO_SECRET_KEY must be a strong, "
+        "unique secret of at least 50 characters."
+    )
+
+# Production uploads must use durable Appwrite storage.
+# Local filesystem storage is permitted only in development.
+USE_APPWRITE_STORAGE = env_bool(
+    "DECODE_USE_APPWRITE_STORAGE",
+    False,
+)
+
+if not DEBUG and not USE_APPWRITE_STORAGE:
+    raise ImproperlyConfigured(
+        "Production requires "
+        "DECODE_USE_APPWRITE_STORAGE=true."
+    )
 
 ALLOWED_HOSTS = [
     host.strip()
@@ -156,6 +184,7 @@ AUTH_USER_MODEL = "accounts.User"
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -202,8 +231,13 @@ TEMPLATES = [
 
 DATABASE_ENGINE = os.getenv(
     "DJANGO_DATABASE_ENGINE",
-    "sqlite",
+    "sqlite" if DEBUG else "",
 ).strip().lower()
+
+if not DEBUG and DATABASE_ENGINE not in {"postgresql", "postgres"}:
+    raise ImproperlyConfigured(
+        "Production requires DJANGO_DATABASE_ENGINE=postgresql."
+    )
 
 if DATABASE_ENGINE in {"sqlite", "sqlite3"}:
     DATABASES = {
@@ -274,6 +308,19 @@ elif DATABASE_ENGINE in {"postgresql", "postgres"}:
             "database name."
         )
 
+    # Enforce TLS certificate and hostname verification in production.
+    # A custom CA bundle may be provided by the database provider.
+    postgres_options = {}
+
+    if not DEBUG:
+        postgres_options["sslmode"] = "verify-full"
+        postgres_sslrootcert = os.getenv(
+            "POSTGRES_SSLROOTCERT", ""
+        ).strip()
+        postgres_options["sslrootcert"] = (
+            postgres_sslrootcert or certifi.where()
+        )
+
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.postgresql",
@@ -283,6 +330,7 @@ elif DATABASE_ENGINE in {"postgresql", "postgres"}:
             "HOST": POSTGRES_HOST,
             "PORT": port_number,
             "CONN_MAX_AGE": 0,
+            "OPTIONS": postgres_options,
             "TEST": {
                 "NAME": POSTGRES_TEST_DB,
             },
@@ -348,7 +396,32 @@ STATICFILES_DIRS = [
     BASE_DIR / "static",
 ]
 
+STATICFILES_FINDERS = [
+    "config.staticfiles.DeCodeStaticFilesFinder",
+    "django.contrib.staticfiles.finders.AppDirectoriesFinder",
+]
+
 STATIC_ROOT = BASE_DIR / "staticfiles"
+
+# Local development keeps Django's standard static storage.
+# Production uses WhiteNoise with compressed, hashed assets.
+# Run collectstatic after building Tailwind CSS.
+
+STORAGES = {
+    "default": {
+        "BACKEND": (
+            "django.core.files.storage.FileSystemStorage"
+        ),
+    },
+    "staticfiles": {
+        "BACKEND": (
+            "django.contrib.staticfiles.storage.StaticFilesStorage"
+            if DEBUG
+            else
+            "whitenoise.storage.CompressedManifestStaticFilesStorage"
+        ),
+    },
+}
 
 
 # ==========================================================
@@ -396,19 +469,40 @@ else:
             "DJANGO_DEBUG=False."
         )
 
-    if not REDIS_URL.startswith(
-        ("redis://", "rediss://")
+    parsed_redis = urlsplit(REDIS_URL)
+
+    if parsed_redis.scheme != "rediss" or not parsed_redis.hostname:
+        raise ImproperlyConfigured(
+            "Production REDIS_URL must use rediss:// with a host."
+        )
+
+    # redis-py consumes ssl_cert_reqs from the URL for both
+    # synchronous cache and asynchronous Channels connections.
+    redis_query = parse_qsl(parsed_redis.query, keep_blank_values=True)
+    tls_options = [
+        value for key, value in redis_query
+        if key == "ssl_cert_reqs"
+    ]
+    if len(tls_options) > 1 or (
+        tls_options and tls_options[0].lower() != "required"
     ):
         raise ImproperlyConfigured(
-            "REDIS_URL must use redis:// or rediss://."
+            "Production Redis TLS certificate verification "
+            "must be required."
         )
+    if not tls_options:
+        redis_query.append(("ssl_cert_reqs", "required"))
+
+    SECURE_REDIS_URL = urlunsplit(parsed_redis._replace(
+        query=urlencode(redis_query)
+    ))
 
     CACHES = {
         "default": {
             "BACKEND": (
                 "django.core.cache.backends.redis.RedisCache"
             ),
-            "LOCATION": REDIS_URL,
+            "LOCATION": SECURE_REDIS_URL,
             "KEY_PREFIX": "decode",
             "TIMEOUT": 300,
         },
@@ -664,7 +758,7 @@ else:
         "default": {
             "BACKEND": "channels_redis.core.RedisChannelLayer",
             "CONFIG": {
-                "hosts": [REDIS_URL],
+                "hosts": [SECURE_REDIS_URL],
                 "prefix": "decode:channels",
                 "capacity": 1500,
                 "expiry": 60,

@@ -78,3 +78,8 @@ github_diagnostic_temp.py
 
 # Private support attachments
 /private_support_media/
+*.backup-*
+/decode_500_preview.html
+
+# Local release audit reports
+/release_audit.txt

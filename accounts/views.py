@@ -1,3 +1,4 @@
+from django.template.loader import render_to_string
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
@@ -37,7 +38,15 @@ def send_verification_email(request, user):
         f"{verification_url}\n\n"
         "If you did not create this account, ignore this email.\n\n"
         "Connect. Collaborate. Create.\n"
-        "DeCode — A NetVibe Product"
+        "DeCode - A NetVibe Product"
+    )
+
+    html_message = render_to_string(
+        "accounts/verification_email.html",
+        {
+            "first_name": user.first_name,
+            "verification_url": verification_url,
+        },
     )
 
     send_mail(
@@ -46,8 +55,8 @@ def send_verification_email(request, user):
         settings.DEFAULT_FROM_EMAIL,
         [user.email],
         fail_silently=False,
+        html_message=html_message,
     )
-
 
 @require_http_methods(["GET", "POST"])
 def login_view(request):

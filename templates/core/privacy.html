@@ -38,27 +38,14 @@
 
             <div class="mt-6 flex flex-wrap items-center justify-center gap-3 text-xs text-slate-400">
                 <span class="rounded-full border border-white/10 bg-white/[0.03] px-4 py-2">
-                    Draft for legal review
+                    DeCode Platform Policy
                 </span>
                 <span class="rounded-full border border-white/10 bg-white/[0.03] px-4 py-2">
-                    Last updated: 19 November 2026
+                    Last updated: 21 November 2026
                 </span>
             </div>
 
         </header>
-
-        <!-- REVIEW NOTICE -->
-        <div class="mx-auto mb-8 max-w-6xl rounded-2xl border border-amber-400/20 bg-amber-400/[0.05] p-5 sm:p-6">
-            <h2 class="text-sm font-semibold text-amber-300">
-                Privacy review required before publication
-            </h2>
-            <p class="mt-2 text-sm leading-7 text-slate-300">
-                This document describes proposed privacy practices for DeCode.
-                It must be checked against the platform's actual implementation,
-                infrastructure, third-party services, data retention practices,
-                and applicable privacy laws before being published as a final policy.
-            </p>
-        </div>
 
         <div class="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-10">
 
@@ -108,9 +95,10 @@
                         communities, conversations, and projects may be handled.
                     </p>
                     <p class="mt-3 text-sm leading-8 text-slate-300">
-                        The final policy must identify the responsible platform
-                        operator and accurately describe all processing activities
-                        carried out by DeCode and its service providers.
+                        The DeCode platform operator is responsible for decisions about
+                        processing information on the platform. You can contact
+                        the operator through the official Contact Us page for
+                        privacy requests or information about the responsible entity.
                     </p>
                 </section>
 
@@ -147,8 +135,10 @@
                     <p class="mt-3 text-sm leading-8 text-slate-300">
                         GitHub's own privacy policy and account controls apply
                         to information processed by GitHub.
-                        The exact OAuth permissions and information retained
-                        by DeCode should be verified before this policy is finalized.
+                        GitHub access is limited by the permissions you authorize.
+                        Repository integration, where enabled, may access repository
+                        metadata or content within the permissions granted to the
+                        DeCode GitHub App. You can revoke access through GitHub.
                     </p>
                 </section>
 
@@ -182,9 +172,10 @@
                     </p>
                     <p class="mt-3 text-sm leading-8 text-slate-300">
                         Private project resources, restricted workspace content,
-                        and member-only features should be accessible only to
-                        authorized participants. Actual visibility depends on
-                        the permissions implemented for each feature.
+                        and member-only features are intended for authorized
+                        participants. Access permissions vary by feature, and
+                        content shared with other participants can be copied
+                        or retained by those participants.
                     </p>
                     <p class="mt-3 text-sm leading-8 text-slate-300">
                         Avoid posting passwords, secret keys, personal documents,
@@ -228,8 +219,12 @@
                     <p class="mt-3 text-sm leading-8 text-slate-300">
                         DeCode may also rely on infrastructure, authentication,
                         email, or storage providers that process information
-                        to deliver the service. The final policy should identify
-                        relevant categories of providers and their roles.
+                        to deliver the service. Service providers may include Render (application hosting),
+                        Neon (database hosting), Upstash (Redis services),
+                        Appwrite (file storage), GitHub (authentication and
+                        repository integration), and the configured email
+                        delivery provider. Their processing depends on the
+                        features enabled and deployment configuration.
                     </p>
                     <p class="mt-3 text-sm leading-8 text-slate-300">
                         Information may be disclosed when required by law,
@@ -243,15 +238,15 @@
                     <p class="mb-3 text-xs font-bold uppercase tracking-widest text-cyan-300">Section 08</p>
                     <h2 class="text-xl font-semibold text-white sm:text-2xl">Cookies &amp; Session Technologies</h2>
                     <p class="mt-4 text-sm leading-8 text-slate-300">
-                        DeCode may use cookies and similar technologies for
+                        DeCode uses cookies and similar technologies for
                         authentication, session management, request security,
-                        and user preferences.
+                        and user preferences where supported.
                     </p>
                     <p class="mt-3 text-sm leading-8 text-slate-300">
-                        Essential cookies may be required for certain features
-                        to function. Any analytics, advertising, or other
-                        non-essential tracking technologies should be disclosed
-                        separately if introduced.
+                        Essential cookies are needed for certain features
+                        to function. If optional analytics or other
+                        non-essential tracking is introduced, the relevant
+                        disclosures and choices will be updated.
                     </p>
                     <p class="mt-3 text-sm leading-8 text-slate-300">
                         Browser settings may allow you to restrict or remove cookies,
@@ -269,10 +264,10 @@
                         safeguards to reduce unauthorized access and misuse.
                     </p>
                     <p class="mt-3 text-sm leading-8 text-slate-300">
-                        Bug report screenshots are intended to be stored
-                        privately and delivered through authenticated,
-                        permission-checked endpoints rather than public
-                        media links.
+                        Bug report screenshots and restricted files are intended
+                        to be served through authenticated, permission-checked
+                        access rather than public links. Report a suspected
+                        exposure through the support channel.
                     </p>
                     <p class="mt-3 text-sm leading-8 text-slate-300">
                         No internet-based system can guarantee absolute security.
@@ -292,12 +287,16 @@
                         legitimate operational purposes.
                     </p>
                     <p class="mt-3 text-sm leading-8 text-slate-300">
-                        Different categories of information may require
-                        different retention periods. Before publication,
-                        DeCode's operator should establish and document
-                        retention and deletion procedures, including for
-                        accounts, messages, support requests, screenshots,
-                        and security records.
+                        Retention depends on the category and purpose: account and
+                        profile records may remain while an account is active;
+                        messages and project records may remain to support
+                        collaboration; support, security, and moderation records
+                        may be retained for investigation, compliance, or dispute
+                        resolution. Deletion requests are evaluated against
+                        applicable obligations, backup cycles, and the rights
+                        of other participants. We do not promise immediate
+                        deletion of every copy or a fixed retention period
+                        where none has been established.
                     </p>
                 </section>
 
@@ -334,10 +333,11 @@
                         to investigate abuse and enforce community rules.
                     </p>
                     <p class="mt-3 text-sm leading-8 text-slate-300">
-                        Access to moderation information should be limited
-                        to appropriately authorized personnel and relevant
-                        platform processes. Retention and access policies
-                        should reflect actual operational requirements.
+                        Access to moderation information is restricted to
+                        appropriately authorized platform personnel and
+                        relevant operational processes. Such records may
+                        be used to investigate abuse, apply restrictions,
+                        and review appeals.
                     </p>
                 </section>
 
@@ -354,8 +354,9 @@
                         GitHub authentication is one example.
                         Third-party providers may process information
                         under their own applicable terms and privacy notices.
-                        The operator should verify the complete provider
-                        list before publishing this policy.
+                        The applicable providers depend on the services enabled
+                        at the time you use DeCode. Third-party providers
+                        maintain their own terms and privacy notices.
                     </p>
                 </section>
 
@@ -369,9 +370,10 @@
                         outside the user's country of residence.
                     </p>
                     <p class="mt-3 text-sm leading-8 text-slate-300">
-                        Any international transfers and relevant safeguards
-                        should be evaluated and documented according to
-                        applicable data protection requirements before launch.
+                        Data may be processed outside India depending on the
+                        location of infrastructure and service providers.
+                        Where required, international processing is subject
+                        to applicable data protection requirements.
                     </p>
                 </section>
 
@@ -381,9 +383,10 @@
                     <h2 class="text-xl font-semibold text-white sm:text-2xl">Children's Privacy</h2>
                     <p class="mt-4 text-sm leading-8 text-slate-300">
                         DeCode is intended as a developer collaboration platform.
-                        The operator must establish an appropriate minimum
-                        account age and any required parental-consent procedures
-                        consistent with applicable law.
+                        DeCode is intended for developer collaboration and is not
+                        specifically directed at children. If you believe
+                        information relating to a child has been processed
+                        inappropriately, contact support for review.
                     </p>
                     <p class="mt-3 text-sm leading-8 text-slate-300">
                         If you believe information relating to a child
@@ -403,8 +406,9 @@
                     </p>
                     <p class="mt-3 text-sm leading-8 text-slate-300">
                         Material changes should be communicated appropriately.
-                        The current published version should clearly state
-                        its effective date and any important updates.
+                        The published policy displays its last-updated date.
+                        Where required, we will provide notice or obtain
+                        consent before materially different processing.
                     </p>
                 </section>
 
@@ -413,9 +417,11 @@
                     <p class="mb-3 text-xs font-bold uppercase tracking-widest text-cyan-300">Section 17</p>
                     <h2 class="text-xl font-semibold text-white sm:text-2xl">Privacy Questions &amp; Requests</h2>
                     <p class="mt-4 text-sm leading-8 text-slate-300">
-                        For privacy questions, concerns, or requests,
-                        contact the DeCode team through the platform's
-                        Contact Us page.
+                        For privacy questions, access, correction, or deletion
+                        requests, or to raise a grievance, contact the
+                        DeCode platform operator through the Contact Us page.
+                        We may ask for reasonable verification before
+                        disclosing or changing personal information.
                     </p>
 
                     <a href="{% url 'support:contact' %}"

@@ -1,10 +1,20 @@
 
+"""
+Integration tests for DeCode workspace resource management views.
+
+TransactionTestCase is required because workspace file uploads
+must begin outside an existing database transaction.
+
+All uploaded test files use isolated temporary private storage.
+"""
+
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase
+from django.db import transaction
+from django.test import TransactionTestCase
 from django.urls import reverse
 
 from projects.models import Project, ProjectMembership
@@ -16,11 +26,15 @@ from ..storage import WorkspacePrivateStorage
 User = get_user_model()
 
 
-class WorkspaceResourceViewTests(TestCase):
+class WorkspaceResourceViewTests(TransactionTestCase):
     """
     Integration tests for workspace resource management views.
 
     All uploaded test files use temporary private storage.
+
+    TransactionTestCase avoids the automatic outer transaction
+    created by Django TestCase, allowing upload requests to
+    exercise the production transaction contract.
     """
 
     def setUp(self):
@@ -82,8 +96,12 @@ class WorkspaceResourceViewTests(TestCase):
             },
         )
 
-    def upload(self, user=None, filename="notes.txt",
-               content=b"Private DeCode notes"):
+    def upload(
+        self,
+        user=None,
+        filename="notes.txt",
+        content=b"Private DeCode notes",
+    ):
         self.client.force_login(user or self.owner)
 
         return self.client.post(
@@ -180,6 +198,10 @@ class WorkspaceResourceViewTests(TestCase):
         )
 
     def test_owner_can_upload_valid_file(self):
+        self.assertFalse(
+            transaction.get_connection().in_atomic_block
+        )
+
         response = self.upload()
 
         self.assertRedirects(

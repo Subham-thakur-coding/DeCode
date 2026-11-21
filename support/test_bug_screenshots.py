@@ -1,4 +1,20 @@
 
+"""
+DeCode private bug screenshot security tests.
+
+Verifies:
+- Owner and authorized admin access
+- Unauthorized access restrictions
+- Private screenshot storage
+- Secure file delivery
+- Cache prevention
+- Missing file handling
+- HTTP method restrictions
+
+All screenshots are stored in a temporary test directory.
+"""
+
+from contextlib import ExitStack
 from io import BytesIO
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -6,6 +22,7 @@ from unittest.mock import patch
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import connections
 from django.test import TestCase
 from django.urls import reverse
 
@@ -66,14 +83,48 @@ class BugScreenshotSecurityTests(TestCase):
         )
         self.admin_user.user_permissions.add(permission)
 
+    def close_test_response(self, response):
+        """
+        Close streaming response resources without closing
+        the active Django TestCase database transaction.
+
+        HttpResponse.close() emits request_finished, which
+        invokes Django's close_old_connections receiver.
+
+        During an active TestCase atomic transaction,
+        this may close the PostgreSQL connection.
+
+        Temporarily protect initialized database connections
+        during response cleanup.
+
+        This helper does not disconnect global signals.
+        """
+        with ExitStack() as stack:
+            for connection in connections.all(
+                initialized_only=True
+            ):
+                stack.enter_context(
+                    patch.object(
+                        connection,
+                        "close_if_unusable_or_obsolete",
+                    )
+                )
+
+            response.close()
+
     def make_screenshot(self):
         buffer = BytesIO()
+
         image = Image.new(
             "RGB",
             (32, 32),
             color="white",
         )
-        image.save(buffer, format="PNG")
+
+        image.save(
+            buffer,
+            format="PNG",
+        )
 
         return SimpleUploadedFile(
             "screenshot.png",
@@ -116,10 +167,12 @@ class BugScreenshotSecurityTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
+
         self.assertEqual(
             response["Content-Type"],
             "image/png",
         )
+
         self.assertIn(
             "attachment",
             response["Content-Disposition"],
@@ -134,6 +187,8 @@ class BugScreenshotSecurityTests(TestCase):
         self.assertTrue(
             content.startswith(b"\x89PNG\r\n\x1a\n")
         )
+
+        self.close_test_response(response)
 
     def test_other_user_cannot_download_screenshot(self):
         report = self.create_report()
@@ -154,7 +209,10 @@ class BugScreenshotSecurityTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 302)
-        self.assertIn("next=", response["Location"])
+        self.assertIn(
+            "next=",
+            response["Location"],
+        )
 
     def test_staff_without_permission_cannot_download(self):
         report = self.create_report()
@@ -178,7 +236,7 @@ class BugScreenshotSecurityTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
 
-        response.close()
+        self.close_test_response(response)
 
     def test_non_staff_with_permission_cannot_download(self):
         report = self.create_report()
@@ -187,7 +245,10 @@ class BugScreenshotSecurityTests(TestCase):
             codename="view_bugreport",
             content_type__app_label="support",
         )
-        self.other_user.user_permissions.add(permission)
+
+        self.other_user.user_permissions.add(
+            permission
+        )
 
         self.client.force_login(self.other_user)
 
@@ -240,16 +301,18 @@ class BugScreenshotSecurityTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
+
         self.assertEqual(
             response["Cache-Control"],
             "private, no-store",
         )
+
         self.assertEqual(
             response["X-Content-Type-Options"],
             "nosniff",
         )
 
-        response.close()
+        self.close_test_response(response)
 
     def test_post_method_not_allowed(self):
         report = self.create_report()

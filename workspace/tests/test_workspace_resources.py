@@ -1,12 +1,29 @@
 
+"""
+Security tests for DeCode workspace resources.
+
+Coverage:
+- Resource creation and listing permissions
+- Owner, member, and outsider authorization
+- Resource access and project isolation
+- Resource deletion permissions
+- Completed-project read-only behavior
+- File upload authorization
+- File type and content validation
+
+TransactionTestCase ensures file upload authorization is tested
+outside Django TestCase's automatic database transaction.
+"""
+
 from django.contrib.auth import get_user_model
 from django.core.exceptions import (
     PermissionDenied,
     ValidationError,
 )
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import transaction
 from django.http import Http404
-from django.test import TestCase
+from django.test import TransactionTestCase
 
 from projects.models import Project, ProjectMembership
 
@@ -24,27 +41,32 @@ from ..resource_services import (
 User = get_user_model()
 
 
-class WorkspaceResourceSecurityTests(TestCase):
+class WorkspaceResourceSecurityTests(TransactionTestCase):
+    """
+    Security tests for workspace resource operations.
 
-    @classmethod
-    def setUpTestData(cls):
-        cls.owner = User.objects.create_user(
+    Fixtures are created per test because TransactionTestCase
+    does not provide TestCase.setUpTestData().
+    """
+
+    def setUp(self):
+        self.owner = User.objects.create_user(
             email="resource-owner@example.com",
             password="TestPassword123!",
         )
 
-        cls.member = User.objects.create_user(
+        self.member = User.objects.create_user(
             email="resource-member@example.com",
             password="TestPassword123!",
         )
 
-        cls.outsider = User.objects.create_user(
+        self.outsider = User.objects.create_user(
             email="resource-outsider@example.com",
             password="TestPassword123!",
         )
 
-        cls.project = Project.objects.create(
-            owner=cls.owner,
+        self.project = Project.objects.create(
+            owner=self.owner,
             title="Resource Security Project",
             slug="resource-security-project",
             summary="Resource security tests",
@@ -53,8 +75,8 @@ class WorkspaceResourceSecurityTests(TestCase):
         )
 
         ProjectMembership.objects.create(
-            project=cls.project,
-            user=cls.member,
+            project=self.project,
+            user=self.member,
             membership_role=(
                 ProjectMembership.MembershipRole.MEMBER
             ),
@@ -67,6 +89,10 @@ class WorkspaceResourceSecurityTests(TestCase):
             title="Django Documentation",
             external_url="https://docs.djangoproject.com/",
         )
+
+    # ======================================================
+    # RESOURCE CREATION
+    # ======================================================
 
     def test_owner_can_create_link(self):
         resource = self.create_link()
@@ -98,6 +124,10 @@ class WorkspaceResourceSecurityTests(TestCase):
             0,
         )
 
+    # ======================================================
+    # RESOURCE LISTING
+    # ======================================================
+
     def test_owner_can_list_resources(self):
         self.create_link()
 
@@ -124,6 +154,10 @@ class WorkspaceResourceSecurityTests(TestCase):
                 project=self.project,
                 user=self.outsider,
             )
+
+    # ======================================================
+    # RESOURCE ACCESS
+    # ======================================================
 
     def test_member_can_read_resource(self):
         resource = self.create_link()
@@ -173,18 +207,24 @@ class WorkspaceResourceSecurityTests(TestCase):
                 resource_id=resource.pk,
             )
 
+    # ======================================================
+    # RESOURCE DELETION
+    # ======================================================
+
     def test_owner_can_delete_link(self):
         resource = self.create_link()
+
+        resource_id = resource.pk
 
         delete_project_resource(
             project=self.project,
             user=self.owner,
-            resource_id=resource.pk,
+            resource_id=resource_id,
         )
 
         self.assertFalse(
             WorkspaceResource.objects.filter(
-                pk=resource.pk,
+                pk=resource_id,
             ).exists()
         )
 
@@ -214,6 +254,10 @@ class WorkspaceResourceSecurityTests(TestCase):
                 resource_id=resource.pk,
             )
 
+    # ======================================================
+    # COMPLETED PROJECTS
+    # ======================================================
+
     def test_completed_project_is_read_only(self):
         self.project.status = Project.Status.COMPLETED
         self.project.save(update_fields=["status"])
@@ -240,6 +284,10 @@ class WorkspaceResourceSecurityTests(TestCase):
 
         self.assertEqual(result.pk, resource.pk)
 
+    # ======================================================
+    # EXTERNAL URL VALIDATION
+    # ======================================================
+
     def test_invalid_external_url_rejected(self):
         with self.assertRaises(ValidationError):
             create_link_resource(
@@ -249,11 +297,19 @@ class WorkspaceResourceSecurityTests(TestCase):
                 external_url="not-a-valid-url",
             )
 
+    # ======================================================
+    # FILE UPLOAD AUTHORIZATION
+    # ======================================================
+
     def test_file_upload_rejects_outsider(self):
         uploaded_file = SimpleUploadedFile(
             "notes.txt",
             b"Private workspace notes",
             content_type="text/plain",
+        )
+
+        self.assertFalse(
+            transaction.get_connection().in_atomic_block
         )
 
         with self.assertRaises(PermissionDenied):
@@ -263,6 +319,14 @@ class WorkspaceResourceSecurityTests(TestCase):
                 title="Private Notes",
                 uploaded_file=uploaded_file,
             )
+
+        self.assertFalse(
+            WorkspaceResource.objects.exists()
+        )
+
+    # ======================================================
+    # FILE VALIDATION
+    # ======================================================
 
     def test_file_validation_rejects_executable(self):
         uploaded_file = SimpleUploadedFile(

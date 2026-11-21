@@ -17,6 +17,9 @@ Coverage:
 
 All tests use isolated temporary filesystem storage.
 No live Appwrite requests are made.
+
+TransactionTestCase is required because workspace file uploads
+must not begin inside an existing database transaction.
 """
 
 from tempfile import TemporaryDirectory
@@ -24,7 +27,8 @@ from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase
+from django.db import transaction
+from django.test import TransactionTestCase
 from django.urls import reverse
 
 from config.appwrite_client import AppwriteAPIError
@@ -42,12 +46,15 @@ from ..storage import WorkspacePrivateStorage
 User = get_user_model()
 
 
-class WorkspaceResourceDownloadTests(TestCase):
+class WorkspaceResourceDownloadTests(TransactionTestCase):
     """
     Test private workspace downloads with isolated storage.
 
     No test files are written into the real private workspace
     directory or uploaded to Appwrite.
+
+    TransactionTestCase allows real transaction commits and
+    execution of transaction.on_commit callbacks.
     """
 
     def setUp(self):
@@ -529,26 +536,51 @@ class WorkspaceResourceDownloadTests(TestCase):
     # ======================================================
 
     def test_owner_deletion_removes_file_after_commit(self):
+        """
+        Verify the real database commit boundary.
+
+        The resource row is deleted inside the transaction,
+        but its physical file remains until the transaction
+        successfully commits and its on_commit callback runs.
+        """
+
         resource = self.create_file()
 
+        resource_id = resource.pk
         stored_name = resource.file.name
 
         self.assertTrue(
             self.storage.exists(stored_name)
         )
 
-        with self.captureOnCommitCallbacks(
-            execute=True
-        ):
+        self.assertFalse(
+            transaction.get_connection().in_atomic_block
+        )
+
+        with transaction.atomic():
             delete_project_resource(
                 project=self.project,
                 user=self.owner,
-                resource_id=resource.pk,
+                resource_id=resource_id,
             )
 
+            self.assertFalse(
+                WorkspaceResource.objects.filter(
+                    pk=resource_id,
+                ).exists()
+            )
+
+            # The physical file must remain available until
+            # the outer transaction commits successfully.
+            self.assertTrue(
+                self.storage.exists(stored_name)
+            )
+
+        # The outer transaction has committed.
+        # Django has now executed the registered callback.
         self.assertFalse(
             WorkspaceResource.objects.filter(
-                pk=resource.pk
+                pk=resource_id,
             ).exists()
         )
 

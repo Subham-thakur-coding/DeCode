@@ -14,10 +14,12 @@ Verifies:
 No external Appwrite API calls are made.
 """
 
+from contextlib import ExitStack
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.files.base import ContentFile
+from django.db import connections
 from django.test import TestCase
 from django.urls import reverse
 
@@ -58,6 +60,34 @@ class DeveloperAvatarDeliveryTests(TestCase):
             },
         )
 
+    def close_test_response(self, response):
+        """
+        Close a streaming response without closing the active
+        Django TestCase database transaction.
+
+        HttpResponse.close() emits request_finished, whose
+        close_old_connections receiver can close a database
+        connection while TestCase is inside an atomic block.
+
+        Temporarily protect initialized database connections
+        during response cleanup.
+
+        This helper is test-only and does not disconnect
+        Django's global signal receivers.
+        """
+        with ExitStack() as stack:
+            for connection in connections.all(
+                initialized_only=True
+            ):
+                stack.enter_context(
+                    patch.object(
+                        connection,
+                        "close_if_unusable_or_obsolete",
+                    )
+                )
+
+            response.close()
+
     def test_anonymous_visitor_can_view_active_avatar(self):
         with patch.object(
             self.profile.avatar.storage,
@@ -75,7 +105,7 @@ class DeveloperAvatarDeliveryTests(TestCase):
             b"test-image-bytes",
         )
 
-        response.close()
+        self.close_test_response(response)
 
     def test_avatar_content_type_is_correct(self):
         with patch.object(
@@ -92,7 +122,7 @@ class DeveloperAvatarDeliveryTests(TestCase):
             "image/png",
         )
 
-        response.close()
+        self.close_test_response(response)
 
     def test_avatar_has_security_headers(self):
         with patch.object(
@@ -119,7 +149,7 @@ class DeveloperAvatarDeliveryTests(TestCase):
             "public, max-age=300",
         )
 
-        response.close()
+        self.close_test_response(response)
 
     def test_inactive_account_avatar_is_hidden(self):
         self.user.is_active = False

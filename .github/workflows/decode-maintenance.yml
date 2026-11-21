@@ -1,0 +1,63 @@
+name: DeCode maintenance (approval-gated)
+
+on:
+  schedule:
+    - cron: '17 */2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: decode-production-maintenance
+  cancel-in-progress: false
+
+jobs:
+  maintenance:
+    if: vars.DECODE_MAINTENANCE_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      DJANGO_DEBUG: 'false'
+      DECODE_USE_APPWRITE_STORAGE: 'true'
+      DJANGO_DATABASE_ENGINE: postgresql
+      DJANGO_SECRET_KEY: ${{ secrets.DECODE_DJANGO_SECRET_KEY }}
+      DJANGO_ALLOWED_HOSTS: ${{ vars.DECODE_ALLOWED_HOSTS }}
+      POSTGRES_DB: ${{ secrets.DECODE_POSTGRES_DB }}
+      POSTGRES_USER: ${{ secrets.DECODE_POSTGRES_USER }}
+      POSTGRES_PASSWORD: ${{ secrets.DECODE_POSTGRES_PASSWORD }}
+      POSTGRES_HOST: ${{ secrets.DECODE_POSTGRES_HOST }}
+      POSTGRES_PORT: ${{ secrets.DECODE_POSTGRES_PORT }}
+      REDIS_URL: ${{ secrets.DECODE_REDIS_URL }}
+      GITHUB_CLIENT_ID: ${{ secrets.DECODE_GITHUB_CLIENT_ID }}
+      GITHUB_CLIENT_SECRET: ${{ secrets.DECODE_GITHUB_CLIENT_SECRET }}
+      APPWRITE_ENDPOINT: ${{ secrets.DECODE_APPWRITE_ENDPOINT }}
+      APPWRITE_PROJECT_ID: ${{ secrets.DECODE_APPWRITE_PROJECT_ID }}
+      APPWRITE_API_KEY: ${{ secrets.DECODE_APPWRITE_API_KEY }}
+      APPWRITE_PRIVATE_BUCKET_ID: ${{ secrets.DECODE_APPWRITE_PRIVATE_BUCKET_ID }}
+      DJANGO_EMAIL_MODE: smtp
+      DJANGO_DEFAULT_FROM_EMAIL: ${{ vars.DECODE_DEFAULT_FROM_EMAIL }}
+      DJANGO_EMAIL_HOST: ${{ secrets.DECODE_EMAIL_HOST }}
+      DJANGO_EMAIL_PORT: ${{ secrets.DECODE_EMAIL_PORT }}
+      DJANGO_EMAIL_HOST_USER: ${{ secrets.DECODE_EMAIL_HOST_USER }}
+      DJANGO_EMAIL_HOST_PASSWORD: ${{ secrets.DECODE_EMAIL_HOST_PASSWORD }}
+      DJANGO_EMAIL_USE_TLS: 'true'
+      DJANGO_EMAIL_USE_SSL: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+          cache: pip
+      - name: Install Python dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Verify required configuration is present
+        run: |
+          python - <<'PYCODE'
+          import os
+          required = ('DJANGO_SECRET_KEY', 'DJANGO_ALLOWED_HOSTS', 'POSTGRES_DB', 'POSTGRES_USER', 'POSTGRES_PASSWORD', 'POSTGRES_HOST', 'POSTGRES_PORT', 'REDIS_URL', 'GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET', 'APPWRITE_ENDPOINT', 'APPWRITE_PROJECT_ID', 'APPWRITE_API_KEY', 'APPWRITE_PRIVATE_BUCKET_ID', 'DJANGO_DEFAULT_FROM_EMAIL', 'DJANGO_EMAIL_HOST', 'DJANGO_EMAIL_PORT', 'DJANGO_EMAIL_HOST_USER', 'DJANGO_EMAIL_HOST_PASSWORD')
+          if any(not os.environ.get(key) for key in required):
+              raise SystemExit('Maintenance configuration incomplete; no jobs executed.')
+          PYCODE
+      - name: Run one bounded maintenance pass
+        run: python manage.py process_maintenance_batch --deletion-limit 25 --newsletter-limit 20

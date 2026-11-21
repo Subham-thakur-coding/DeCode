@@ -1,6 +1,6 @@
 
 {% extends "base.html" %}
-{% load static %}
+{% load static socialaccount %}
 
 {% block title %}Create Account | DeCode{% endblock %}
 
@@ -129,7 +129,8 @@
 
                 </div>
 
-                <form id="registerForm" class="space-y-5" novalidate>
+                <form id="registerForm" method="post" action="{% url 'accounts:register' %}" class="space-y-5" novalidate>
+                    {% csrf_token %}
 
                     <!-- First and last name -->
                     <div class="grid gap-5 sm:grid-cols-2">
@@ -266,11 +267,11 @@
 
                         <span>
                             I agree to the DeCode
-                            <a href="#" class="font-medium text-cyan-300 transition hover:text-cyan-200">
+                            <a href="{% url 'core:terms' %}" class="font-medium text-cyan-300 transition hover:text-cyan-200">
                                 Terms of Service
                             </a>
                             and
-                            <a href="#" class="font-medium text-cyan-300 transition hover:text-cyan-200">
+                            <a href="{% url 'core:privacy' %}" class="font-medium text-cyan-300 transition hover:text-cyan-200">
                                 Privacy Policy
                             </a>.
                         </span>
@@ -280,10 +281,18 @@
                     <!-- Form feedback -->
                     <p
                         id="registerMessage"
-                        class="hidden rounded-xl border border-amber-400/20 bg-amber-400/10 px-4 py-3 text-sm text-amber-200"
+                        class="{% if form.errors %}block{% else %}hidden{% endif %} rounded-xl border border-amber-400/20 bg-amber-400/10 px-4 py-3 text-sm text-amber-200"
                         role="status"
                         aria-live="polite"
-                    ></p>
+                    >
+                        {% if form.errors %}
+                            {% for field, errors in form.errors.items %}
+                                {% for error in errors %}
+                                    <span class="block">{{ error }}</span>
+                                {% endfor %}
+                            {% endfor %}
+                        {% endif %}
+                    </p>
 
                     <!-- Submit -->
                     <button
@@ -294,6 +303,44 @@
                     </button>
 
                 </form>
+
+                <!-- GITHUB SIGNUP -->
+                <div class="my-8 flex items-center gap-4">
+                    <div class="h-px flex-1 bg-white/[0.08]"></div>
+                    <span class="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+                        Or continue with
+                    </span>
+                    <div class="h-px flex-1 bg-white/[0.08]"></div>
+                </div>
+
+<form
+                    method="post"
+                    action="{% provider_login_url 'github' %}"
+                >
+                    {% csrf_token %}
+
+                    <button
+                        type="submit"
+                        class="group flex w-full items-center justify-center gap-3 rounded-xl border border-white/15 bg-white/[0.04] px-5 py-3.5 text-sm font-semibold text-slate-200 transition duration-200 hover:-translate-y-0.5 hover:border-cyan-400/40 hover:bg-white/[0.07] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#080D19]"
+                    >
+<svg xmlns="http://www.w3.org/2000/svg"
+     class="h-5 w-5 shrink-0 text-white"
+     width="20"
+     height="20"
+     fill="currentColor"
+     viewBox="0 0 24 24"
+     aria-hidden="true">
+    <path d="M12 .297a12 12 0 0 0-3.793 23.386c.6.111.82-.261.82-.577v-2.234c-3.338.726-4.043-1.416-4.043-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.09-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.108-.775.418-1.305.762-1.605-2.665-.303-5.466-1.333-5.466-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.536-1.524.117-3.176 0 0 1.008-.323 3.301 1.23a11.53 11.53 0 0 1 6.006 0c2.291-1.553 3.297-1.23 3.297-1.23.655 1.652.243 2.873.12 3.176.77.84 1.235 1.91 1.235 3.221 0 4.61-2.806 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.216.694.825.576A12.001 12.001 0 0 0 12 .297z"/>
+</svg>
+
+                        Continue with GitHub
+
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-slate-500 transition-transform group-hover:translate-x-1 group-hover:text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6"/>
+                        </svg>
+                    </button>
+                </form>
+
 
                 <!-- Login link -->
                 <div class="my-7 flex items-center gap-4">
@@ -377,10 +424,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         }
 
-        registerMessage.textContent =
-            "The registration design is ready. Account creation will be enabled when we connect the authentication backend.";
-
-        registerMessage.classList.remove("hidden");
+        HTMLFormElement.prototype.submit.call(registerForm);
 
     });
 
