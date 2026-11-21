@@ -12,4 +12,13 @@ python manage.py collectstatic --noinput
 echo "=== Applying production database migrations ==="
 python manage.py migrate --noinput
 
+echo "=== Checking Superadmin provisioning ==="
+
+if [[ "${DECODE_SUPERADMIN_PROVISION:-}" == "CREATE_VERIFIED_SUPERADMIN" ]]; then
+    echo "=== Running authorized Superadmin provisioning ==="
+    python manage.py provision_production_superadmin
+else
+    echo "Superadmin provisioning is disabled."
+fi
+
 echo "=== DeCode production build completed ==="
