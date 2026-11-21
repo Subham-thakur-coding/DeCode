@@ -518,10 +518,10 @@ EMAIL_MODE = os.getenv(
     "console",
 ).strip().lower()
 
-if EMAIL_MODE not in {"console", "smtp"}:
+if EMAIL_MODE not in {"console", "smtp", "brevo_api"}:
     raise ImproperlyConfigured(
         "DJANGO_EMAIL_MODE must be "
-        "'console' or 'smtp'."
+        "'console', 'smtp', or 'brevo_api'."
     )
 
 DEFAULT_FROM_EMAIL = os.getenv(
@@ -559,7 +559,7 @@ if EMAIL_MODE == "console":
         },
     }
 
-else:
+elif EMAIL_MODE == "smtp":
     SMTP_HOST = os.getenv(
         "DJANGO_EMAIL_HOST",
         "",
@@ -645,6 +645,28 @@ else:
         },
     }
 
+
+elif EMAIL_MODE == "brevo_api":
+    BREVO_API_KEY = os.getenv("BREVO_API_KEY", "").strip()
+
+    if not BREVO_API_KEY:
+        raise ImproperlyConfigured(
+            "BREVO_API_KEY is required in brevo_api mode."
+        )
+
+    if "@decode.local" in DEFAULT_FROM_EMAIL.lower():
+        raise ImproperlyConfigured(
+            "Brevo API mode requires a production sender."
+        )
+
+    MAILERS = {
+        "default": {
+            "BACKEND": "config.brevo_email.BrevoEmailBackend",
+            "OPTIONS": {
+                "timeout": SMTP_CONNECTION_TIMEOUT,
+            },
+        },
+    }
 
 PASSWORD_RESET_TIMEOUT = 3600
 
