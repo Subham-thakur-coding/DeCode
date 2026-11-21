@@ -1,3 +1,5 @@
+import logging
+
 from django.template.loader import render_to_string
 from django.conf import settings
 from django.contrib import messages
@@ -16,6 +18,8 @@ from django.views.decorators.http import require_http_methods, require_POST
 from .forms import RegisterForm
 
 User = get_user_model()
+
+logger = logging.getLogger(__name__)
 
 
 def send_verification_email(request, user):
@@ -133,7 +137,11 @@ def register_view(request):
                     "An account with this email already exists.",
                 )
 
-            except Exception:
+            except Exception as exc:
+                logger.error(
+                    "DeCode registration failed: exception_type=%s",
+                    type(exc).__name__,
+                )
                 form.add_error(
                     None,
                     "Registration could not be completed. Please try again.",
