@@ -22,8 +22,8 @@ class BrevoEmailBackend(BaseEmailBackend):
 
     API_URL = "https://api.brevo.com/v3/smtp/email"
 
-    def __init__(self, fail_silently=False, timeout=20, **kwargs):
-        super().__init__(fail_silently=fail_silently, **kwargs)
+    def __init__(self, timeout=20, **kwargs):
+        super().__init__(**kwargs)
         self.timeout = float(timeout)
         self.api_key = os.environ.get("BREVO_API_KEY", "").strip()
 
