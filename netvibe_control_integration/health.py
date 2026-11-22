@@ -1,4 +1,6 @@
-﻿"""Opt-in health reporting from DeCode to NetVibe Control."""
+"""Opt-in health reporting from DeCode to NetVibe Control."""
+
+import json
 
 import os
 import uuid
@@ -12,6 +14,8 @@ from .config import (
     is_control_enabled,
 )
 
+
+MAX_HEALTH_REQUEST_BYTES = 2048
 
 @dataclass(frozen=True)
 class HealthReportResult:
@@ -102,6 +106,26 @@ def report_health(
         "message": message,
         "observed_at": observed_at,
     }
+
+    try:
+        encoded_payload = json.dumps(
+            payload,
+            allow_nan=False,
+            separators=(",", ":"),
+        ).encode("utf-8")
+    except (TypeError, ValueError, OverflowError):
+        return HealthReportResult(
+            sent=False,
+            success=False,
+            error="Health payload serialization failed.",
+        )
+
+    if len(encoded_payload) > MAX_HEALTH_REQUEST_BYTES:
+        return HealthReportResult(
+            sent=False,
+            success=False,
+            error="Health payload exceeds the request size limit.",
+        )
 
     path = f"/api/v1/monitoring/health/{application_id}/"
 
