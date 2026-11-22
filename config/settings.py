@@ -172,6 +172,7 @@ INSTALLED_APPS = [
     "moderation.apps.ModerationConfig",
     "support.apps.SupportConfig",
     "newsletter.apps.NewsletterConfig",
+    "netvibe_control_integration",
 ]
 
 
@@ -185,6 +186,7 @@ AUTH_USER_MODEL = "accounts.User"
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
+    "netvibe_control_integration.middleware.HTTPResponseTimingMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
