@@ -1,19 +1,12 @@
-﻿from django.conf import settings
+﻿
+from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
 
-from netvibe_control_integration.views import trigger_health_report
-
 
 urlpatterns = [
     path("admin/", admin.site.urls),
-
-    path(
-        "internal/netvibe-control/report-health/",
-        trigger_health_report,
-        name="netvibe_control_manual_health_report",
-    ),
 
     path("", include("core.urls")),
 
