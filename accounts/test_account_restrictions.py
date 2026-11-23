@@ -322,7 +322,7 @@ class AccountRestrictionSecurityTests(TestCase):
         )
         token = default_token_generator.make_token(self.user)
 
-        response = self.client.get(
+        response = self.client.post(
             reverse(
                 "accounts:verify_email",
                 kwargs={
@@ -415,7 +415,7 @@ class AccountRestrictionSecurityTests(TestCase):
         )
         token = default_token_generator.make_token(self.user)
 
-        self.client.get(
+        self.client.post(
             reverse(
                 "accounts:verify_email",
                 kwargs={

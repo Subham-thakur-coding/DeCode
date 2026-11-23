@@ -81,7 +81,7 @@
 
                     <button
                         type="button"
-                        onclick="window.location.reload()"
+                        data-csp-action="reload"
                         class="inline-flex w-full items-center justify-center rounded-xl bg-indigo-500 px-7 py-3.5 text-sm font-semibold text-white transition hover:bg-indigo-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 sm:w-auto"
                     >
                         Try Again
@@ -113,5 +113,6 @@
 
     </div>
 
+<script src="{% static 'security/decode-csp-handlers.js' %}" defer></script>
 </body>
 </html>

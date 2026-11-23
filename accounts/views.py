@@ -8,7 +8,11 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import send_mail
 from django.db import IntegrityError, transaction
-from django.http import HttpResponse
+from django.http import HttpResponse, HttpResponseServerError
+from django.core.exceptions import ValidationError
+from allauth.account.adapter import get_adapter
+from allauth.core import ratelimit
+from allauth.core.internal.ratelimit import respond_429
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.encoding import force_bytes, force_str
@@ -72,13 +76,42 @@ def login_view(request):
         password = request.POST.get("password", "")
         remember_me = request.POST.get("remember_me") == "on"
 
-        user = authenticate(
-            request,
-            username=email,
-            password=password,
-        )
+        try:
+            if not ratelimit.consume(
+                request,
+                action="login",
+            ):
+                return respond_429(request)
 
-        if user is None:
+            user = get_adapter(request).authenticate(
+                request,
+                username=email,
+                password=password,
+            )
+
+        except ValidationError as exc:
+            if any(
+                error.code == "too_many_login_attempts"
+                for error in exc.error_list
+            ):
+                return respond_429(request)
+
+            logger.exception(
+                "Unexpected login validation error"
+            )
+            return HttpResponseServerError(
+                "Sign-in is temporarily unavailable. Please try again later."
+            )
+
+        except Exception:
+            logger.exception(
+                "Login authentication or rate-limit infrastructure unavailable"
+            )
+            return HttpResponseServerError(
+                "Sign-in is temporarily unavailable. Please try again later."
+            )
+
+        if user is None or not user.is_active:
             messages.error(
                 request,
                 "Invalid email address or password.",
@@ -101,7 +134,15 @@ def login_view(request):
                 {"email": email},
             )
 
-        login(request, user)
+        login(
+            request,
+            user,
+            backend=getattr(
+                user,
+                "backend",
+                "django.contrib.auth.backends.ModelBackend",
+            ),
+        )
 
         request.session.set_expiry(
             1209600 if remember_me else 0
@@ -164,7 +205,7 @@ def register_view(request):
     )
 
 
-@require_http_methods(["GET"])
+@require_http_methods(["GET", "POST"])
 def verify_email_view(request, uidb64, token):
     try:
         uid = force_str(urlsafe_base64_decode(uidb64))
@@ -173,10 +214,7 @@ def verify_email_view(request, uidb64, token):
         user = None
 
     if user is None:
-        return HttpResponse(
-            "Invalid verification link.",
-            status=400,
-        )
+        return HttpResponse("Invalid verification link.", status=400)
 
     if user.is_email_verified:
         messages.info(request, "Email already verified.")
@@ -188,14 +226,36 @@ def verify_email_view(request, uidb64, token):
             status=400,
         )
 
-    user.is_email_verified = True
-    user.save(update_fields=["is_email_verified"])
+    if request.method == "GET":
+        response = render(
+            request,
+            "accounts/verify_email_confirm.html",
+            {"email": user.email},
+        )
+        response["Cache-Control"] = "no-store"
+        response["Referrer-Policy"] = "no-referrer"
+        return response
+
+    with transaction.atomic():
+        user = User.objects.select_for_update().get(pk=user.pk)
+
+        if user.is_email_verified:
+            messages.info(request, "Email already verified.")
+            return redirect("accounts:login")
+
+        if not default_token_generator.check_token(user, token):
+            return HttpResponse(
+                "Invalid or expired verification link.",
+                status=400,
+            )
+
+        user.is_email_verified = True
+        user.save(update_fields=["is_email_verified"])
 
     messages.success(
         request,
         "Email verified successfully! You can now sign in.",
     )
-
     return redirect("accounts:login")
 
 

@@ -1,4 +1,4 @@
-﻿import math
+import math
 import os
 from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
@@ -184,6 +184,7 @@ AUTH_USER_MODEL = "accounts.User"
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "config.security_headers.SecurityHeadersMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -710,7 +711,7 @@ SOCIALACCOUNT_AUTO_SIGNUP = True
 SOCIALACCOUNT_LOGIN_ON_GET = False
 
 SOCIALACCOUNT_ADAPTER = (
-    "allauth.socialaccount.adapter.DefaultSocialAccountAdapter"
+    "accounts.social_adapter.DeCodeSocialAccountAdapter"
 )
 
 SOCIALACCOUNT_STORE_TOKENS = False

@@ -1,5 +1,6 @@
 
 {% extends "base.html" %}
+{% load static %}
 {% load static socialaccount %}
 
 {% block title %}Sign In | DeCode{% endblock %}
@@ -19,8 +20,8 @@
         <!-- LEFT BRAND PANEL -->
         <div class="relative hidden flex-col justify-between overflow-hidden border-r border-white/[0.06] px-12 py-14 lg:flex xl:px-20">
 
-            <div class="absolute inset-0 -z-10 opacity-[0.12]"
-                 style="background-image: radial-gradient(#64748b 1px, transparent 1px); background-size: 28px 28px;">
+            <div class="absolute inset-0 -z-10 opacity-[0.12] decode-csp-login-pattern"
+ >
             </div>
 
             <!-- BRAND -->
@@ -357,33 +358,5 @@
 
 
 {% block extra_js %}
-<script>
-    (() => {
-        const passwordInput = document.getElementById("password");
-        const toggleButton = document.getElementById("toggle-password");
-        const openIcon = document.getElementById("eye-open");
-        const closedIcon = document.getElementById("eye-closed");
-
-        if (!passwordInput || !toggleButton) return;
-
-        toggleButton.addEventListener("click", () => {
-            const currentlyHidden = passwordInput.type === "password";
-
-            passwordInput.type = currentlyHidden ? "text" : "password";
-
-            toggleButton.setAttribute(
-                "aria-label",
-                currentlyHidden ? "Hide password" : "Show password"
-            );
-
-            toggleButton.setAttribute(
-                "aria-pressed",
-                String(currentlyHidden)
-            );
-
-            openIcon?.classList.toggle("hidden", currentlyHidden);
-            closedIcon?.classList.toggle("hidden", !currentlyHidden);
-        });
-    })();
-</script>
+<script src="{% static 'security/decode-login.js' %}" defer></script>
 {% endblock %}

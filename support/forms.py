@@ -97,6 +97,22 @@ MAX_BUG_SCREENSHOT_PIXELS = 20_000_000
 
 
 class BugReportForm(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        uploaded_files = kwargs.get("files")
+        if uploaded_files is None and len(args) >= 2:
+            uploaded_files = args[1]
+
+        original_upload = (
+            uploaded_files.get("screenshot")
+            if uploaded_files is not None
+            else None
+        )
+
+        self._original_screenshot_content_type = getattr(
+            original_upload, "content_type", None
+        )
+        super().__init__(*args, **kwargs)
+
     class Meta:
         model = BugReport
 
@@ -189,6 +205,30 @@ class BugReportForm(forms.ModelForm):
         if image.format not in ALLOWED_BUG_SCREENSHOT_FORMATS:
             raise ValidationError(
                 "Only JPEG, PNG, and WebP screenshots are allowed."
+            )
+
+        from pathlib import Path
+
+        expected_formats = {
+            "JPEG": ({"jpg", "jpeg"}, "image/jpeg"),
+            "PNG": ({"png"}, "image/png"),
+            "WEBP": ({"webp"}, "image/webp"),
+        }
+
+        expected_extensions, expected_mime = expected_formats[
+            image.format
+        ]
+
+        actual_extension = (
+            Path(screenshot.name).suffix.lower().lstrip(".")
+        )
+
+        if (
+            actual_extension not in expected_extensions
+            or self._original_screenshot_content_type != expected_mime
+        ):
+            raise ValidationError(
+                "Screenshot extension, content type and format must match."
             )
 
         try:

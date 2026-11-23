@@ -77,7 +77,7 @@ Our goal is to make developer collaboration more accessible, organized, and mean
 | Cache and channel layer | Redis |
 | Authentication | Django Allauth, GitHub OAuth |
 | File storage | Appwrite |
-| Email delivery | SMTP |
+| Email delivery | Brevo HTTPS transactional email |
 | Application hosting | Render |
 | Version control | Git, GitHub |
 
@@ -222,7 +222,9 @@ Deployment requires correctly configured environment variables and external serv
 
 Database migrations, administrative account provisioning, scheduled maintenance, and production verification should be handled through controlled operational procedures.
 
-**Release status:** DeCode v1.0.0 is undergoing its first production deployment and validation. Public production readiness has not yet been formally approved.
+**Release status:** DeCode v1.0.0 is deployed. DeCode v1.0.1 is undergoing release preparation and has not yet been deployed.
+
+See [CHANGELOG.md](CHANGELOG.md) and [version documentation](docs/releases/) for release history and motivations.
 
 ## Contributing
 
@@ -236,7 +238,9 @@ External code contributions should be coordinated with the maintainer before sub
 
 Copyright © 2026 NetVibe.
 
-No open-source license is granted unless a license file is explicitly added to this repository.
+DeCode is publicly viewable under an **all-rights-reserved** copyright policy. It is not open-source software.
+
+See [LICENSE](LICENSE) for the applicable terms.
 
 Public visibility of the source code does not automatically grant permission to reuse, redistribute, or modify it.
 

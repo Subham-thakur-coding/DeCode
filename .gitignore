@@ -83,3 +83,14 @@ github_diagnostic_temp.py
 
 # Local release audit reports
 /release_audit.txt
+
+# DeCode local security and release diagnostics
+*.sec*-backup
+*.sec*-v*-backup
+*.perf*-backup
+*.csp*-backup
+*.newsletter*-backup
+*.enforce*-backup
+decode_v101_csp_failure.txt
+decode_v101_csp_migration_source.txt
+decode_chat_views_perf001.py

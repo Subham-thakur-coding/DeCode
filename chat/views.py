@@ -1,4 +1,3 @@
-
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
 
@@ -7,7 +6,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q, Subquery
 from django.http import Http404, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
@@ -28,11 +27,57 @@ User = get_user_model()
 
 
 def get_direct_conversation_items(user):
-    conversations = (
+    """List accessible direct chats without per-conversation SQL queries.
+
+    Preserve the checks in can_access_conversation(): active user,
+    conversation membership, ordered direct participants, and an accepted
+    connection between two active users. This is a read-only inbox query;
+    the shared authorization service remains the authority for chat actions.
+    """
+    if (
+        not user
+        or not user.is_authenticated
+        or not user.pk
+        or not user.is_active
+    ):
+        return []
+
+    # The shared permission function checks current database state rather
+    # than trusting only the possibly stale user instance.
+    if not User.objects.filter(pk=user.pk, is_active=True).exists():
+        return []
+
+    membership = ConversationMember.objects.filter(
+        conversation_id=OuterRef("pk"),
+        user_id=user.pk,
+    )
+    accepted_connection = Connection.objects.filter(
+        user_low_id=OuterRef("user_low_id"),
+        user_high_id=OuterRef("user_high_id"),
+        status=Connection.Status.ACCEPTED,
+        user_low__is_active=True,
+        user_high__is_active=True,
+    )
+    latest_message_pk = (
+        Message.objects.filter(conversation_id=OuterRef("pk"))
+        .order_by("-created_at", "-pk")
+        .values("pk")[:1]
+    )
+
+    conversations = list(
         Conversation.objects.filter(
             conversation_type=Conversation.Type.DIRECT,
         )
         .filter(Q(user_low=user) | Q(user_high=user))
+        .annotate(
+            _inbox_has_membership=Exists(membership),
+            _inbox_has_connection=Exists(accepted_connection),
+            _inbox_latest_message_pk=Subquery(latest_message_pk),
+        )
+        .filter(
+            _inbox_has_membership=True,
+            _inbox_has_connection=True,
+        )
         .select_related(
             "user_low",
             "user_high",
@@ -42,28 +87,26 @@ def get_direct_conversation_items(user):
         .order_by("-updated_at")
     )
 
+    message_ids = {
+        conversation._inbox_latest_message_pk
+        for conversation in conversations
+        if conversation._inbox_latest_message_pk is not None
+    }
+    messages_by_id = Message.objects.in_bulk(message_ids) if message_ids else {}
+
     items = []
-
     for conversation in conversations:
-        if not can_access_conversation(conversation, user):
-            continue
-
         other_user = (
             conversation.user_high
             if conversation.user_low_id == user.pk
             else conversation.user_low
         )
-
-        latest_message = (
-            Message.objects.filter(conversation=conversation)
-            .order_by("-created_at", "-pk")
-            .first()
-        )
-
         items.append({
             "conversation": conversation,
             "other_user": other_user,
-            "latest_message": latest_message,
+            "latest_message": messages_by_id.get(
+                conversation._inbox_latest_message_pk
+            ),
         })
 
     return items

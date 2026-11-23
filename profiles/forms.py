@@ -63,6 +63,39 @@ class DeveloperProfileForm(forms.ModelForm):
         if avatar.content_type not in allowed_types:
             raise ValidationError("Upload a JPG, PNG or WebP image.")
 
+        from pathlib import Path
+
+        allowed_formats = {
+            "JPEG": ({"jpg", "jpeg"}, "image/jpeg"),
+            "PNG": ({"png"}, "image/png"),
+            "WEBP": ({"webp"}, "image/webp"),
+        }
+
+        from PIL import Image, UnidentifiedImageError
+
+        position = avatar.tell()
+        try:
+            avatar.seek(0)
+            with Image.open(avatar) as inspected:
+                actual_format = inspected.format
+                inspected.verify()
+        except (OSError, ValueError, UnidentifiedImageError):
+            raise ValidationError("Invalid image file.")
+        finally:
+            avatar.seek(position)
+
+        expected = allowed_formats.get(actual_format)
+
+        if (
+            expected is None
+            or Path(avatar.name).suffix.lower().lstrip(".")
+            not in expected[0]
+            or avatar.content_type != expected[1]
+        ):
+            raise ValidationError(
+                "Image extension, content type and format must match."
+            )
+
         try:
             width, height = get_image_dimensions(avatar)
 

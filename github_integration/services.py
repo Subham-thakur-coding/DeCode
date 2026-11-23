@@ -6,7 +6,7 @@ import hashlib
 from django.core.cache import cache
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode
-from urllib.request import Request, urlopen
+from urllib.request import Request, HTTPRedirectHandler, build_opener
 
 from django.conf import settings
 
@@ -20,6 +20,20 @@ GITHUB_REPOSITORY_PATTERN = re.compile(
 )
 
 GITHUB_API_MAX_RESPONSE_BYTES = 2 * 1024 * 1024
+
+
+class _NoGitHubRedirects(HTTPRedirectHandler):
+    """Prevent automatic redirects away from the requested API URL."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def urlopen(request, timeout):
+    """Make a GitHub API request without following HTTP redirects."""
+    opener = build_opener(_NoGitHubRedirects())
+    return opener.open(request, timeout=timeout)
+
 
 
 class GitHubAPIError(Exception):
