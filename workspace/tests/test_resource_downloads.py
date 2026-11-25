@@ -112,6 +112,17 @@ class WorkspaceResourceDownloadTests(TransactionTestCase):
             b"Private DeCode workspace document."
         )
 
+        from unittest.mock import patch as scanner_patch
+        from security.tests.approved_uploads import make_approved_upload
+
+        controlled_security_scanner = scanner_patch(
+            "workspace.upload_security.enforce_upload",
+            side_effect=make_approved_upload,
+        )
+
+        controlled_security_scanner.start()
+        self.addCleanup(controlled_security_scanner.stop)
+
     def create_file(self):
         uploaded_file = SimpleUploadedFile(
             "workspace-notes.txt",

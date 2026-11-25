@@ -6,6 +6,10 @@ from django.utils import timezone
 
 
 class ModerationReport(models.Model):
+    class Origin(models.TextChoices):
+        USER = "USER", "User report"
+        SYSTEM = "SYSTEM", "Automated security report"
+
     class TargetType(models.TextChoices):
         USER = "USER", "Developer"
         POST = "POST", "Community post"
@@ -20,6 +24,7 @@ class ModerationReport(models.Model):
         SCAM = "SCAM", "Scam or fraud"
         INAPPROPRIATE = "INAPPROPRIATE", "Inappropriate content"
         OTHER = "OTHER", "Other"
+        MALWARE = "MALWARE", "Malware detection"
 
     class Status(models.TextChoices):
         PENDING = "PENDING", "Pending"
@@ -31,6 +36,17 @@ class ModerationReport(models.Model):
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
         related_name="submitted_moderation_reports",
+        null=True,
+        blank=True,
+    )
+
+    origin = models.CharField(
+        max_length=10,
+        choices=Origin.choices,
+        default=Origin.USER,
+        db_default=Origin.USER,
+        db_index=True,
+        editable=False,
     )
 
     target_type = models.CharField(
@@ -89,6 +105,28 @@ class ModerationReport(models.Model):
 
     class Meta:
         ordering = ["-created_at", "-id"]
+
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    (
+                        models.Q(
+                            origin="USER",
+                            reporter__isnull=False,
+                        )
+                        & ~models.Q(reason="MALWARE")
+                    )
+                    | models.Q(
+                        origin="SYSTEM",
+                        reporter__isnull=True,
+                        reason="MALWARE",
+                        target_type="USER",
+                    )
+                ),
+                name="moderation_valid_report_origin",
+            ),
+        ]
+
         permissions = [
             ("review_reports", "Can review moderation reports"),
             ("manage_moderation", "Can perform moderation actions"),
@@ -113,7 +151,58 @@ class ModerationReport(models.Model):
                 "target_id": "A valid target ID is required."
             })
 
-        if self.reviewed_by_id == self.reporter_id:
+        if self.origin == self.Origin.USER:
+
+            if self.reporter_id is None:
+                raise ValidationError({
+                    "reporter": (
+                        "User reports require a reporter."
+                    )
+                })
+
+            if self.reason == self.Reason.MALWARE:
+                raise ValidationError({
+                    "reason": (
+                        "Malware reports must be generated "
+                        "by the security system."
+                    )
+                })
+
+        elif self.origin == self.Origin.SYSTEM:
+
+            if self.reporter_id is not None:
+                raise ValidationError({
+                    "reporter": (
+                        "Automated reports cannot have "
+                        "a human reporter."
+                    )
+                })
+
+            if self.reason != self.Reason.MALWARE:
+                raise ValidationError({
+                    "reason": (
+                        "Automated reports require "
+                        "the malware detection reason."
+                    )
+                })
+
+            if self.target_type != self.TargetType.USER:
+                raise ValidationError({
+                    "target_type": (
+                        "Malware reports must target "
+                        "the uploading account."
+                    )
+                })
+
+        else:
+            raise ValidationError({
+                "origin": "Invalid report origin."
+            })
+
+        if (
+            self.reporter_id is not None
+            and self.reviewed_by_id == self.reporter_id
+        ):
             raise ValidationError({
                 "reviewed_by": "A reporter cannot review their own report."
             })
@@ -248,6 +337,8 @@ class ModerationAuditLog(models.Model):
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
         related_name="moderation_audit_events",
+        null=True,
+        blank=True,
     )
 
     event_type = models.CharField(max_length=80)
@@ -271,4 +362,10 @@ class ModerationAuditLog(models.Model):
         ordering = ["-created_at", "-id"]
 
     def __str__(self):
-        return f"{self.event_type} by {self.actor_id}"
+        actor = (
+            self.actor_id
+            if self.actor_id is not None
+            else "SYSTEM"
+        )
+
+        return f"{self.event_type} by {actor}"

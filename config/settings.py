@@ -144,6 +144,7 @@ X_FRAME_OPTIONS = "DENY"
 # ==========================================================
 
 INSTALLED_APPS = [
+    'security.apps.SecurityConfig',
     "daphne",
 
     "django.contrib.admin",

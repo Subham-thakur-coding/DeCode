@@ -1,8 +1,9 @@
 """
 DeCode v1.0.1 security headers.
 
-The CSP is report-only until existing inline scripts and styles
-are migrated and browser compatibility has been verified.
+The Content Security Policy is enforced. Frontend scripts and
+styles must comply with the policy without unsafe-inline or
+unsafe-eval exceptions.
 """
 
 

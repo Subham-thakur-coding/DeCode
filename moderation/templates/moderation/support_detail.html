@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}Support details | DeCode{% endblock %}
+
+{% block content %}
+<section class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div class="mb-8">
+        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-400">DeCode support management</p>
+        <h1 class="mt-2 text-3xl font-bold text-white">
+            {% if is_bug %}{{ record.title }}{% else %}{{ record.subject }}{% endif %}
+        </h1>
+        <p class="mt-2 text-sm text-slate-400">
+            {% if is_bug %}{{ record.tracking_id }}{% else %}Contact #{{ record.pk }}{% endif %}
+        </p>
+    </div>
+
+    {% include "moderation/support_navigation.html" %}
+
+    <a href="{% url 'moderation:support_queue' kind %}" class="mb-6 inline-block text-sm text-cyan-300 hover:underline">Back to support queue</a>
+
+    <div class="grid gap-6 lg:grid-cols-3">
+        <article class="space-y-6 rounded-2xl border border-white/10 bg-[#0D1526] p-6 lg:col-span-2">
+            <div>
+                <h2 class="text-lg font-semibold text-white">Submission details</h2>
+                <p class="mt-2 text-sm text-slate-400">Submitted {{ record.created_at|date:"M j, Y H:i" }}</p>
+            </div>
+
+            {% if is_bug %}
+                <div>
+                    <h3 class="font-semibold text-white">Reporter</h3>
+                    <p class="mt-2 text-sm text-slate-300">{{ record.reporter.email }}</p>
+                </div>
+                <div>
+                    <h3 class="font-semibold text-white">Severity</h3>
+                    <p class="mt-2 text-sm text-slate-300">{{ record.get_severity_display }}</p>
+                </div>
+                <div>
+                    <h3 class="font-semibold text-white">Description</h3>
+                    <p class="mt-2 break-words whitespace-pre-wrap text-sm text-slate-300">{{ record.description }}</p>
+                </div>
+                <div>
+                    <h3 class="font-semibold text-white">Steps to reproduce</h3>
+                    <p class="mt-2 break-words whitespace-pre-wrap text-sm text-slate-300">{{ record.steps_to_reproduce|default:"Not provided" }}</p>
+                </div>
+                <div>
+                    <h3 class="font-semibold text-white">Expected behavior</h3>
+                    <p class="mt-2 break-words whitespace-pre-wrap text-sm text-slate-300">{{ record.expected_behavior|default:"Not provided" }}</p>
+                </div>
+                <div>
+                    <h3 class="font-semibold text-white">Actual behavior</h3>
+                    <p class="mt-2 break-words whitespace-pre-wrap text-sm text-slate-300">{{ record.actual_behavior|default:"Not provided" }}</p>
+                </div>
+                <div>
+                    <h3 class="font-semibold text-white">Screenshot</h3>
+                    {% if record.screenshot %}
+                    <a href="{% url 'support:bug_report_screenshot' record.tracking_id %}" class="mt-3 inline-block rounded-xl border border-white/10 px-5 py-3 text-sm font-semibold text-cyan-300">
+                        Download screenshot
+                    </a>
+                    {% else %}
+                    <p class="mt-2 text-sm text-slate-400">No screenshot attached.</p>
+                    {% endif %}
+                </div>
+            {% else %}
+                <div>
+                    <h3 class="font-semibold text-white">Sender</h3>
+                    <p class="mt-2 text-sm text-slate-300">{{ record.name }}</p>
+                    <p class="text-sm text-slate-400">{{ record.email }}</p>
+                </div>
+                <div>
+                    <h3 class="font-semibold text-white">Category</h3>
+                    <p class="mt-2 text-sm text-slate-300">{{ record.get_category_display }}</p>
+                </div>
+                <div>
+                    <h3 class="font-semibold text-white">Message</h3>
+                    <p class="mt-2 break-words whitespace-pre-wrap text-sm text-slate-300">{{ record.message }}</p>
+                </div>
+            {% endif %}
+        </article>
+
+        <aside class="rounded-2xl border border-white/10 bg-[#0D1526] p-6">
+            <h2 class="text-lg font-semibold text-white">Manage submission</h2>
+            <p class="mt-2 text-sm text-slate-400">Administrative notes are private.</p>
+
+            <form method="post" class="mt-6 space-y-5">
+                {% csrf_token %}
+                {{ form.non_field_errors }}
+
+                <div>
+                    <label for="{{ form.status.id_for_label }}" class="mb-2 block text-sm text-slate-300">Status</label>
+                    {{ form.status }}
+                    {{ form.status.errors }}
+                </div>
+
+                <div>
+                    <label for="{{ form.admin_notes.id_for_label }}" class="mb-2 block text-sm text-slate-300">Internal administrative notes</label>
+                    {{ form.admin_notes }}
+                    {{ form.admin_notes.errors }}
+                </div>
+
+                <button type="submit" class="w-full rounded-xl bg-indigo-500 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-400">Save changes</button>
+            </form>
+
+            <p class="mt-4 text-xs text-slate-500">Status and note changes are recorded in the administrative audit log.</p>
+        </aside>
+    </div>
+</section>
+{% endblock %}

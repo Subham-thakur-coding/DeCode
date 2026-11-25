@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+
+{% block title %}{{ heading }} | DeCode{% endblock %}
+
+{% block content %}
+<section class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div class="mb-8">
+        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-400">DeCode support management</p>
+        <h1 class="mt-2 text-3xl font-bold text-white">{{ heading }}</h1>
+        <p class="mt-2 text-sm text-slate-400">Review and manage support submissions securely.</p>
+    </div>
+
+    {% include "moderation/support_navigation.html" %}
+
+    <div class="mb-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="rounded-2xl border border-white/10 bg-[#0D1526] p-5">
+            <p class="text-xs text-slate-400">Total records</p>
+            <p class="mt-2 text-3xl font-bold text-white">{{ total }}</p>
+        </div>
+
+        {% for statistic in statistics %}
+        <div class="rounded-2xl border border-white/10 bg-[#0D1526] p-5">
+            <p class="text-xs text-slate-400">{{ statistic.label }}</p>
+            <p class="mt-2 text-3xl font-bold text-cyan-300">{{ statistic.count }}</p>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="overflow-hidden rounded-2xl border border-white/10 bg-[#0D1526]">
+        <form method="get" class="flex flex-col gap-3 border-b border-white/10 p-5 sm:flex-row sm:items-end">
+            <div class="flex-1">
+                <label for="support-search" class="mb-2 block text-xs text-slate-300">Search</label>
+                <input id="support-search" name="q" value="{{ search_query }}" maxlength="100" placeholder="ID, title, email..." class="w-full rounded-xl border border-white/10 bg-[#080D19] px-4 py-3 text-sm text-white">
+            </div>
+
+            <div>
+                <label for="support-status" class="mb-2 block text-xs text-slate-300">Status</label>
+                <select id="support-status" name="status" class="w-full rounded-xl border border-white/10 bg-[#080D19] px-4 py-3 text-sm text-white decode-dark-select">
+                    <option value="">All statuses</option>
+                    {% for value, label in status_choices %}
+                    <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label for="support-category" class="mb-2 block text-xs text-slate-300">{% if is_bug %}Severity{% else %}Category{% endif %}</label>
+                <select id="support-category" name="category" class="w-full rounded-xl border border-white/10 bg-[#080D19] px-4 py-3 text-sm text-white decode-dark-select">
+                    <option value="">All</option>
+                    {% for value, label in category_choices %}
+                    <option value="{{ value }}" {% if category_filter == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <button type="submit" class="rounded-xl bg-indigo-500 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-400">Apply filters</button>
+            <a href="{% url 'moderation:support_queue' kind %}" class="rounded-xl border border-white/10 px-5 py-3 text-sm text-slate-300">Clear</a>
+        </form>
+
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-[780px] text-left text-sm">
+                <thead class="border-b border-white/10 text-xs uppercase text-slate-400">
+                    <tr>
+                        <th scope="col" class="px-5 py-4">Reference</th>
+                        <th scope="col" class="px-5 py-4">Submission</th>
+                        <th scope="col" class="px-5 py-4">Sender</th>
+                        <th scope="col" class="px-5 py-4">Type</th>
+                        <th scope="col" class="px-5 py-4">Status</th>
+                        <th scope="col" class="px-5 py-4">Submitted</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-white/10">
+                    {% for record in page_obj %}
+                    <tr>
+                        <td class="px-5 py-4">
+                            <a href="{% url 'moderation:support_detail' kind record.pk %}" class="font-semibold text-cyan-300 hover:underline">
+                                {% if is_bug %}{{ record.tracking_id }}{% else %}#{{ record.pk }}{% endif %}
+                            </a>
+                        </td>
+                        <td class="px-5 py-4 text-white">
+                            {% if is_bug %}{{ record.title }}{% else %}{{ record.subject }}{% endif %}
+                        </td>
+                        <td class="px-5 py-4 text-slate-300">
+                            {% if is_bug %}{{ record.reporter.email }}{% else %}{{ record.email }}{% endif %}
+                        </td>
+                        <td class="px-5 py-4 text-slate-300">
+                            {% if is_bug %}{{ record.get_severity_display }}{% else %}{{ record.get_category_display }}{% endif %}
+                        </td>
+                        <td class="px-5 py-4 text-slate-300">{{ record.get_status_display }}</td>
+                        <td class="px-5 py-4 text-slate-400">{{ record.created_at|date:"M j, Y H:i" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="px-5 py-12 text-center text-slate-400">No submissions match your filters.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if page_obj.paginator.num_pages > 1 %}
+        <nav aria-label="Support pagination" class="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 px-5 py-4 text-sm text-slate-300">
+            <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+            <div class="flex gap-3">
+                {% if page_obj.has_previous %}
+                <a href="?page={{ page_obj.previous_page_number }}&amp;status={{ status_filter|urlencode }}&amp;category={{ category_filter|urlencode }}&amp;q={{ search_query|urlencode }}">Previous</a>
+                {% endif %}
+                {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}&amp;status={{ status_filter|urlencode }}&amp;category={{ category_filter|urlencode }}&amp;q={{ search_query|urlencode }}">Next</a>
+                {% endif %}
+            </div>
+        </nav>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

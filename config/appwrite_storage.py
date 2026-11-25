@@ -247,6 +247,11 @@ class AppwritePrivateStorage(Storage):
         )
 
     def _save(self, name, content):
+        from security.storage_approval import require_storage_approval
+        approval = require_storage_approval(content)
+        from security.canonical_storage import create_canonical_upload
+        content = create_canonical_upload(content)
+
         name = self._normalize_name(name)
 
         file_id = self._file_id(name)

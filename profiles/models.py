@@ -32,7 +32,13 @@ class Skill(models.Model):
         super().save(*args, **kwargs)
 
 
+from security.querysets import ProtectedUploadManager
+
+
 class DeveloperProfile(models.Model):
+
+    objects = ProtectedUploadManager()
+
     EXPERIENCE_CHOICES = [
         ("BEGINNER", "Beginner"),
         ("JUNIOR", "Junior Developer"),
@@ -122,6 +128,8 @@ class DeveloperProfile(models.Model):
     )
 
     class Meta:
+        base_manager_name = "objects"
+        default_manager_name = "objects"
         ordering = ["-created_at"]
 
     def __str__(self):

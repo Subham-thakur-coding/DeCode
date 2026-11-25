@@ -48,9 +48,15 @@ class DeveloperAvatarDeliveryTests(TestCase):
             "developer_avatars/test-avatar.png"
         )
 
-        cls.profile.save(
-            update_fields=["avatar"],
-        )
+        # Establish a historical pre-security fixture.
+        from unittest.mock import patch as fixture_patch
+        with fixture_patch(
+            "security.model_guards.require_model_file_approval",
+            return_value=None,
+        ):
+            cls.profile.save(
+                update_fields=["avatar"],
+            )
 
     def avatar_url(self, username=None):
         return reverse(
@@ -192,9 +198,15 @@ class DeveloperAvatarDeliveryTests(TestCase):
             "developer_avatars/unsafe.html"
         )
 
-        self.profile.save(
-            update_fields=["avatar"],
-        )
+        # Simulate a historical unsupported avatar reference.
+        from unittest.mock import patch as fixture_patch
+        with fixture_patch(
+            "security.model_guards.require_model_file_approval",
+            return_value=None,
+        ):
+            self.profile.save(
+                update_fields=["avatar"],
+            )
 
         response = self.client.get(
             self.avatar_url()

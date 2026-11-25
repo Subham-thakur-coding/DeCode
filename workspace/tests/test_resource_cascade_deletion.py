@@ -27,6 +27,8 @@ from workspace.services.resources import delete_project_resource
 from workspace.storage import WorkspacePrivateStorage
 from workspace.storage_deletion_models import StorageDeletionTask
 
+from security.tests.approved_uploads import approved_fixture_file
+
 
 User = get_user_model()
 
@@ -69,11 +71,11 @@ class WorkspaceResourceCascadeDeletionTests(TestCase):
             uploaded_by=self.owner,
             title=title,
             resource_type=WorkspaceResource.ResourceType.FILE,
-            file=SimpleUploadedFile(
+            file=approved_fixture_file(SimpleUploadedFile(
                 "document.txt",
                 b"Private cascade test content",
                 content_type="text/plain",
-            ),
+            )),
         )
 
     def create_link(self):
@@ -265,20 +267,26 @@ class WorkspaceResourceCascadeDeletionTests(TestCase):
     def test_legacy_file_is_not_deleted_automatically(self):
         file_name = self.storage.save(
             "projects/legacy/cascade-document.txt",
-            SimpleUploadedFile(
+            approved_fixture_file(SimpleUploadedFile(
                 "cascade-document.txt",
                 b"Legacy private file",
                 content_type="text/plain",
-            ),
+            )),
         )
 
-        WorkspaceResource.objects.create(
-            project=self.project,
-            uploaded_by=self.owner,
-            title="Legacy file",
-            resource_type=WorkspaceResource.ResourceType.FILE,
-            file=file_name,
-        )
+        # Establish a historical pre-security fixture.
+        from unittest.mock import patch as fixture_patch
+        with fixture_patch(
+            "security.model_guards.require_model_file_approval",
+            return_value=None,
+        ):
+            WorkspaceResource.objects.create(
+                project=self.project,
+                uploaded_by=self.owner,
+                title="Legacy file",
+                resource_type=WorkspaceResource.ResourceType.FILE,
+                file=file_name,
+            )
 
         with self.captureOnCommitCallbacks(execute=True):
             self.project.delete()
@@ -296,11 +304,17 @@ class WorkspaceResourceCascadeDeletionTests(TestCase):
         resource = self.create_file()
         file_name = resource.file.name
 
-        WorkspaceResource.objects.filter(
-            pk=resource.pk,
-        ).update(
-            storage_identity="v1:incorrect-storage-identity",
-        )
+        # Establish historical ORM identity fixture.
+        from unittest.mock import patch as identity_fixture_patch
+        with identity_fixture_patch(
+            "security.querysets.ProtectedUploadQuerySet._reject_protected_fields",
+            return_value=None,
+        ):
+            WorkspaceResource.objects.filter(
+                pk=resource.pk,
+            ).update(
+                storage_identity="v1:incorrect-storage-identity",
+            )
 
         with self.captureOnCommitCallbacks(execute=True):
             self.project.delete()

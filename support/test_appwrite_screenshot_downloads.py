@@ -81,7 +81,13 @@ class AppwriteScreenshotDownloadTests(TestCase):
             f"bug_reports/{self.report.tracking_id}/"
             "test-image.png"
         )
-        self.report.save(update_fields=["screenshot"])
+        # Establish a historical pre-security fixture.
+        from unittest.mock import patch as fixture_patch
+        with fixture_patch(
+            "security.model_guards.require_model_file_approval",
+            return_value=None,
+        ):
+            self.report.save(update_fields=["screenshot"])
 
         self.url = reverse(
             "support:bug_report_screenshot",
@@ -237,22 +243,72 @@ class AppwriteScreenshotDownloadTests(TestCase):
 
     def test_appwrite_404_maps_to_missing_file(self):
         """
-        Test the real cloud storage exception translation,
-        without contacting Appwrite.
+        Exercise the real Appwrite HTTP error translation,
+        storage exception handling and Django 404 response
+        without contacting any external service.
         """
+        import requests
+
         self.client.force_login(self.owner)
 
-        with patch.object(
-            self.storage.cloud_storage.client,
-            "download_file",
-            side_effect=AppwriteAPIError(
-                "Not found",
-                status_code=404,
-            ),
-        ):
+        synthetic_config = {
+            "APPWRITE_ENDPOINT":
+                "https://appwrite.example.invalid/v1",
+            "APPWRITE_PROJECT_ID": "decode-test-project",
+            "APPWRITE_API_KEY": "synthetic-test-key",
+            "APPWRITE_PRIVATE_BUCKET_ID": "decode-test-bucket",
+        }
+
+        expected_file_id = (
+            self.storage.cloud_storage._file_id(
+                self.report.screenshot.name
+            )
+        )
+
+        expected_url = (
+            synthetic_config["APPWRITE_ENDPOINT"]
+            + "/storage/buckets/"
+            + synthetic_config["APPWRITE_PRIVATE_BUCKET_ID"]
+            + "/files/"
+            + expected_file_id
+            + "/download"
+        )
+
+        upstream_response = requests.Response()
+        upstream_response.status_code = 404
+        upstream_response.reason = "Not Found"
+        upstream_response.url = expected_url
+        upstream_response._content = b'{"message":"Not found"}'
+        upstream_response._content_consumed = True
+
+        with patch.dict(
+            os.environ,
+            synthetic_config,
+        ), patch(
+            "config.appwrite_client.requests.request",
+            return_value=upstream_response,
+        ) as mocked_request:
             response = self.client.get(self.url)
 
         self.assertEqual(response.status_code, 404)
+
+        mocked_request.assert_called_once()
+
+        request_kwargs = mocked_request.call_args.kwargs
+
+        self.assertEqual(
+            request_kwargs["method"],
+            "GET",
+        )
+
+        self.assertEqual(
+            request_kwargs["url"],
+            expected_url,
+        )
+
+        self.assertFalse(
+            request_kwargs["allow_redirects"]
+        )
 
     def test_appwrite_401_returns_503(self):
         self.assert_appwrite_failure_returns_503(401)

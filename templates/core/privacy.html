@@ -121,6 +121,15 @@
                         <li><strong class="text-white">Support requests:</strong> Contact submissions, bug reports, optional screenshots, and related administrative responses.</li>
                         <li><strong class="text-white">Technical information:</strong> Session identifiers, IP addresses, request metadata, security events, and operational logs where collected.</li>
                     </ul>
+
+                    <!-- DeCode v1.1.0 malware privacy disclosure -->
+                    <h3 class="mt-6 text-base font-semibold text-white">File Security Inspection Information</h3>
+                    <p class="mt-3 text-sm leading-8 text-slate-300">
+                        When you submit a protected file upload, DeCode processes the file contents, file size and SHA-256 file fingerprint for automated security inspection. Protected uploads include profile pictures, project workspace resources, support screenshots and administrative profile picture uploads.
+                    </p>
+                    <p class="mt-3 text-sm leading-8 text-slate-300">
+                        If malware or potentially unsafe content is detected, DeCode may record the uploading account identifier, upload source, file fingerprint, file size, detection signature, scan verdict, reason code, scanner provider, upload outcome and incident timestamp.
+                    </p>
                 </section>
 
                 <!-- 03 -->
@@ -161,6 +170,11 @@
                         <li>Diagnose errors, maintain reliability, and improve functionality.</li>
                         <li>Comply with applicable legal obligations.</li>
                     </ul>
+
+                    <!-- DeCode v1.1.0 malware privacy disclosure -->
+                    <p class="mt-3 text-sm leading-8 text-slate-300">
+                        File security information is used to inspect protected uploads before acceptance, detect malware and suspicious content, prevent potentially unsafe files from entering platform storage, deliver security warnings and support authorized security investigations.
+                    </p>
                 </section>
 
                 <!-- 05 -->
@@ -234,6 +248,18 @@
                         to respond to lawful requests, or to protect users
                         and platform security, where legally permitted.
                     </p>
+
+                    <!-- DeCode v1.1.0 malware privacy disclosure -->
+                    <h3 class="mt-6 text-base font-semibold text-white">Remote Malware Inspection</h3>
+                    <p class="mt-3 text-sm leading-8 text-slate-300">
+                        Protected file uploads are transmitted over authenticated HTTPS to a separate, operator-managed scanning computer located in India. This processing may include private workspace resources and support screenshots, not only publicly visible files.
+                    </p>
+                    <p class="mt-3 text-sm leading-8 text-slate-300">
+                        The remote scanning connection uses Tailscale Funnel to provide HTTPS connectivity to the operator-managed scanner. The scanner uses ClamAV antivirus software to inspect submitted file contents. The scanning service is operated by the DeCode platform operator.
+                    </p>
+                    <p class="mt-3 text-sm leading-8 text-slate-300">
+                        The scanning connection carries the file contents and technical information required for inspection and integrity verification. The scanner request does not require the user's account identifier, email address or account password.
+                    </p>
                 </section>
 
                 <!-- 08 -->
@@ -277,6 +303,18 @@
                         Users should protect their credentials and report
                         suspicious activity promptly.
                     </p>
+
+                    <!-- DeCode v1.1.0 malware privacy disclosure -->
+                    <h3 class="mt-6 text-base font-semibold text-white">Automated Malware Protection</h3>
+                    <p class="mt-3 text-sm leading-8 text-slate-300">
+                        Protected uploads must pass automated malware inspection before acceptance. Files identified as infected or suspicious are blocked. Files that cannot be reliably inspected or verified are not approved through the protected upload process.
+                    </p>
+                    <p class="mt-3 text-sm leading-8 text-slate-300">
+                        Protected uploads may be temporarily unavailable when the scanning computer, antivirus service, network connection or secure scanning tunnel is unavailable, overloaded or unable to provide a valid and timely security verdict.
+                    </p>
+                    <p class="mt-3 text-sm leading-8 text-slate-300">
+                        Malware inspection reduces security risks but cannot guarantee detection of every threat. A successful scan is not a guarantee that a file is safe, and a detection is not conclusive evidence of malicious intent.
+                    </p>
                 </section>
 
                 <!-- 10 -->
@@ -300,6 +338,21 @@
                         of other participants. We do not promise immediate
                         deletion of every copy or a fixed retention period
                         where none has been established.
+                    </p>
+
+                    <!-- DeCode v1.1.0 malware privacy disclosure -->
+                    <h3 class="mt-6 text-base font-semibold text-white">File Inspection and Security Record Retention</h3>
+                    <p class="mt-3 text-sm leading-8 text-slate-300">
+                        The remote scanner is designed to inspect uploaded payloads in memory without intentionally retaining permanent copies of the submitted files. Temporary processing is not a guarantee that no transient operating-system or infrastructure data can exist.
+                    </p>
+                    <p class="mt-3 text-sm leading-8 text-slate-300">
+                        Blocked files are not approved for normal platform storage through the protected upload process. Files accepted after successful inspection remain subject to the applicable storage and retention practices of the feature used.
+                    </p>
+                    <p class="mt-3 text-sm leading-8 text-slate-300">
+                        Security incident metadata, moderation reports, audit records and associated notifications may be retained separately for security investigations, accountability, dispute resolution and applicable legal obligations. Automated malware incident records are designed to contain detection metadata rather than copies of the blocked file.
+                    </p>
+                    <p class="mt-3 text-sm leading-8 text-slate-300">
+                        No fixed retention period is currently specified for these security incident records. Privacy requests concerning such records may be submitted through the existing Contact Us page and will be assessed under the applicable retention and legal requirements.
                     </p>
                 </section>
 
@@ -342,6 +395,21 @@
                         be used to investigate abuse, apply restrictions,
                         and review appeals.
                     </p>
+
+                    <!-- DeCode v1.1.0 malware privacy disclosure -->
+                    <h3 class="mt-6 text-base font-semibold text-white">Automated Security Incidents and Human Review</h3>
+                    <p class="mt-3 text-sm leading-8 text-slate-300">
+                        When automated inspection identifies malware or potentially unsafe content, the upload is blocked. DeCode may create an automated moderation report, an associated security audit record and a persistent system notification for the uploading account.
+                    </p>
+                    <p class="mt-3 text-sm leading-8 text-slate-300">
+                        The report and notification depend on successful record persistence. A failure to save these records does not authorize the rejected upload. Operational scanner failures alone are not treated as malware detections.
+                    </p>
+                    <p class="mt-3 text-sm leading-8 text-slate-300">
+                        Automated malware detection does not automatically suspend or restrict an account. Any account-level enforcement arising from a security incident remains subject to authorized human review and the existing moderation procedures.
+                    </p>
+                    <p class="mt-3 text-sm leading-8 text-slate-300">
+                        A detection may be incorrect or may arise from content uploaded without malicious intent. Users may contact DeCode Support to request review of a security incident or related moderation decision.
+                    </p>
                 </section>
 
                 <!-- 13 -->
@@ -361,6 +429,11 @@
                         at the time you use DeCode. Third-party providers
                         maintain their own terms and privacy notices.
                     </p>
+
+                    <!-- DeCode v1.1.0 malware privacy disclosure -->
+                    <p class="mt-3 text-sm leading-8 text-slate-300">
+                        Tailscale provides connectivity infrastructure for the remote malware inspection service. Its applicable terms and privacy notices govern information processed by Tailscale. ClamAV is antivirus software operated on the separate scanning computer by the DeCode platform operator.
+                    </p>
                 </section>
 
                 <!-- 14 -->
@@ -377,6 +450,11 @@
                         location of infrastructure and service providers.
                         Where required, international processing is subject
                         to applicable data protection requirements.
+                    </p>
+
+                    <!-- DeCode v1.1.0 malware privacy disclosure -->
+                    <p class="mt-3 text-sm leading-8 text-slate-300">
+                        The operator-managed malware scanning computer is located in India. Protected file uploads may be transferred between the application hosting infrastructure and this scanning computer, including across national borders depending on the hosting location, network infrastructure and the user's location.
                     </p>
                 </section>
 

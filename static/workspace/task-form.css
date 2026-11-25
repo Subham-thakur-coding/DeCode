@@ -1,0 +1,32 @@
+/* Scoped to the task editor, so existing DeCode forms are unaffected. */
+    .decode-task-form input:not([type="hidden"]),
+    .decode-task-form textarea,
+    .decode-task-form select {
+        display: block;
+        box-sizing: border-box;
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+        border: 1px solid #64748b;
+        border-radius: 12px;
+        background-color: #111c30;
+        color: #f1f5f9;
+        padding: 12px 14px;
+        font-size: 14px;
+        line-height: 1.5;
+        outline: none;
+        color-scheme: dark;
+        transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    .decode-task-form textarea { min-height: 130px; resize: vertical; }
+    .decode-task-form input::placeholder,
+    .decode-task-form textarea::placeholder { color: #94a3b8; }
+    .decode-task-form input:focus,
+    .decode-task-form textarea:focus,
+    .decode-task-form select:focus {
+        border-color: #22d3ee;
+        box-shadow: 0 0 0 3px rgba(34,211,238,.15);
+    }
+    .decode-task-form select option { background-color: #111c30; color: #f1f5f9; }
+    .decode-task-form input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1); cursor: pointer; }
+    .decode-task-form .errorlist { list-style: none; padding: 0; margin: 8px 0 0; color: #fca5a5; font-size: 13px; }

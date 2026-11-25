@@ -31,6 +31,9 @@ from django.views.decorators.http import (
 
 from config.appwrite_client import AppwriteAPIError
 from projects.models import Project
+from security.enforcement import UploadRejectedError
+from security.incident_handlers import handle_upload_rejection
+from security.incidents import UploadIncidentSource
 
 from ..forms import (
     WorkspaceFileResourceForm,
@@ -212,21 +215,49 @@ def workspace_resource_upload(request, slug):
         )
 
         if form.is_valid():
-            create_file_resource(
-                project=project,
-                user=request.user,
-                **form.cleaned_data,
-            )
+            try:
+                create_file_resource(
+                    project=project,
+                    user=request.user,
+                    **form.cleaned_data,
+                )
 
-            messages.success(
-                request,
-                "File uploaded successfully.",
-            )
+            except UploadRejectedError as exc:
+                form.upload_security_result = exc.result
 
-            return redirect(
-                "workspace:resource_list",
-                slug=project.slug,
-            )
+                if exc.requires_incident:
+                    handle_upload_rejection(
+                        request=request,
+                        source=UploadIncidentSource.WORKSPACE_RESOURCE,
+                        result=exc.result,
+                    )
+
+                    error_message = (
+                        "File blocked because potentially unsafe "
+                        "content was detected. Please select "
+                        "a different file."
+                    )
+                else:
+                    error_message = (
+                        "The file could not be safely verified. "
+                        "Please try again later."
+                    )
+
+                form.add_error(
+                    "uploaded_file",
+                    error_message,
+                )
+
+            else:
+                messages.success(
+                    request,
+                    "File uploaded successfully.",
+                )
+
+                return redirect(
+                    "workspace:resource_list",
+                    slug=project.slug,
+                )
 
     else:
         form = WorkspaceFileResourceForm()

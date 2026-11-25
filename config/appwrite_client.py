@@ -392,6 +392,14 @@ class AppwriteClient:
         Any ambiguous partial upload requires separately verified
         recovery; this client never guesses ownership on failure.
         """
+        from security.storage_approval import require_storage_approval
+        approval = require_storage_approval(stream)
+        from security.storage_approval import StorageApprovalError
+        if type(size) is not int or size != approval.size_bytes:
+            raise StorageApprovalError("Upload size does not match inspection approval.")
+        from security.canonical_storage import create_canonical_upload
+        stream = create_canonical_upload(stream)
+
         file_id = self.validate_file_id(file_id)
 
         if not isinstance(size, int) or isinstance(size, bool):

@@ -20,6 +20,11 @@ from django.test import SimpleTestCase
 
 from workspace.storage import WorkspacePrivateStorage
 
+from security.tests.approved_uploads import (
+    approved_fixture_file,
+    interrupted_approved_fixture,
+)
+
 
 class WorkspaceExactUploadOwnershipTests(SimpleTestCase):
 
@@ -74,7 +79,7 @@ class WorkspaceExactUploadOwnershipTests(SimpleTestCase):
                     with self.assertRaises(OSError):
                         storage.save_exact(
                             name,
-                            ContentFile(b"Original upload"),
+                            approved_fixture_file(ContentFile(b"Original upload")),
                         )
 
             self.assertTrue(
@@ -102,11 +107,31 @@ class WorkspaceExactUploadOwnershipTests(SimpleTestCase):
 
             name = "projects/42/resources/partial.txt"
 
-            with self.assertRaises(OSError):
-                storage.save_exact(
-                    name,
-                    InterruptedContent(b"payload"),
-                )
+            real_fdopen = os.fdopen
+
+            def interrupted_fdopen(fd, mode):
+                handle = real_fdopen(fd, mode)
+
+                class InterruptedWriter:
+                    def __enter__(self):
+                        return self
+
+                    def __exit__(self, *args):
+                        handle.close()
+
+                    def write(self, data):
+                        handle.write(data[:1])
+                        handle.flush()
+                        raise OSError("Simulated disk write failure")
+
+                return InterruptedWriter()
+
+            with patch("workspace.storage.os.fdopen", side_effect=interrupted_fdopen):
+                with self.assertRaises(OSError):
+                    storage.save_exact(
+                        name,
+                        approved_fixture_file(b'payload'),
+                    )
 
             self.assertFalse(
                 storage.exists(name)

@@ -1,14 +1,14 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Task Board | {{ project.title }} | DeCode{% endblock %}
 
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'workspace/kanban.css' %}">
+{% endblock %}
+
 {% block content %}
-<style>
-  .kanban-card[draggable="true"] { cursor: grab; }
-  .kanban-card[draggable="true"]:active { cursor: grabbing; }
-  .kanban-card.is-dragging { opacity: .45; }
-  .kanban-dropzone.is-over { outline: 2px dashed #22d3ee; outline-offset: 4px; border-radius: 12px; }
-</style>
+
 <section class="min-h-screen bg-[#080D19] px-4 py-10 text-slate-100 sm:px-6 lg:px-8">
   <div class="mx-auto max-w-[1600px]">
     <nav class="mb-7 flex flex-wrap items-center gap-2 text-sm text-slate-400">
@@ -65,7 +65,7 @@
               <form method="post" action="{% url 'workspace:task_change_status' project.slug task.pk %}" class="mt-4 space-y-2">
                 {% csrf_token %}
                 <label for="board-status-{{ task.pk }}" class="block text-xs font-medium text-slate-400">Change status</label>
-                <select id="board-status-{{ task.pk }}" name="status" style="color-scheme:dark;background-color:#0B1222;color:#F1F5F9" class="block w-full rounded-lg border border-slate-600 px-3 py-2.5 text-sm outline-none focus:border-cyan-400">
+                <select id="board-status-{{ task.pk }}" name="status" class="kanban-status-select block w-full rounded-lg border border-slate-600 px-3 py-2.5 text-sm outline-none focus:border-cyan-400">
                   <option value="TODO" {% if task.status == 'TODO' %}selected{% endif %}>To Do</option>
                   <option value="IN_PROGRESS" {% if task.status == 'IN_PROGRESS' %}selected{% endif %}>In Progress</option>
                   <option value="IN_REVIEW" {% if task.status == 'IN_REVIEW' %}selected{% endif %}>In Review</option>
@@ -86,99 +86,9 @@
     </div>
   </div>
 </section>
-<script>
-(() => {
-  "use strict";
-  const notice = document.getElementById("kanban-notice");
-  const zones = [...document.querySelectorAll("[data-dropzone]")];
-  let dragged = null;
-  let busy = false;
 
-  function csrfToken() {
-    return document.cookie.split(";").map(v => v.trim())
-      .find(v => v.startsWith("csrftoken="))?.slice("csrftoken=".length) || "";
-  }
-  function notify(message, isError = false) {
-    notice.textContent = message;
-    notice.classList.remove("hidden");
-    notice.style.borderColor = isError ? "#f87171" : "#22d3ee";
-    notice.setAttribute("role", isError ? "alert" : "status");
-  }
-  function refreshCounts() {
-    for (const zone of zones) {
-      const lane = zone.closest("[data-lane-status]");
-      const count = zone.querySelectorAll(".kanban-card").length;
-      lane.querySelector(".kanban-count").textContent = count;
-      let empty = zone.querySelector(".kanban-empty");
-      if (count && empty) empty.remove();
-      if (!count && !empty) {
-        empty = document.createElement("div");
-        empty.className = "kanban-empty rounded-xl border border-dashed border-slate-700 px-4 py-10 text-center text-sm text-slate-500";
-        empty.textContent = "No tasks in this column.";
-        zone.append(empty);
-      }
-    }
-    const completed = document.querySelector('[data-lane-status="DONE"] .kanban-count');
-    const badge = document.getElementById("kanban-done-count");
-    if (badge && completed) badge.textContent = completed.textContent;
-  }
-  document.addEventListener("dragstart", event => {
-    const card = event.target.closest('.kanban-card[draggable="true"]');
-    if (!card || busy) { event.preventDefault(); return; }
-    dragged = card;
-    event.dataTransfer.effectAllowed = "move";
-    event.dataTransfer.setData("text/plain", card.dataset.taskId);
-    card.classList.add("is-dragging");
-  });
-  document.addEventListener("dragend", () => {
-    if (dragged) dragged.classList.remove("is-dragging");
-    dragged = null;
-    zones.forEach(z => z.classList.remove("is-over"));
-  });
-  zones.forEach(zone => {
-    zone.addEventListener("dragover", event => {
-      if (!dragged || busy) return;
-      event.preventDefault();
-      event.dataTransfer.dropEffect = "move";
-      zone.classList.add("is-over");
-    });
-    zone.addEventListener("dragleave", event => {
-      if (!zone.contains(event.relatedTarget)) zone.classList.remove("is-over");
-    });
-    zone.addEventListener("drop", async event => {
-      event.preventDefault();
-      zone.classList.remove("is-over");
-      if (!dragged || busy) return;
-      const card = dragged;
-      const targetStatus = zone.closest("[data-lane-status]").dataset.laneStatus;
-      if (targetStatus === card.dataset.status) return;
-      busy = true;
-      try {
-        const response = await fetch(card.dataset.statusUrl, {
-          method: "POST",
-          credentials: "same-origin",
-          headers: {
-            "Content-Type": "application/json",
-            "X-CSRFToken": csrfToken(),
-            "Accept": "application/json"
-          },
-          body: JSON.stringify({status: targetStatus})
-        });
-        const payload = await response.json().catch(() => ({}));
-        if (!response.ok || !payload.ok) throw new Error(payload.error || "Unable to update task.");
-        card.dataset.status = payload.status;
-        const select = card.querySelector('select[name="status"]');
-        if (select) select.value = payload.status;
-        zone.append(card);
-        refreshCounts();
-        notify("Task status updated successfully.");
-      } catch (error) {
-        notify(error.message || "Unable to update task.", true);
-      } finally {
-        busy = false;
-      }
-    });
-  });
-})();
-</script>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'workspace/kanban.js' %}" defer></script>
 {% endblock %}

@@ -49,7 +49,11 @@
         <div class="min-w-0">
           <dt class="text-slate-400">Reporter</dt>
           <dd class="mt-1 text-white [overflow-wrap:anywhere]">
-            {{ report.reporter.email }}
+            {% if report.origin == "SYSTEM" %}
+              Automated security system
+            {% else %}
+              {{ report.reporter.email }}
+            {% endif %}
           </dd>
         </div>
 
@@ -130,17 +134,43 @@
 
   </div>
 
+  {% if report.origin == "SYSTEM" %}
+    <div class="mt-5 rounded-2xl border border-white/10 bg-[#0D1526] p-4 sm:p-6">
+      <p class="text-sm font-semibold text-amber-300">
+        Automated security incident
+      </p>
+      <p class="mt-2 text-sm leading-relaxed text-slate-300">
+        A file upload was blocked after the security scanner detected
+        potentially unsafe content. The detection requires human review
+        and does not establish malicious intent by the uploading account.
+      </p>
+      <p class="mt-2 text-sm text-slate-400">
+        The incident contains security metadata rather than a copy of
+        the rejected file. No account restriction is applied automatically.
+      </p>
+    </div>
+  {% endif %}
+
   <!-- EVIDENCE -->
   <div class="mt-5 min-w-0 overflow-hidden rounded-2xl border border-white/10 bg-[#0D1526] p-4 sm:p-6">
 
     <h2 class="text-lg font-semibold text-white">
-      Submitted evidence snapshot
+      {% if report.origin == "SYSTEM" %}
+        Security detection metadata
+      {% else %}
+        Submitted evidence snapshot
+      {% endif %}
     </h2>
 
     <p class="mt-2 text-sm leading-relaxed text-slate-400">
-      Evidence saved when the report was submitted.
-      This page does not access private conversation history
-      or refresh the original content.
+      {% if report.origin == "SYSTEM" %}
+        Detection metadata recorded when the upload was blocked.
+        The rejected file is not available through this report.
+      {% else %}
+        Evidence saved when the report was submitted.
+        This page does not access private conversation history
+        or refresh the original content.
+      {% endif %}
     </p>
 
     {% if evidence_fields %}

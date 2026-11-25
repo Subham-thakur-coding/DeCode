@@ -1,0 +1,13 @@
+{% if request.user.is_active and request.user.is_staff and request.user.is_superuser %}
+<nav aria-label="Moderation sections" class="mb-6 flex flex-wrap gap-3">
+    <a href="{% url 'moderation:moderator_dashboard' %}" class="rounded-xl border border-white/10 bg-[#0D1526] px-5 py-3 text-sm font-semibold text-slate-200 hover:bg-white/5">
+        Moderation reports
+    </a>
+    <a href="{% url 'moderation:support_queue' 'bugs' %}" class="rounded-xl border border-white/10 bg-[#0D1526] px-5 py-3 text-sm font-semibold text-cyan-300 hover:bg-white/5">
+        Bug reports
+    </a>
+    <a href="{% url 'moderation:support_queue' 'contacts' %}" class="rounded-xl border border-white/10 bg-[#0D1526] px-5 py-3 text-sm font-semibold text-indigo-300 hover:bg-white/5">
+        Contact requests
+    </a>
+</nav>
+{% endif %}

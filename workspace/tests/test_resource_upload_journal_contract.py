@@ -65,6 +65,17 @@ class WorkspaceUploadJournalContractTests(TransactionTestCase):
             status=Project.Status.IN_PROGRESS,
         )
 
+        from unittest.mock import patch as scanner_patch
+        from security.tests.approved_uploads import make_approved_upload
+
+        controlled_security_scanner = scanner_patch(
+            "workspace.upload_security.enforce_upload",
+            side_effect=make_approved_upload,
+        )
+
+        controlled_security_scanner.start()
+        self.addCleanup(controlled_security_scanner.stop)
+
     @staticmethod
     def make_upload():
         return SimpleUploadedFile(

@@ -22,6 +22,8 @@ from projects.models import Project, ProjectMembership
 from ..models import WorkspaceResource
 from ..storage import WorkspacePrivateStorage
 
+from security.tests.approved_uploads import make_approved_upload
+
 
 User = get_user_model()
 
@@ -86,6 +88,13 @@ class WorkspaceResourceViewTests(TransactionTestCase):
                 ProjectMembership.MembershipRole.MEMBER
             ),
         )
+
+        controlled_security_scanner = patch(
+            "workspace.upload_security.enforce_upload",
+            side_effect=make_approved_upload,
+        )
+        controlled_security_scanner.start()
+        self.addCleanup(controlled_security_scanner.stop)
 
     def url(self, name, **kwargs):
         return reverse(

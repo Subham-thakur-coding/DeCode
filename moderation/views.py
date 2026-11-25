@@ -175,6 +175,15 @@ def moderator_dashboard(request):
     if status_filter not in valid_statuses:
         status_filter = ""
 
+    origin_filter = request.GET.get("origin", "").strip().upper()
+
+    valid_origins = {
+        choice.value for choice in ModerationReport.Origin
+    }
+
+    if origin_filter not in valid_origins:
+        origin_filter = ""
+
     search_query = request.GET.get("q", "").strip()[:100]
     reports = all_reports.select_related(
         "reporter",
@@ -184,6 +193,9 @@ def moderator_dashboard(request):
     if status_filter:
         reports = reports.filter(status=status_filter)
 
+    if origin_filter:
+        reports = reports.filter(origin=origin_filter)
+
     if search_query:
         filters = (
             Q(description__icontains=search_query)
@@ -192,8 +204,20 @@ def moderator_dashboard(request):
             | Q(target_type__icontains=search_query)
         )
 
+        if search_query.casefold() in {
+            "system",
+            "automated",
+            "automated security system",
+            "automated security report",
+            "malware detection",
+        }:
+            filters |= Q(origin=ModerationReport.Origin.SYSTEM)
+
         if search_query.isdecimal():
-            filters |= Q(pk=int(search_query))
+            numeric_id = int(search_query)
+
+            if 0 < numeric_id <= 9223372036854775807:
+                filters |= Q(pk=numeric_id)
 
         reports = reports.filter(filters)
 
@@ -211,6 +235,8 @@ def moderator_dashboard(request):
             "status_filter": status_filter,
             "search_query": search_query,
             "status_choices": ModerationReport.Status.choices,
+            "origin_filter": origin_filter,
+            "origin_choices": ModerationReport.Origin.choices,
         },
     )
 

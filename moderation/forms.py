@@ -19,7 +19,12 @@ class ModerationReportForm(forms.Form):
         label="Reason for reporting",
         choices=[
             ("", "Select a reason"),
-            *ModerationReport.Reason.choices,
+            *[
+                (value, label)
+                for value, label
+                in ModerationReport.Reason.choices
+                if value != ModerationReport.Reason.MALWARE
+            ],
         ],
         required=True,
         widget=forms.Select(
@@ -29,12 +34,7 @@ class ModerationReportForm(forms.Form):
                     "bg-[#101827] px-4 py-3 text-sm "
                     "text-slate-100 outline-none "
                     "focus:border-indigo-400 "
-                    "focus:ring-2 focus:ring-indigo-500/20"
-                ),
-                "style": (
-                    "color-scheme: dark; "
-                    "background-color: #101827; "
-                    "color: #f1f5f9;"
+                    "focus:ring-2 focus:ring-indigo-500/20 decode-report-select"
                 ),
             }
         ),

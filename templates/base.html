@@ -16,6 +16,8 @@
 
     <link rel="stylesheet" href="{% static 'security/decode-navigation.css' %}">
 
+    <link rel="stylesheet" href="{% static 'security/decode-csp-compatibility.css' %}">
+
     {% block extra_css %}{% endblock %}
 </head>
 
@@ -41,6 +43,8 @@
     </div>
 
     <script src="{% static 'security/decode-navigation.js' %}" defer></script>
+
+    <script src="{% static 'security/decode-confirmations.js' %}" defer></script>
 
     {% block extra_js %}{% endblock %}
 </body>

@@ -15,6 +15,8 @@ from django.core.files.base import ContentFile
 from config.appwrite_client import AppwriteAPIError
 from config.appwrite_storage import AppwritePrivateStorage
 
+from security.tests.approved_uploads import approved_fixture_file
+
 
 class AppwriteStorageTests(TestCase):
 
@@ -238,7 +240,7 @@ class AppwriteStorageTests(TestCase):
         ):
             result = self.storage.save(
                 name,
-                ContentFile(b"test content"),
+                approved_fixture_file(ContentFile(b"test content")),
             )
 
         self.assertEqual(result, name)
@@ -259,7 +261,7 @@ class AppwriteStorageTests(TestCase):
             with self.assertRaises(ValueError):
                 self.storage.save(
                     "example.txt",
-                    ContentFile(b"too large"),
+                    approved_fixture_file(ContentFile(b"too large")),
                 )
 
 

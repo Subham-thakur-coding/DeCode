@@ -108,7 +108,13 @@ def bug_screenshot_upload_path(instance, filename):
     )
 
 
+from security.querysets import ProtectedUploadManager
+
+
 class BugReport(models.Model):
+
+    objects = ProtectedUploadManager()
+
     class Severity(models.TextChoices):
         LOW = "LOW", "Low"
         MEDIUM = "MEDIUM", "Medium"
@@ -199,6 +205,8 @@ class BugReport(models.Model):
     )
 
     class Meta:
+        base_manager_name = "objects"
+        default_manager_name = "objects"
         ordering = ["-created_at"]
 
         verbose_name = "Bug Report"

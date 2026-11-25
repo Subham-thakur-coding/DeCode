@@ -26,6 +26,8 @@ from django.test import SimpleTestCase
 from config.appwrite_storage import AppwritePrivateStorage
 from workspace.storage import WorkspacePrivateStorage
 
+from security.tests.approved_uploads import approved_fixture_file
+
 
 class WorkspaceExactUploadTests(SimpleTestCase):
 
@@ -40,7 +42,7 @@ class WorkspaceExactUploadTests(SimpleTestCase):
 
             result = storage.save_exact(
                 name,
-                ContentFile(payload),
+                approved_fixture_file(ContentFile(payload)),
             )
 
             self.assertEqual(result, name)
@@ -63,13 +65,13 @@ class WorkspaceExactUploadTests(SimpleTestCase):
 
             storage.save_exact(
                 name,
-                ContentFile(original),
+                approved_fixture_file(ContentFile(original)),
             )
 
             with self.assertRaises(FileExistsError):
                 storage.save_exact(
                     name,
-                    ContentFile(b"Replacement content"),
+                    approved_fixture_file(ContentFile(b"Replacement content")),
                 )
 
             with storage.open(name, "rb") as handle:
@@ -104,7 +106,7 @@ class WorkspaceExactUploadTests(SimpleTestCase):
                     ):
                         storage.save_exact(
                             name,
-                            ContentFile(b"test"),
+                            approved_fixture_file(ContentFile(b"test")),
                         )
 
     def test_exact_upload_rejects_excessive_name_length(self):
@@ -124,7 +126,7 @@ class WorkspaceExactUploadTests(SimpleTestCase):
             ):
                 storage.save_exact(
                     name,
-                    ContentFile(b"test"),
+                    approved_fixture_file(ContentFile(b"test")),
                 )
 
     def test_cloud_exact_upload_preserves_filename(self):
@@ -152,7 +154,7 @@ class WorkspaceExactUploadTests(SimpleTestCase):
             ):
                 result = storage.save_exact(
                     name,
-                    ContentFile(b"Cloud exact upload"),
+                    approved_fixture_file(ContentFile(b"Cloud exact upload")),
                 )
 
             self.assertEqual(result, name)
@@ -180,7 +182,7 @@ class WorkspaceExactUploadTests(SimpleTestCase):
                 with self.assertRaises(FileExistsError):
                     storage.save_exact(
                         name,
-                        ContentFile(b"Do not overwrite"),
+                        approved_fixture_file(ContentFile(b"Do not overwrite")),
                     )
 
             client.upload_stream.assert_not_called()
@@ -217,7 +219,7 @@ class WorkspaceExactUploadTests(SimpleTestCase):
                 ):
                     result = storage.save_exact(
                         name,
-                        ContentFile(b"Exact upload"),
+                        approved_fixture_file(ContentFile(b"Exact upload")),
                     )
 
             self.assertEqual(result, name)
@@ -233,5 +235,5 @@ class WorkspaceExactUploadTests(SimpleTestCase):
             ):
                 storage.save_exact(
                     "",
-                    ContentFile(b"test"),
+                    approved_fixture_file(ContentFile(b"test")),
                 )

@@ -7,8 +7,10 @@
     <div class="mb-8">
         <p class="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-400">DeCode moderation</p>
         <h1 class="mt-2 text-3xl font-bold text-white">Report queue</h1>
-        <p class="mt-2 text-sm text-slate-400">Review submitted reports. This dashboard is currently read-only.</p>
+        <p class="mt-2 text-sm text-slate-400">Review user reports and automated security incidents.</p>
     </div>
+
+    {% include "moderation/support_navigation.html" %}
 
     <div class="mb-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <div class="rounded-2xl border border-white/10 bg-[#0D1526] p-5"><p class="text-xs text-slate-400">All reports</p><p class="mt-2 text-3xl font-bold text-white">{{ status_counts.all }}</p></div>
@@ -26,10 +28,19 @@
             </div>
             <div class="sm:w-48">
                 <label for="report-status" class="mb-2 block text-xs font-semibold text-slate-300">Status</label>
-                <select id="report-status" name="status" class="w-full rounded-xl border border-white/10 bg-[#080D19] px-4 py-3 text-sm text-white outline-none focus:border-cyan-400/60" style="color-scheme: dark;">
+                <select id="report-status" name="status" class="w-full rounded-xl border border-white/10 bg-[#080D19] px-4 py-3 text-sm text-white outline-none focus:border-cyan-400/60 decode-dark-select">
                     <option value="">All statuses</option>
                     {% for value, label in status_choices %}
                         <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="sm:w-48">
+                <label for="report-origin" class="mb-2 block text-xs font-semibold text-slate-300">Report origin</label>
+                <select id="report-origin" name="origin" class="w-full rounded-xl border border-white/10 bg-[#080D19] px-4 py-3 text-sm text-white outline-none focus:border-cyan-400/60 decode-dark-select">
+                    <option value="">All origins</option>
+                    {% for value, label in origin_choices %}
+                        <option value="{{ value }}" {% if origin_filter == value %}selected{% endif %}>{{ label }}</option>
                     {% endfor %}
                 </select>
             </div>
@@ -54,8 +65,20 @@
                         <tr class="align-top transition hover:bg-white/[0.03]">
                             <td class="px-5 py-4 font-semibold text-white"><a class="text-cyan-300 underline-offset-4 hover:underline" href="{% url 'moderation:moderator_report_detail' report.pk %}">#{{ report.pk }} · View</a></td>
                             <td class="px-5 py-4 text-slate-300">{{ report.get_target_type_display }} <span class="text-slate-500">#{{ report.target_id }}</span></td>
-                            <td class="px-5 py-4 text-slate-300">{{ report.get_reason_display }}</td>
-                            <td class="px-5 py-4 text-slate-300">{{ report.reporter.email }}</td>
+                            <td class="px-5 py-4 text-slate-300">
+                                {% if report.origin == "SYSTEM" %}
+                                    <span class="font-semibold text-amber-300">{{ report.get_reason_display }}</span>
+                                {% else %}
+                                    {{ report.get_reason_display }}
+                                {% endif %}
+                            </td>
+                            <td class="px-5 py-4 text-slate-300">
+                                {% if report.origin == "SYSTEM" %}
+                                    <span class="font-medium text-cyan-300">Automated security system</span>
+                                {% else %}
+                                    {{ report.reporter.email }}
+                                {% endif %}
+                            </td>
                             <td class="px-5 py-4"><span class="inline-flex rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-slate-200">{{ report.get_status_display }}</span></td>
                             <td class="px-5 py-4 text-slate-400">{{ report.created_at|date:"M j, Y H:i" }}</td>
                         </tr>
@@ -71,10 +94,10 @@
                 <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
                 <div class="flex items-center gap-2">
                     {% if page_obj.has_previous %}
-                        <a class="rounded-lg border border-white/10 px-3 py-2 hover:bg-white/5" href="?page={{ page_obj.previous_page_number }}&amp;status={{ status_filter|urlencode }}&amp;q={{ search_query|urlencode }}">Previous</a>
+                        <a class="rounded-lg border border-white/10 px-3 py-2 hover:bg-white/5" href="?page={{ page_obj.previous_page_number }}&amp;status={{ status_filter|urlencode }}&amp;origin={{ origin_filter|urlencode }}&amp;q={{ search_query|urlencode }}">Previous</a>
                     {% endif %}
                     {% if page_obj.has_next %}
-                        <a class="rounded-lg border border-white/10 px-3 py-2 hover:bg-white/5" href="?page={{ page_obj.next_page_number }}&amp;status={{ status_filter|urlencode }}&amp;q={{ search_query|urlencode }}">Next</a>
+                        <a class="rounded-lg border border-white/10 px-3 py-2 hover:bg-white/5" href="?page={{ page_obj.next_page_number }}&amp;status={{ status_filter|urlencode }}&amp;origin={{ origin_filter|urlencode }}&amp;q={{ search_query|urlencode }}">Next</a>
                     {% endif %}
                 </div>
             </nav>

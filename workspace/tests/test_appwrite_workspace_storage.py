@@ -24,6 +24,8 @@ from django.test import SimpleTestCase
 from config.appwrite_storage import AppwritePrivateStorage
 from workspace.storage import WorkspacePrivateStorage
 
+from security.tests.approved_uploads import approved_fixture_file
+
 
 class WorkspacePrivateStorageTests(SimpleTestCase):
 
@@ -179,7 +181,7 @@ class WorkspacePrivateStorageTests(SimpleTestCase):
 
                 name = storage.save(
                     "test-file.txt",
-                    ContentFile(payload),
+                    approved_fixture_file(ContentFile(payload)),
                 )
 
                 try:
@@ -213,7 +215,7 @@ class WorkspacePrivateStorageTests(SimpleTestCase):
             storage = WorkspacePrivateStorage()
 
             filename = "projects/1/resources/test.txt"
-            content = ContentFile(b"test")
+            content = approved_fixture_file(ContentFile(b"test"))
 
             with patch.object(
                 storage.cloud_storage,
@@ -226,9 +228,23 @@ class WorkspacePrivateStorageTests(SimpleTestCase):
                 )
 
             self.assertEqual(result, filename)
-            mocked_save.assert_called_once_with(
-                filename,
-                content,
+            from security.storage_approval import require_storage_approval
+            mocked_save.assert_called_once()
+            args, kwargs = mocked_save.call_args
+            self.assertEqual(len(args), 2)
+            self.assertEqual(kwargs, {})
+            self.assertEqual(args[0], filename)
+            canonical = args[1]
+            self.addCleanup(canonical.close)
+            self.assertIsNot(canonical, content)
+            self.assertIsNot(canonical.file, content.file)
+            self.assertEqual(
+                require_storage_approval(canonical),
+                require_storage_approval(content),
+            )
+            self.assertEqual(
+                canonical.file.getvalue(),
+                content.file.getvalue(),
             )
 
     def test_cloud_open_delegates_to_appwrite(self):

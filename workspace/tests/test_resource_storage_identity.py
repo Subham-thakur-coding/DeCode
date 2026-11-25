@@ -12,6 +12,8 @@ from workspace.services.storage_identity import (
 )
 from workspace.storage import WorkspacePrivateStorage
 
+from security.tests.approved_uploads import approved_fixture_file
+
 
 User = get_user_model()
 
@@ -53,11 +55,11 @@ class WorkspaceResourceStorageIdentityTests(TestCase):
             uploaded_by=self.owner,
             title="Test document",
             resource_type=WorkspaceResource.ResourceType.FILE,
-            file=SimpleUploadedFile(
+            file=approved_fixture_file(SimpleUploadedFile(
                 filename,
                 b"Test document content",
                 content_type="text/plain",
-            ),
+            )),
         )
 
     def test_new_local_upload_persists_storage_identity(self):
@@ -106,20 +108,26 @@ class WorkspaceResourceStorageIdentityTests(TestCase):
 
         self.storage.save(
             legacy_name,
-            SimpleUploadedFile(
+            approved_fixture_file(SimpleUploadedFile(
                 "legacy.txt",
                 b"Existing legacy file content",
                 content_type="text/plain",
-            ),
+            )),
         )
 
-        resource = WorkspaceResource.objects.create(
-            project=self.project,
-            uploaded_by=self.owner,
-            title="Legacy file",
-            resource_type=WorkspaceResource.ResourceType.FILE,
-            file=legacy_name,
-        )
+        # Establish a historical pre-security fixture.
+        from unittest.mock import patch as fixture_patch
+        with fixture_patch(
+            "security.model_guards.require_model_file_approval",
+            return_value=None,
+        ):
+            resource = WorkspaceResource.objects.create(
+                project=self.project,
+                uploaded_by=self.owner,
+                title="Legacy file",
+                resource_type=WorkspaceResource.ResourceType.FILE,
+                file=legacy_name,
+            )
 
         resource.refresh_from_db()
 

@@ -1,0 +1,20 @@
+.decode-dark-select {
+    color-scheme: dark;
+}
+
+.decode-report-select {
+    color-scheme: dark;
+    background-color: #101827;
+    color: #f1f5f9;
+}
+
+.decode-workspace-status-select {
+    color-scheme: dark;
+    background-color: #111c30;
+    color: #f1f5f9;
+}
+
+.decode-workspace-status-option {
+    background: #111c30;
+    color: #f1f5f9;
+}

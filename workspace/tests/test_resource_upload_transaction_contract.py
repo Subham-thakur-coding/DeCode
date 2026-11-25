@@ -35,6 +35,8 @@ from workspace.models import WorkspaceResource
 from workspace.services.resources import create_file_resource
 from workspace.storage import WorkspacePrivateStorage
 
+from security.tests.approved_uploads import make_approved_upload
+
 
 User = get_user_model()
 
@@ -70,6 +72,13 @@ class WorkspaceUploadTransactionContractTests(TransactionTestCase):
             description="Workspace upload transaction safety tests.",
             status=Project.Status.IN_PROGRESS,
         )
+
+        controlled_security_scanner = patch(
+            "workspace.upload_security.enforce_upload",
+            side_effect=make_approved_upload,
+        )
+        controlled_security_scanner.start()
+        self.addCleanup(controlled_security_scanner.stop)
 
     @staticmethod
     def make_upload():

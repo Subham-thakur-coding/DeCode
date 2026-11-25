@@ -382,12 +382,11 @@
                                                 <select id="task-status-{{ task.pk }}"
                                                         name="status"
                                                         aria-label="Update task status"
-                                                        class="block w-full min-w-0 rounded-xl border border-slate-600 bg-[#111C30] px-4 py-3 text-sm font-medium text-slate-100 outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20"
-                                                        style="color-scheme: dark; background-color: #111C30; color: #F1F5F9;">
-                                                    <option value="TODO" style="background:#111C30;color:#F1F5F9" {% if task.status == "TODO" %}selected{% endif %}>To Do</option>
-                                                    <option value="IN_PROGRESS" style="background:#111C30;color:#F1F5F9" {% if task.status == "IN_PROGRESS" %}selected{% endif %}>In Progress</option>
-                                                    <option value="IN_REVIEW" style="background:#111C30;color:#F1F5F9" {% if task.status == "IN_REVIEW" %}selected{% endif %}>In Review</option>
-                                                    <option value="DONE" style="background:#111C30;color:#F1F5F9" {% if task.status == "DONE" %}selected{% endif %}>Done</option>
+                                                        class="block w-full min-w-0 rounded-xl border border-slate-600 bg-[#111C30] px-4 py-3 text-sm font-medium text-slate-100 outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20 decode-workspace-status-select">
+                                                    <option value="TODO" class="decode-workspace-status-option" {% if task.status == "TODO" %}selected{% endif %}>To Do</option>
+                                                    <option value="IN_PROGRESS" class="decode-workspace-status-option" {% if task.status == "IN_PROGRESS" %}selected{% endif %}>In Progress</option>
+                                                    <option value="IN_REVIEW" class="decode-workspace-status-option" {% if task.status == "IN_REVIEW" %}selected{% endif %}>In Review</option>
+                                                    <option value="DONE" class="decode-workspace-status-option" {% if task.status == "DONE" %}selected{% endif %}>Done</option>
                                                 </select>
                                             </div>
 

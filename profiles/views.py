@@ -16,6 +16,9 @@ from moderation.restriction_services import (
 
 from projects.models import Project, ProjectMembership
 
+from security.incident_handlers import handle_upload_rejection
+from security.incidents import UploadIncidentSource
+
 from .forms import DeveloperProfileForm
 from .models import DeveloperProfile
 
@@ -113,7 +116,15 @@ def edit_profile(request):
             instance=profile,
         )
 
-        if form.is_valid():
+        is_valid = form.is_valid()
+
+        handle_upload_rejection(
+            request=request,
+            source=UploadIncidentSource.PROFILE_AVATAR,
+            result=form.avatar_security_result,
+        )
+
+        if is_valid:
             form.save()
 
             messages.success(

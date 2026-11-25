@@ -259,7 +259,7 @@
                         <form
                             method="post"
                             action="{% url 'projects:cancel' project.slug %}"
-                            onsubmit="return confirm('Cancel this project?');"
+                            data-decode-confirm="Cancel this project?"
                         >
                             {% csrf_token %}
 

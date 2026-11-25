@@ -31,6 +31,11 @@ from django.shortcuts import (
 from django.views.decorators.http import require_http_methods
 
 from config.appwrite_client import AppwriteAPIError
+from security.enforcement import UploadRejectedError
+from security.incident_handlers import handle_upload_rejection
+from security.incidents import UploadIncidentSource
+
+from .screenshot_security import inspect_screenshot_upload
 
 from .forms import BugReportForm, ContactRequestForm
 from .models import BugReport
@@ -225,12 +230,59 @@ def submit_bug_report(request):
                     status=429,
                 )
 
+            screenshot = form.cleaned_data.get("screenshot")
+            verified_screenshot = None
+
+            if screenshot:
+                try:
+                    verified_screenshot = inspect_screenshot_upload(
+                        screenshot
+                    )
+
+                except UploadRejectedError as exc:
+                    form.screenshot_security_result = exc.result
+
+                    if exc.requires_incident:
+                        handle_upload_rejection(
+                            request=request,
+                            source=UploadIncidentSource.SUPPORT_SCREENSHOT,
+                            result=exc.result,
+                        )
+
+                        error_message = (
+                            "Screenshot blocked because potentially "
+                            "unsafe content was detected. "
+                            "Please select a different image."
+                        )
+                    else:
+                        error_message = (
+                            "The screenshot could not be safely "
+                            "verified. Please try again later "
+                            "or submit the report without a screenshot."
+                        )
+
+                    form.add_error(
+                        "screenshot",
+                        error_message,
+                    )
+
+                    return render(
+                        request,
+                        "support/bug_report_form.html",
+                        {"form": form},
+                    )
+
             bug_report = form.save(commit=False)
 
             bug_report.reporter = request.user
             bug_report.status = BugReport.Status.NEW
 
-            bug_report.save()
+            if verified_screenshot is not None:
+                with verified_screenshot.open_upload() as approved:
+                    bug_report.screenshot = approved
+                    bug_report.save()
+            else:
+                bug_report.save()
 
             return redirect(
                 "support:bug_report_detail",

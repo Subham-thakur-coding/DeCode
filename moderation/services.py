@@ -178,6 +178,7 @@ def submit_report(
     valid_reasons = {
         choice.value
         for choice in ModerationReport.Reason
+        if choice != ModerationReport.Reason.MALWARE
     }
 
     if reason not in valid_reasons:

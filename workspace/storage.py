@@ -126,6 +126,11 @@ class WorkspacePrivateStorage(Storage):
         return self.active_storage.open(name, mode)
 
     def _save(self, name, content):
+        from security.storage_approval import require_storage_approval
+        approval = require_storage_approval(content)
+        from security.canonical_storage import create_canonical_upload
+        content = create_canonical_upload(content)
+
         return self.active_storage._save(name, content)
 
     # ======================================================
@@ -139,6 +144,11 @@ class WorkspacePrivateStorage(Storage):
         The caller is responsible for registering a durable
         upload intent before invoking this operation.
         """
+
+        from security.storage_approval import require_storage_approval
+        approval = require_storage_approval(content)
+        from security.canonical_storage import create_canonical_upload
+        content = create_canonical_upload(content)
 
         from workspace.services.storage_identity import (
             validate_workspace_storage_name,
@@ -228,6 +238,11 @@ class WorkspacePrivateStorage(Storage):
         Preserve existing files and avoid deleting unrelated
         replacement files during failed-upload cleanup.
         """
+
+        from security.storage_approval import require_storage_approval
+        approval = require_storage_approval(content)
+        from security.canonical_storage import create_canonical_upload
+        content = create_canonical_upload(content)
 
         local = self.local_storage
 

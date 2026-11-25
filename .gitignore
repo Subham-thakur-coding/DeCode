@@ -94,3 +94,14 @@ github_diagnostic_temp.py
 decode_v101_csp_failure.txt
 decode_v101_csp_migration_source.txt
 decode_chat_views_perf001.py
+
+# DeCode malware scanner and local backups
+/config/settings.py.brevo-backup
+/requirements.txt.p4-backup
+*-backup
+/deployment/decode-malware-scanner/runtime/
+/deployment/malware_scanner/runtime/
+/deployment/decode-malware-scanner/.env
+/deployment/decode-malware-scanner/.venv/
+/deployment/DeCode-*-malware-scanner.zip
+/deployment/decode-malware-scanner-*.zip

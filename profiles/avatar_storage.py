@@ -19,6 +19,7 @@ from django.core.files.storage import FileSystemStorage, Storage
 from django.utils.deconstruct import deconstructible
 
 from config.appwrite_storage import AppwritePrivateStorage
+from security.storage_approval import require_storage_approval
 from config.avatar_storage_config import (
     appwrite_avatar_storage_enabled,
 )
@@ -107,6 +108,9 @@ class DeveloperAvatarStorage(Storage):
         return self.active_storage.open(name, mode)
 
     def _save(self, name, content):
+        require_storage_approval(content)
+        from security.canonical_storage import create_canonical_upload
+        content = create_canonical_upload(content)
         return self.active_storage._save(name, content)
 
     def delete(self, name):

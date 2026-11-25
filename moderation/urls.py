@@ -2,6 +2,7 @@
 from django.urls import path
 
 from . import views
+from . import support_views
 
 
 app_name = "moderation"
@@ -47,5 +48,20 @@ urlpatterns = [
         "dashboard/reports/<int:report_id>/",
         views.moderator_report_detail,
         name="moderator_report_detail",
+    ),
+]
+
+
+# Superadmin-only support management.
+urlpatterns += [
+    path(
+        "dashboard/support/<str:kind>/",
+        support_views.support_queue,
+        name="support_queue",
+    ),
+    path(
+        "dashboard/support/<str:kind>/<int:record_id>/",
+        support_views.support_detail,
+        name="support_detail",
     ),
 ]

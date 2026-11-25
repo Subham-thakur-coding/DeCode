@@ -31,6 +31,8 @@ from PIL import Image
 from .models import BugReport
 from .storage import PrivateBugScreenshotStorage
 
+from security.tests.approved_uploads import approved_fixture_file
+
 
 User = get_user_model()
 
@@ -143,7 +145,7 @@ class BugScreenshotSecurityTests(TestCase):
         )
 
         if with_screenshot:
-            report.screenshot = self.make_screenshot()
+            report.screenshot = approved_fixture_file(self.make_screenshot())
 
         report.save()
 

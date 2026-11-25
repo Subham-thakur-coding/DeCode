@@ -22,6 +22,11 @@ from django.test import SimpleTestCase
 
 from workspace.storage import WorkspacePrivateStorage
 
+from security.tests.approved_uploads import (
+    approved_fixture_file,
+    interrupted_approved_fixture,
+)
+
 
 class FailingContent(ContentFile):
     """
@@ -43,11 +48,31 @@ class WorkspaceExactUploadSecurityTests(SimpleTestCase):
 
             name = "projects/42/resources/interrupted.txt"
 
-            with self.assertRaises(OSError):
-                storage.save_exact(
-                    name,
-                    FailingContent(b"example"),
-                )
+            real_fdopen = os.fdopen
+
+            def interrupted_fdopen(fd, mode):
+                handle = real_fdopen(fd, mode)
+
+                class InterruptedWriter:
+                    def __enter__(self):
+                        return self
+
+                    def __exit__(self, *args):
+                        handle.close()
+
+                    def write(self, data):
+                        handle.write(data[:1])
+                        handle.flush()
+                        raise OSError("Simulated disk write failure")
+
+                return InterruptedWriter()
+
+            with patch("workspace.storage.os.fdopen", side_effect=interrupted_fdopen):
+                with self.assertRaises(OSError):
+                    storage.save_exact(
+                        name,
+                        approved_fixture_file(b'example'),
+                    )
 
             self.assertFalse(
                 storage.exists(name)
@@ -64,13 +89,13 @@ class WorkspaceExactUploadSecurityTests(SimpleTestCase):
 
             storage.save_exact(
                 name,
-                ContentFile(original),
+                approved_fixture_file(ContentFile(original)),
             )
 
             with self.assertRaises(FileExistsError):
                 storage.save_exact(
                     name,
-                    FailingContent(b"replacement"),
+                    interrupted_approved_fixture(b"replacement"),
                 )
 
             with storage.open(name, "rb") as handle:
@@ -94,7 +119,7 @@ class WorkspaceExactUploadSecurityTests(SimpleTestCase):
                 try:
                     storage.save_exact(
                         name,
-                        ContentFile(payload),
+                        approved_fixture_file(ContentFile(payload)),
                     )
                     return "created"
                 except FileExistsError:
@@ -149,7 +174,7 @@ class WorkspaceExactUploadSecurityTests(SimpleTestCase):
                 ):
                     storage.save_exact(
                         "projects/42/resources/escape.txt",
-                        ContentFile(b"private"),
+                        approved_fixture_file(ContentFile(b"private")),
                     )
 
                 self.assertFalse(
@@ -204,7 +229,7 @@ class WorkspaceExactUploadSecurityTests(SimpleTestCase):
                 ):
                     storage.save_exact(
                         "projects/42/resources/linked.txt",
-                        ContentFile(b"replacement"),
+                        approved_fixture_file(ContentFile(b"replacement")),
                     )
 
                 self.assertEqual(
@@ -233,5 +258,5 @@ class WorkspaceExactUploadSecurityTests(SimpleTestCase):
                 ):
                     storage.save_exact(
                         name,
-                        ContentFile(b"private"),
+                        approved_fixture_file(ContentFile(b"private")),
                     )

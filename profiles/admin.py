@@ -1,5 +1,9 @@
 from django.contrib import admin
 
+from security.incident_handlers import handle_upload_rejection
+from security.incidents import UploadIncidentSource
+
+from .admin_forms import DeveloperProfileAdminForm
 from .models import DeveloperProfile, Skill
 
 
@@ -12,6 +16,28 @@ class SkillAdmin(admin.ModelAdmin):
 
 @admin.register(DeveloperProfile)
 class DeveloperProfileAdmin(admin.ModelAdmin):
+    form = DeveloperProfileAdminForm
+
+    def get_form(self, request, obj=None, **kwargs):
+        base_form = super().get_form(
+            request,
+            obj,
+            **kwargs,
+        )
+
+        class RequestBoundProfileForm(base_form):
+
+            def full_clean(self):
+                super().full_clean()
+
+                handle_upload_rejection(
+                    request=request,
+                    source=UploadIncidentSource.ADMIN_AVATAR,
+                    result=self.avatar_security_result,
+                )
+
+        return RequestBoundProfileForm
+
     list_display = (
         "username",
         "user",

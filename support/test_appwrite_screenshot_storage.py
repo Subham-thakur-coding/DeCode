@@ -15,6 +15,8 @@ from django.test import SimpleTestCase
 from config.appwrite_storage import AppwritePrivateStorage
 from support.storage import PrivateBugScreenshotStorage
 
+from security.tests.approved_uploads import approved_fixture_file
+
 
 class PrivateBugScreenshotStorageTests(SimpleTestCase):
 
@@ -115,7 +117,7 @@ class PrivateBugScreenshotStorageTests(SimpleTestCase):
 
             filename = storage.save(
                 "bug_reports/test/screenshot.png",
-                ContentFile(b"test-image-content"),
+                approved_fixture_file(ContentFile(b"test-image-content")),
             )
 
             self.assertTrue(storage.exists(filename))
@@ -147,7 +149,7 @@ class PrivateBugScreenshotStorageTests(SimpleTestCase):
             ) as mocked_save:
                 result = storage._save(
                     "bug_reports/test/image.png",
-                    ContentFile(b"image-data"),
+                    approved_fixture_file(ContentFile(b"image-data")),
                 )
 
             self.assertEqual(

@@ -12,6 +12,8 @@ from workspace.services.resources import delete_project_resource
 from workspace.storage import WorkspacePrivateStorage
 from workspace.storage_deletion_models import StorageDeletionTask
 
+from security.tests.approved_uploads import approved_fixture_file
+
 
 User = get_user_model()
 
@@ -49,11 +51,11 @@ class ResourceDurableDeletionTests(TestCase):
             uploaded_by=self.owner,
             title="Document",
             resource_type=WorkspaceResource.ResourceType.FILE,
-            file=SimpleUploadedFile(
+            file=approved_fixture_file(SimpleUploadedFile(
                 "document.txt",
                 b"Private workspace content",
                 content_type="text/plain",
-            ),
+            )),
         )
 
     def delete_resource(self, resource):

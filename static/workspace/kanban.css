@@ -1,0 +1,18 @@
+.kanban-card[draggable="true"] { cursor: grab; }
+  .kanban-card[draggable="true"]:active { cursor: grabbing; }
+  .kanban-card.is-dragging { opacity: .45; }
+  .kanban-dropzone.is-over { outline: 2px dashed #22d3ee; outline-offset: 4px; border-radius: 12px; }
+
+.kanban-status-select {
+    color-scheme: dark;
+    background-color: #0B1222;
+    color: #F1F5F9;
+}
+
+.kanban-notice-success {
+    border-color: #22d3ee;
+}
+
+.kanban-notice-error {
+    border-color: #f87171;
+}

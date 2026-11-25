@@ -278,6 +278,9 @@ class ProjectActivity(models.Model):
 # ==========================================================
 
 
+from security.querysets import ProtectedUploadManager
+
+
 class WorkspaceResource(models.Model):
     """
     Files and external links shared inside a project workspace.
@@ -285,6 +288,9 @@ class WorkspaceResource(models.Model):
     Files use dedicated private storage.
     Access must be enforced by workspace views and services.
     """
+
+    objects = ProtectedUploadManager()
+
 
     class ResourceType(models.TextChoices):
         FILE = "FILE", "File"
@@ -376,6 +382,8 @@ class WorkspaceResource(models.Model):
     )
 
     class Meta:
+        base_manager_name = "objects"
+        default_manager_name = "objects"
         ordering = ["-created_at", "-id"]
 
         indexes = [

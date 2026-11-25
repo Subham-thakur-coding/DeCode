@@ -21,6 +21,8 @@ from django.test import SimpleTestCase
 
 from config.appwrite_client import AppwriteClient
 
+from security.tests.approved_uploads import approved_fixture_file
+
 
 class AppwriteAmbiguousUploadCleanupTests(SimpleTestCase):
     """
@@ -78,7 +80,7 @@ class AppwriteAmbiguousUploadCleanupTests(SimpleTestCase):
                     with self.assertRaises(OSError):
                         client.upload_stream(
                             file_id=self.FILE_ID,
-                            stream=io.BytesIO(payload),
+                            stream=approved_fixture_file(payload),
                             size=len(payload),
                             filename="example.txt",
                         )
@@ -111,7 +113,7 @@ class AppwriteAmbiguousUploadCleanupTests(SimpleTestCase):
                 with self.assertRaises(OSError):
                     client.upload_stream(
                         file_id=self.FILE_ID,
-                        stream=io.BytesIO(b"test"),
+                        stream=approved_fixture_file(b"test"),
                         size=4,
                         filename="example.txt",
                     )

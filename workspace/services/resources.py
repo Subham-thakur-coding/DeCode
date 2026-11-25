@@ -25,6 +25,7 @@ from django.utils import timezone
 from projects.models import Project
 
 from ..file_validation import validate_workspace_file
+from ..upload_security import inspect_workspace_upload
 from ..models import (
     WorkspaceResource,
     workspace_resource_upload_path,
@@ -229,6 +230,14 @@ def create_file_resource(
             "Please select a file."
         )
 
+    # Authorize before performing potentially expensive inspection.
+    current_project = Project.objects.get(pk=project.pk)
+
+    require_workspace_writable(
+        project=current_project,
+        user=user,
+    )
+
     validate_workspace_file(
         uploaded_file,
     )
@@ -292,6 +301,23 @@ def create_file_resource(
                 "Workspace storage filename is too long."
             )
 
+    # Inspect outside database transactions and before any
+    # durable upload intent or physical storage operation.
+    verified_upload = inspect_workspace_upload(uploaded_file)
+
+    # Project access may have changed during inspection.
+    with transaction.atomic():
+        locked_project = (
+            Project.objects
+            .select_for_update()
+            .get(pk=project.pk)
+        )
+
+        require_workspace_writable(
+            project=locked_project,
+            user=user,
+        )
+
     # ------------------------------------------------------
     # DURABLE UPLOAD INTENT
     # ------------------------------------------------------
@@ -315,10 +341,11 @@ def create_file_resource(
     # durable for the future recovery worker.
     #
     # save_exact() must never rename the registered path.
-    saved_name = storage.save_exact(
-        file_name,
-        uploaded_file,
-    )
+    with verified_upload.open_upload() as approved:
+        saved_name = storage.save_exact(
+            file_name,
+            approved,
+        )
 
     if saved_name != file_name:
         raise ValidationError(
@@ -359,14 +386,24 @@ def create_file_resource(
                 ),
                 file=file_name,
                 original_filename=original_filename,
-                file_size=uploaded_file.size,
+                file_size=verified_upload.size,
                 storage_backend=storage_backend,
                 storage_identity=storage_identity,
             )
 
             # Assigning a filename string creates a committed
             # FieldFile reference. Django must not upload again.
-            resource.save()
+            from security.reference_authorization import authorize_stored_reference
+            with authorize_stored_reference(
+                resource,
+                field_name="file",
+                file_name=file_name,
+                storage=resource.file.storage,
+                storage_backend=resource.storage_backend,
+                storage_identity=resource.storage_identity,
+                size_bytes=verified_upload.size,
+            ):
+                resource.save()
 
             updated = StorageUploadIntent.objects.filter(
                 pk=intent.pk,

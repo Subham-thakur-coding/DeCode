@@ -32,6 +32,8 @@ from workspace.services.storage_identity import (
 from workspace.storage import WorkspacePrivateStorage
 from workspace.storage_deletion_models import StorageDeletionTask
 
+from security.tests.approved_uploads import approved_fixture_file
+
 
 class StorageDeletionWorkerIntegrationTests(TestCase):
     """
@@ -90,7 +92,7 @@ class StorageDeletionWorkerIntegrationTests(TestCase):
 
         saved_name = self.storage.save(
             file_name,
-            ContentFile(b"Private test document"),
+            approved_fixture_file(ContentFile(b"Private test document")),
         )
 
         self.assertTrue(

@@ -175,7 +175,7 @@
 
                                 <form method="post"
                                       action="{% url 'projects:application_reject' application.pk %}"
-                                      onsubmit="return confirm('Reject this application?');">
+                                      data-decode-confirm="Reject this application?">
                                     {% csrf_token %}
 
                                     <button type="submit"

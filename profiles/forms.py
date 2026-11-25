@@ -1,7 +1,14 @@
+from pathlib import Path
+
 from django import forms
 from django.core.exceptions import ValidationError
 from django.core.files.images import get_image_dimensions
+from django.core.files.uploadedfile import UploadedFile
+from PIL import Image, UnidentifiedImageError
 
+from security.enforcement import UploadRejectedError
+
+from .avatar_security import inspect_avatar_upload
 from .models import DeveloperProfile, Skill
 
 
@@ -28,6 +35,13 @@ class DeveloperProfileForm(forms.ModelForm):
             "portfolio_url",
         ]
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.avatar_security_result = None
+        self._verified_avatar = None
+        self._original_avatar_name = self.instance.avatar.name
+
     def clean_username(self):
         username = self.cleaned_data["username"].strip().lower()
 
@@ -47,12 +61,14 @@ class DeveloperProfileForm(forms.ModelForm):
         if not avatar:
             return avatar
 
-        # An unchanged avatar is an existing database file.
+        # Preserve unchanged database-backed avatars.
         if not hasattr(avatar, "content_type"):
             return avatar
 
         if avatar.size > 5 * 1024 * 1024:
-            raise ValidationError("Profile pictures must be 5 MB or smaller.")
+            raise ValidationError(
+                "Profile pictures must be 5 MB or smaller."
+            )
 
         allowed_types = {
             "image/jpeg",
@@ -61,9 +77,9 @@ class DeveloperProfileForm(forms.ModelForm):
         }
 
         if avatar.content_type not in allowed_types:
-            raise ValidationError("Upload a JPG, PNG or WebP image.")
-
-        from pathlib import Path
+            raise ValidationError(
+                "Upload a JPG, PNG or WebP image."
+            )
 
         allowed_formats = {
             "JPEG": ({"jpg", "jpeg"}, "image/jpeg"),
@@ -71,16 +87,23 @@ class DeveloperProfileForm(forms.ModelForm):
             "WEBP": ({"webp"}, "image/webp"),
         }
 
-        from PIL import Image, UnidentifiedImageError
-
         position = avatar.tell()
+
         try:
             avatar.seek(0)
+
             with Image.open(avatar) as inspected:
                 actual_format = inspected.format
                 inspected.verify()
-        except (OSError, ValueError, UnidentifiedImageError):
+
+        except (
+            OSError,
+            ValueError,
+            UnidentifiedImageError,
+            Image.DecompressionBombError,
+        ):
             raise ValidationError("Invalid image file.")
+
         finally:
             avatar.seek(position)
 
@@ -111,3 +134,74 @@ class DeveloperProfileForm(forms.ModelForm):
             raise ValidationError("Invalid image file.")
 
         return avatar
+
+    def full_clean(self):
+        """Run normal validation before inspecting new uploads."""
+
+        self.avatar_security_result = None
+        self._verified_avatar = None
+
+        super().full_clean()
+
+        if not self.is_bound or self._errors:
+            return
+
+        avatar = self.cleaned_data.get("avatar")
+
+        if not isinstance(avatar, UploadedFile):
+            return
+
+        try:
+            verified = inspect_avatar_upload(avatar)
+
+        except UploadRejectedError as exc:
+            self.avatar_security_result = exc.result
+
+            # Restore the original database-backed avatar.
+            self.instance.avatar = self._original_avatar_name
+
+            if exc.requires_incident:
+                message = (
+                    "Your profile picture was blocked because "
+                    "a security threat was detected. "
+                    "Please choose another image."
+                )
+                code = "avatar_security_threat"
+            else:
+                message = (
+                    "Your profile picture could not be verified "
+                    "securely. Please try again or choose "
+                    "another image."
+                )
+                code = "avatar_security_unavailable"
+
+            self.add_error(
+                "avatar",
+                ValidationError(message, code=code),
+            )
+
+            return
+
+        self.avatar_security_result = verified.result
+        self._verified_avatar = verified
+
+        approved = verified.create_upload()
+
+        self.cleaned_data["avatar"] = approved
+        self.instance.avatar = approved
+
+    def save(self, commit=True):
+        """Use the approved snapshot for new avatar persistence."""
+
+        if self.errors:
+            return super().save(commit=commit)
+
+        if self._verified_avatar is not None:
+            verified = self._verified_avatar
+
+            approved = verified.create_upload()
+
+            self.cleaned_data["avatar"] = approved
+            self.instance.avatar = approved
+
+        return super().save(commit=commit)

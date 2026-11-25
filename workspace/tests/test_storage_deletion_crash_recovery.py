@@ -33,6 +33,8 @@ from workspace.services.storage_identity import (
 from workspace.storage import WorkspacePrivateStorage
 from workspace.storage_deletion_models import StorageDeletionTask
 
+from security.tests.approved_uploads import approved_fixture_file
+
 
 class StorageDeletionCrashRecoveryTests(TestCase):
 
@@ -51,7 +53,7 @@ class StorageDeletionCrashRecoveryTests(TestCase):
     def create_task(self, *, attempts=0):
         file_name = self.storage.save(
             f"projects/crash-recovery/{uuid.uuid4().hex}.txt",
-            ContentFile(b"Crash recovery test content"),
+            approved_fixture_file(ContentFile(b"Crash recovery test content")),
         )
 
         task = StorageDeletionTask.objects.create(
