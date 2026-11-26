@@ -1,4 +1,5 @@
 
+import logging
 import uuid
 
 from django.contrib.auth import get_user_model
@@ -23,6 +24,7 @@ from .models import (
 
 
 User = get_user_model()
+logger = logging.getLogger(__name__)
 
 
 def _schedule_chat_notification(
@@ -61,7 +63,17 @@ def _schedule_chat_notification(
             event_key=event_key,
         )
 
-    transaction.on_commit(notify)
+    def notify_safely():
+        try:
+            notify()
+
+        except Exception as exc:
+            logger.warning(
+                "Chat notification failed: %s",
+                type(exc).__name__,
+            )
+
+    transaction.on_commit(notify_safely)
 
 
 def _developer_name(user):
@@ -464,7 +476,13 @@ def send_message_with_ack(
             ).first()
 
             if existing is not None:
-                if existing.body != body:
+                if (
+                    existing.body != body
+                    or existing.has_attachment
+                    or existing.reply_to_id is not None
+                    or existing.deleted_at is not None
+                    or existing.edited_at is not None
+                ):
                     raise ValidationError(
                         "This message ID was already used "
                         "for different content."
@@ -529,3 +547,41 @@ def send_message(conversation, sender, body):
     )
 
     return message
+
+
+def schedule_attachment_notification(message):
+    conversation = message.conversation
+
+    if (
+        conversation.conversation_type
+        != Conversation.Type.DIRECT
+        or not message.has_attachment
+        or message.deleted_at is not None
+    ):
+        return
+
+    recipient_id = (
+        conversation.user_high_id
+        if message.sender_id == conversation.user_low_id
+        else conversation.user_low_id
+    )
+
+    _schedule_chat_notification(
+        recipient_id=recipient_id,
+        actor_id=message.sender_id,
+        notification_type=Notification.Type.DIRECT_MESSAGE,
+        title="New direct message",
+        message=(
+            f"{_developer_name(message.sender)} "
+            "sent you an attachment."
+        ),
+        target_url=reverse(
+            "chat:direct",
+            kwargs={
+                "conversation_id": conversation.pk,
+            },
+        ),
+        event_key=(
+            f"chat:direct:message:{message.pk}"
+        ),
+    )

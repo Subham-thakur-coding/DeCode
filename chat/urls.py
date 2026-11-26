@@ -51,3 +51,14 @@ urlpatterns = [
         name="group_remove_member",
     ),
 ]
+
+
+# DeCode v1.2.0 media and message action endpoints.
+from .api_urls import urlpatterns as media_api_urlpatterns
+
+urlpatterns += media_api_urlpatterns
+
+# Community floating direct messaging
+from .floating_urls import urlpatterns as floating_urlpatterns
+
+urlpatterns += floating_urlpatterns

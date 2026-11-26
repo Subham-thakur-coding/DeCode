@@ -120,6 +120,14 @@
     }
 
     function insertMessage(message) {
+        if (!window.DecodeChatRenderer.acceptMessage(message)) {
+            return;
+        }
+
+        if (window.DecodeChatRenderer.updateExisting(message)) {
+            return;
+        }
+
         if (!message || message.id == null) {
             return;
         }
@@ -195,6 +203,8 @@
         messageMeta.append(reportLink, timestamp);
         bubble.appendChild(messageMeta);
         row.appendChild(bubble);
+
+        window.DecodeChatRenderer.decorate(row, message);
 
         // Insert in ascending database ID order.
         // A recovered older message may arrive after
@@ -557,6 +567,33 @@
                 // both initial connection and reconnect.
                 requestMessageSync();
 
+                const visibleIds =
+                    window.DecodeChatRenderer.visibleMessageIds();
+
+                try {
+                    for (
+                        let index = 0;
+                        index < visibleIds.length;
+                        index += 100
+                    ) {
+                        currentSocket.send(JSON.stringify({
+                            type: "message.refresh",
+                            message_ids: visibleIds.slice(
+                                index,
+                                index + 100
+                            )
+                        }));
+                    }
+                } catch {
+                    showError(
+                        "Could not refresh message history. Reconnecting..."
+                    );
+
+                    currentSocket.close();
+                    return;
+                }
+
+
                 if (pendingMessage) {
                     pendingMessage.sent = false;
                     sendPendingMessage();
@@ -569,6 +606,16 @@
 
             } else if (payload.type === "message.ack") {
                 handleAcknowledgement(payload);
+
+            } else if (payload.type === "message.changed") {
+                insertMessage(payload.message);
+
+            } else if (payload.type === "message.refresh.result") {
+                if (Array.isArray(payload.messages)) {
+                    for (const message of payload.messages) {
+                        insertMessage(message);
+                    }
+                }
 
             } else if (payload.type === "message.new") {
                 insertMessage(payload.message);
@@ -650,6 +697,11 @@
             );
         });
     }
+
+    document.addEventListener("decode:attachment-saved", event => {
+        if (accessRevoked) { return; }
+        insertMessage(event.detail);
+    });
 
     form.addEventListener("submit", (event) => {
         event.preventDefault();

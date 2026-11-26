@@ -10,6 +10,7 @@ from chat.services import can_access_conversation
 from community.models import CommunityPost, PostComment
 from projects.models import Project
 
+from media_security.models import MediaReservation
 from moderation.models import ModerationReport
 from moderation.permissions import is_active_authenticated_user
 
@@ -45,6 +46,19 @@ def _validate_target_id(target_id):
         raise ValidationError("Invalid report target ID.")
 
     return value
+
+
+def _media_evidence(items):
+    return [
+        {
+            "id": item.pk,
+            "filename": item.filename,
+            "content_type": item.content_type,
+            "size": item.size,
+            "sha256": item.sha256,
+        }
+        for item in items
+    ]
 
 
 def _resolve_target(reporter, target_type, target_id):
@@ -86,6 +100,12 @@ def _resolve_target(reporter, target_type, target_id):
             "author_id": target.author_id,
             "content": target.content,
             "created_at": target.created_at.isoformat(),
+            "photos": _media_evidence(
+                target.photos.filter(
+                    reservation__state=MediaReservation.State.STORED,
+                    reservation__scope="COMMUNITY",
+                ).order_by("position")
+            ),
         }
 
     if target_type == ModerationReport.TargetType.COMMENT:
@@ -104,6 +124,7 @@ def _resolve_target(reporter, target_type, target_id):
             "post_id": target.post_id,
             "author_id": target.author_id,
             "content": target.content,
+            "gif_url": target.gif_url,
             "created_at": target.created_at.isoformat(),
         }
 
@@ -159,6 +180,15 @@ def _resolve_target(reporter, target_type, target_id):
             "sender_id": target.sender_id,
             "body": target.body,
             "created_at": target.created_at.isoformat(),
+            "attachments": _media_evidence(
+                target.attachments.filter(
+                    deleted_at__isnull=True,
+                    message__deleted_at__isnull=True,
+                    message__has_attachment=True,
+                    reservation__state=MediaReservation.State.STORED,
+                    reservation__scope="CHAT",
+                ).order_by("pk")
+            ),
         }
 
     raise ValidationError("Unsupported report target type.")

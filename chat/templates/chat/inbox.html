@@ -1,5 +1,14 @@
 
 {% extends "base.html" %}
+{% load static %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'security/decode-chat-layout.css' %}">
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'security/decode-chat-layout.js' %}" defer></script>
+{% endblock %}
 
 {% block title %}Messages | DeCode{% endblock %}
 
@@ -63,231 +72,10 @@
         </div>
         {% endif %}
 
-        <!-- QUICK NAVIGATION -->
-        <nav
-            aria-label="Message sections"
-            class="mb-7 flex flex-wrap items-center gap-2 border-b border-white/[0.07] pb-5"
-        >
-            <a
-                href="#direct-messages"
-                class="rounded-lg border border-indigo-400/20 bg-indigo-500/10 px-4 py-2 text-xs font-semibold text-indigo-200 transition hover:bg-indigo-500/20"
-            >
-                Direct messages
-            </a>
+        <div class="decode-inbox-layout">
 
-            <a
-                href="#group-chats"
-                class="rounded-lg border border-white/10 px-4 py-2 text-xs font-semibold text-slate-300 transition hover:border-purple-400/30 hover:bg-purple-500/10"
-            >
-                Group chats
-            </a>
-
-            <a
-                href="#connected-developers"
-                class="rounded-lg border border-white/10 px-4 py-2 text-xs font-semibold text-slate-300 transition hover:border-cyan-400/30 hover:bg-cyan-500/10"
-            >
-                Connected developers
-            </a>
-        </nav>
-
-        <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
-
-            <!-- LEFT COLUMN -->
-            <div class="min-w-0 space-y-6">
-
-                <!-- DIRECT MESSAGES -->
-                <section
-                    id="direct-messages"
-                    aria-labelledby="direct-messages-heading"
-                    class="scroll-mt-24 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0D1526]"
-                >
-
-                    <div class="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.07] px-6 py-5">
-                        <div>
-                            <h2
-                                id="direct-messages-heading"
-                                class="text-lg font-semibold text-white"
-                            >
-                                Recent conversations
-                            </h2>
-
-                            <p class="mt-1 text-xs text-slate-500">
-                                Private messages with connected developers
-                            </p>
-                        </div>
-
-                        <span class="rounded-full border border-indigo-400/20 bg-indigo-500/10 px-3 py-1 text-xs font-semibold text-indigo-300">
-                            {{ conversation_items|length }} chats
-                        </span>
-                    </div>
-
-                    <div class="max-h-[520px] overflow-y-auto">
-                        {% for item in conversation_items %}
-                        <a
-                            href="{% url 'chat:direct' item.conversation.pk %}"
-                            class="flex items-center gap-4 border-b border-white/[0.05] px-5 py-5 transition last:border-0 hover:bg-white/[0.04]"
-                        >
-
-                            <!-- DEVELOPER AVATAR -->
-                            <div class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-indigo-400/20 bg-indigo-500/10 text-lg font-bold text-indigo-300">
-                                {% if item.other_user.developer_profile.avatar %}
-                                    <img
-                                        src="{{ item.other_user.developer_profile.avatar.url }}"
-                                        alt=""
-                                        class="h-full w-full object-cover"
-                                    >
-                                {% else %}
-                                    {{ item.other_user.full_name|default:item.other_user.email|first|upper }}
-                                {% endif %}
-                            </div>
-
-                            <!-- CONVERSATION INFO -->
-                            <div class="min-w-0 flex-1">
-                                <div class="flex items-center justify-between gap-3">
-                                    <h3 class="truncate text-sm font-semibold text-white">
-                                        {{ item.other_user.full_name|default:item.other_user.developer_profile.username|default:item.other_user.email }}
-                                    </h3>
-
-                                    <span class="shrink-0 text-[11px] text-slate-500">
-                                        {{ item.conversation.updated_at|date:"M d" }}
-                                    </span>
-                                </div>
-
-                                {% if item.other_user.developer_profile.username %}
-                                <p class="mt-1 truncate text-xs text-cyan-400/80">
-                                    @{{ item.other_user.developer_profile.username }}
-                                </p>
-                                {% endif %}
-
-                                <p class="mt-1 truncate text-xs text-slate-400">
-                                    {% if item.latest_message %}
-                                        {{ item.latest_message.body }}
-                                    {% else %}
-                                        Start your conversation
-                                    {% endif %}
-                                </p>
-                            </div>
-
-                            <span class="shrink-0 text-cyan-400" aria-hidden="true">
-                                &rsaquo;
-                            </span>
-                        </a>
-                        {% empty %}
-                        <div class="px-6 py-14 text-center">
-                            <div class="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-500/10 text-2xl text-indigo-300">
-                                &lt;/&gt;
-                            </div>
-
-                            <h3 class="font-semibold text-white">
-                                No direct messages yet
-                            </h3>
-
-                            <p class="mx-auto mt-2 max-w-xs text-sm leading-6 text-slate-400">
-                                Choose a connected developer to start your first conversation.
-                            </p>
-
-                            <a
-                                href="#connected-developers"
-                                class="mt-5 inline-block text-sm font-semibold text-cyan-400 hover:text-cyan-300"
-                            >
-                                Find someone to message
-                            </a>
-                        </div>
-                        {% endfor %}
-                    </div>
-                </section>
-
-                <!-- GROUP CHATS -->
-                <section
-                    id="group-chats"
-                    aria-labelledby="group-chats-heading"
-                    class="scroll-mt-24 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0D1526]"
-                >
-
-                    <div class="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.07] px-6 py-5">
-                        <div>
-                            <h2
-                                id="group-chats-heading"
-                                class="text-lg font-semibold text-white"
-                            >
-                                Your groups
-                            </h2>
-
-                            <p class="mt-1 text-xs text-slate-500">
-                                Collaborate with multiple developers
-                            </p>
-                        </div>
-
-                        <a
-                            href="{% url 'chat:group_list' %}"
-                            class="text-xs font-semibold text-cyan-400 transition hover:text-cyan-300"
-                        >
-                            View all groups
-                        </a>
-                    </div>
-
-                    <div class="max-h-[480px] overflow-y-auto">
-                        {% for group in group_conversations %}
-                        <a
-                            href="{% url 'chat:group_detail' group.pk %}"
-                            class="flex items-center gap-4 border-b border-white/[0.05] px-5 py-5 transition last:border-0 hover:bg-white/[0.04]"
-                        >
-
-                            <!-- GROUP ICON -->
-                            <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-purple-400/20 bg-purple-500/10 text-xl font-bold text-purple-300">
-                                #
-                            </div>
-
-                            <!-- GROUP INFO -->
-                            <div class="min-w-0 flex-1">
-                                <div class="flex items-center justify-between gap-3">
-                                    <h3 class="truncate text-sm font-semibold text-white">
-                                        {{ group.title }}
-                                    </h3>
-
-                                    <span class="shrink-0 text-[11px] text-slate-500">
-                                        {{ group.updated_at|date:"M d" }}
-                                    </span>
-                                </div>
-
-                                <p class="mt-1 truncate text-xs text-slate-400">
-                                    {% if group.created_by_id == request.user.pk %}
-                                        Created by you
-                                    {% else %}
-                                        Group conversation
-                                    {% endif %}
-                                </p>
-                            </div>
-
-                            <span class="shrink-0 text-purple-300" aria-hidden="true">
-                                &rsaquo;
-                            </span>
-                        </a>
-                        {% empty %}
-                        <div class="px-6 py-14 text-center">
-                            <div class="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-purple-500/10 text-2xl font-bold text-purple-300">
-                                #
-                            </div>
-
-                            <h3 class="font-semibold text-white">
-                                No groups yet
-                            </h3>
-
-                            <p class="mx-auto mt-2 max-w-xs text-sm leading-6 text-slate-400">
-                                Create a group with your connected developers and start collaborating.
-                            </p>
-
-                            <a
-                                href="{% url 'chat:group_create' %}"
-                                class="mt-5 inline-block text-sm font-semibold text-cyan-400 hover:text-cyan-300"
-                            >
-                                Create your first group
-                            </a>
-                        </div>
-                        {% endfor %}
-                    </div>
-
-                </section>
+            <div class="decode-inbox-conversation-panel">
+                {% include "chat/conversation_sidebar.html" %}
             </div>
 
             <!-- RIGHT COLUMN -->

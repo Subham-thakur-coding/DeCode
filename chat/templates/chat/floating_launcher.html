@@ -1,0 +1,113 @@
+{% load static %}
+
+{% if request.user.is_authenticated and request.user.is_active %}
+<div id="decode-floating-chat"
+     class="dfc-root"
+     data-list-url="{% url 'chat:floating_conversations' %}"
+     data-panel-url="{% url 'chat:floating_panel' conversation_id=123456789 %}">
+
+    <button id="dfc-launch"
+            class="dfc-launch"
+            type="button"
+            aria-expanded="false"
+            aria-controls="dfc-window">
+        <svg width="23" height="23"
+             viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="1.8"
+             aria-hidden="true">
+            <path d="M21 11.5a9 9 0 0 1-9 9
+                     10 10 0 0 1-4-.9L3 21
+                     l1.4-4.8A9 9 0 1 1 21 11.5Z"/>
+            <path d="M8 10h8M8 14h5"/>
+        </svg>
+        <span>Messages</span>
+    </button>
+
+    <section id="dfc-window"
+             class="dfc-window"
+             aria-label="Floating direct messages"
+             hidden>
+
+        <header class="dfc-header">
+
+            <button id="dfc-back"
+                    type="button"
+                    aria-label="Back to conversations"
+                    title="Back to conversations"
+                    hidden>
+                &larr;
+            </button>
+
+            <strong id="dfc-title">Messages</strong>
+
+            <a id="dfc-expand"
+               href="{% url 'chat:inbox' %}"
+               title="Open full-page messages"
+               aria-label="Open full-page messages">
+                &#8599;
+            </a>
+
+            <button id="dfc-minimize"
+                    type="button"
+                    title="Minimize"
+                    aria-label="Minimize chat">
+                &minus;
+            </button>
+
+            <button id="dfc-close"
+                    type="button"
+                    title="Close"
+                    aria-label="Close chat">
+                &times;
+            </button>
+
+        </header>
+
+        <div id="dfc-status"
+             class="dfc-status"
+             role="status"
+             aria-live="polite"
+             hidden></div>
+
+        <div id="dfc-directory"
+             class="dfc-directory">
+
+            <label for="dfc-search"
+                   class="sr-only">
+                Search conversations
+            </label>
+
+            <input id="dfc-search"
+                   type="search"
+                   placeholder="Search conversations"
+                   autocomplete="off"
+                   maxlength="100">
+
+            <div id="dfc-conversations"
+                 class="dfc-conversations"></div>
+
+            <a class="dfc-inbox-link"
+               href="{% url 'chat:inbox' %}">
+                View all messages and connected developers
+            </a>
+
+        </div>
+
+        <div id="dfc-panel"
+             class="dfc-panel"
+             hidden></div>
+
+    </section>
+
+    <div id="dfc-assets"
+         data-renderer="{% static 'security/decode-chat-renderer.js' %}"
+         data-actions="{% static 'security/decode-chat-actions.js' %}"
+         data-media="{% static 'security/decode-chat-media.js' %}"
+         data-composer="{% static 'security/decode-chat-composer.js' %}"
+         data-direct="{% static 'security/decode-direct-chat.js' %}"
+         hidden></div>
+
+</div>
+{% endif %}

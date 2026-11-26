@@ -41,7 +41,7 @@
                     DeCode Platform Policy
                 </span>
                 <span class="rounded-full border border-white/10 bg-white/[0.03] px-4 py-2">
-                    Last updated: 21 November 2026
+                    Last updated: 26 November 2026
                 </span>
             </div>
 
@@ -130,6 +130,15 @@
                     <p class="mt-3 text-sm leading-8 text-slate-300">
                         If malware or potentially unsafe content is detected, DeCode may record the uploading account identifier, upload source, file fingerprint, file size, detection signature, scan verdict, reason code, scanner provider, upload outcome and incident timestamp.
                     </p>
+
+                    <!-- DeCode v1.2.0 disclosure -->
+                    <h3 class="mt-6 text-base font-semibold text-white">Chat and Community Media</h3>
+                    <p class="mt-3 text-sm leading-8 text-slate-300">
+                        DeCode processes chat attachments, community photographs, original or normalized filenames, file sizes, content types, SHA-256 fingerprints, storage identifiers, ownership records and upload lifecycle information to provide media sharing and maintain storage accounting.
+                    </p>
+                    <p class="mt-3 text-sm leading-8 text-slate-300">
+                        Community comment likes, selected GIF URLs, message replies, message edits and deletion status may also be processed to provide the corresponding platform features.
+                    </p>
                 </section>
 
                 <!-- 03 -->
@@ -197,6 +206,15 @@
                         Avoid posting passwords, secret keys, personal documents,
                         or confidential information in publicly accessible areas.
                     </p>
+
+                    <!-- DeCode v1.2.0 disclosure -->
+                    <h3 class="mt-6 text-base font-semibold text-white">Public Community Photographs</h3>
+                    <p class="mt-3 text-sm leading-8 text-slate-300">
+                        Photographs attached to published community posts may be accessible to visitors, including people who are not signed in. Private storage does not make a photograph attached to a public post confidential.
+                    </p>
+                    <p class="mt-3 text-sm leading-8 text-slate-300">
+                        Users should publish only photographs they have permission to share. Other people may copy, save or redistribute visible content independently of DeCode.
+                    </p>
                 </section>
 
                 <!-- 06 -->
@@ -219,6 +237,18 @@
                         Do not assume that messages are end-to-end encrypted
                         unless DeCode expressly introduces and documents
                         that capability.
+                    </p>
+
+                    <!-- DeCode v1.2.0 disclosure -->
+                    <h3 class="mt-6 text-base font-semibold text-white">Message Attachments and Message Changes</h3>
+                    <p class="mt-3 text-sm leading-8 text-slate-300">
+                        Chat attachments are intended for participants who satisfy the applicable conversation access requirements. DeCode checks access before issuing temporary media links.
+                    </p>
+                    <p class="mt-3 text-sm leading-8 text-slate-300">
+                        Messages may be edited or deleted by their sender through supported controls. Deletion removes the message content from ordinary conversation display, but recipients may already have copied, downloaded or otherwise retained it.
+                    </p>
+                    <p class="mt-3 text-sm leading-8 text-slate-300">
+                        Temporary media links may remain usable until their expiry or removal of the underlying object. Users should not share private media links with unauthorized people.
                     </p>
                 </section>
 
@@ -259,6 +289,18 @@
                     </p>
                     <p class="mt-3 text-sm leading-8 text-slate-300">
                         The scanning connection carries the file contents and technical information required for inspection and integrity verification. The scanner request does not require the user's account identifier, email address or account password.
+                    </p>
+
+                    <!-- DeCode v1.2.0 disclosure -->
+                    <h3 class="mt-6 text-base font-semibold text-white">Cloudflare R2 Media Storage</h3>
+                    <p class="mt-3 text-sm leading-8 text-slate-300">
+                        Chat attachments and community photographs are stored using separate private Cloudflare R2 storage buckets. Cloudflare processes media objects and associated storage and request information as necessary to provide its infrastructure services.
+                    </p>
+                    <p class="mt-3 text-sm leading-8 text-slate-300">
+                        The application issues short-lived signed media links after applying the relevant access checks. These links are designed to expire after 60 seconds and may be reused before expiry. Access to published community photographs does not require private conversation membership.
+                    </p>
+                    <p class="mt-3 text-sm leading-8 text-slate-300">
+                        GitHub Actions may execute authorized maintenance processes involving application infrastructure, database records, storage cleanup and operational reporting.
                     </p>
                 </section>
 
@@ -315,6 +357,24 @@
                     <p class="mt-3 text-sm leading-8 text-slate-300">
                         Malware inspection reduces security risks but cannot guarantee detection of every threat. A successful scan is not a guarantee that a file is safe, and a detection is not conclusive evidence of malicious intent.
                     </p>
+
+                    <!-- DeCode v1.2.0 disclosure -->
+                    <h3 class="mt-6 text-base font-semibold text-white">Separate Chat and Community Media Security</h3>
+                    <p class="mt-3 text-sm leading-8 text-slate-300">
+                        Chat attachments and community photographs are not scanned by DeCode&#x27;s Centralized Malware Detection System. These features use separate basic file validation, file size and type restrictions, image decoding and re-encoding, access controls and storage limits.
+                    </p>
+                    <p class="mt-3 text-sm leading-8 text-slate-300">
+                        Accepted uploaded images are converted to WebP and image metadata is removed during processing. Animated image uploads are not supported through these upload workflows.
+                    </p>
+                    <p class="mt-3 text-sm leading-8 text-slate-300">
+                        Basic validation does not guarantee that a file is free from malware or other harmful content. Chat attachment downloads require acknowledgement of a security warning through the supported download workflow.
+                    </p>
+                    <p class="mt-3 text-sm leading-8 text-slate-300">
+                        Image previews are not equivalent to antivirus inspection. Users may be able to save displayed images independently of the attachment download workflow.
+                    </p>
+                    <p class="mt-3 text-sm leading-8 text-slate-300">
+                        The mandatory malware inspection requirements for protected profile pictures, workspace resources, support screenshots and administrative profile picture uploads remain unchanged.
+                    </p>
                 </section>
 
                 <!-- 10 -->
@@ -354,6 +414,24 @@
                     <p class="mt-3 text-sm leading-8 text-slate-300">
                         No fixed retention period is currently specified for these security incident records. Privacy requests concerning such records may be submitted through the existing Contact Us page and will be assessed under the applicable retention and legal requirements.
                     </p>
+
+                    <!-- DeCode v1.2.0 disclosure -->
+                    <h3 class="mt-6 text-base font-semibold text-white">Media Deletion and Storage Reconciliation</h3>
+                    <p class="mt-3 text-sm leading-8 text-slate-300">
+                        Deleting a message attachment or community photograph may remove its ordinary platform visibility before the underlying stored object is physically deleted.
+                    </p>
+                    <p class="mt-3 text-sm leading-8 text-slate-300">
+                        Storage cleanup may occur asynchronously. Media reservation records and related metadata may remain while cleanup, storage accounting, security investigations or operational reconciliation are necessary.
+                    </p>
+                    <p class="mt-3 text-sm leading-8 text-slate-300">
+                        Interrupted uploads with uncertain storage outcomes may retain their storage reservation until the outcome can be safely established. DeCode does not assume that an interrupted upload has been deleted merely because its object is not currently visible.
+                    </p>
+                    <p class="mt-3 text-sm leading-8 text-slate-300">
+                        Moderation evidence, including media filenames, file sizes, content types, fingerprints and relevant GIF URLs, may be retained separately where justified. Retention of metadata does not necessarily mean that the original media file remains available.
+                    </p>
+                    <p class="mt-3 text-sm leading-8 text-slate-300">
+                        Retention decisions are subject to applicable legal requirements. No indefinite retention entitlement or fixed deletion deadline is established by these technical limitations.
+                    </p>
                 </section>
 
                 <!-- 11 -->
@@ -376,6 +454,21 @@
                         Requests will need to be assessed against applicable
                         legal obligations, identity-verification requirements,
                         and technical capabilities.
+                    </p>
+
+                    <!-- DeCode v1.2.0 disclosure -->
+                    <h3 class="mt-6 text-base font-semibold text-white">Administrator-led Account Erasure Requests</h3>
+                    <p class="mt-3 text-sm leading-8 text-slate-300">
+                        Users may request account closure or erasure through the official Contact Us page. DeCode may verify account ownership and identity before acting on a request.
+                    </p>
+                    <p class="mt-3 text-sm leading-8 text-slate-300">
+                        Account erasure currently requires administrator-led review rather than an automatic self-service deletion workflow. The review may include account dependencies, shared conversations, projects, stored files, authentication records, provider records and moderation evidence.
+                    </p>
+                    <p class="mt-3 text-sm leading-8 text-slate-300">
+                        Account deactivation is not equivalent to complete erasure. Where information must lawfully be retained or a deletion operation remains unresolved, the outcome and outstanding obligations should be documented and communicated as appropriate.
+                    </p>
+                    <p class="mt-3 text-sm leading-8 text-slate-300">
+                        Technical limitations do not remove applicable statutory privacy rights or obligations.
                     </p>
                 </section>
 
@@ -433,6 +526,21 @@
                     <!-- DeCode v1.1.0 malware privacy disclosure -->
                     <p class="mt-3 text-sm leading-8 text-slate-300">
                         Tailscale provides connectivity infrastructure for the remote malware inspection service. Its applicable terms and privacy notices govern information processed by Tailscale. ClamAV is antivirus software operated on the separate scanning computer by the DeCode platform operator.
+                    </p>
+
+                    <!-- DeCode v1.2.0 disclosure -->
+                    <h3 class="mt-6 text-base font-semibold text-white">KLIPY GIF Integration</h3>
+                    <p class="mt-3 text-sm leading-8 text-slate-300">
+                        DeCode uses KLIPY to provide online GIF discovery for community comments. When a user searches for GIFs, the search terms, a pseudonymous customer identifier and configured request parameters may be transmitted to KLIPY.
+                    </p>
+                    <p class="mt-3 text-sm leading-8 text-slate-300">
+                        DeCode uses an application-generated pseudonymous identifier rather than directly supplying the user&#x27;s email address or account password for GIF searches.
+                    </p>
+                    <p class="mt-3 text-sm leading-8 text-slate-300">
+                        Selected GIF URLs may be stored with community comments. Loading GIF previews or published GIFs may cause the browser to contact the external media provider, which may receive IP addresses and ordinary browser request information.
+                    </p>
+                    <p class="mt-3 text-sm leading-8 text-slate-300">
+                        Previously published GIFs may reference supported legacy media hosts. Third-party GIF content remains subject to provider availability, terms and privacy practices.
                     </p>
                 </section>
 

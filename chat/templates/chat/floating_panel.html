@@ -1,0 +1,16 @@
+<div class="decode-floating-panel"
+     data-floating-conversation-id="{{ conversation.pk }}">
+
+    {% include "chat/direct_panel.html" %}
+
+    {{ conversation.pk|json_script:"chat-conversation-id" }}
+    {{ message_hydration|json_script:"decode-chat-message-hydration" }}
+    {{ request.user.pk|json_script:"chat-current-user-id" }}
+
+    <div
+        id="decode-reportMessageUrlTemplate-config"
+        data-report-url="{% url 'moderation:submit_report' target_type='MESSAGE' target_id=123456789 %}"
+        hidden
+    ></div>
+
+</div>

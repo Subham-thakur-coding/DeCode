@@ -1,0 +1,306 @@
+.decode-attachment-controls {
+    flex-shrink: 0;
+}
+
+.decode-attachment-panel {
+    display: grid;
+    gap: 10px;
+    margin-bottom: 10px;
+    padding: 13px;
+    border: 1px solid rgba(129, 140, 248, .25);
+    border-radius: 13px;
+    background: #101827;
+}
+
+.decode-attachment-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.decode-file-icon {
+    display: grid;
+    width: 42px;
+    height: 46px;
+    flex-shrink: 0;
+    place-items: center;
+    border-radius: 10px;
+    background: rgba(99, 102, 241, .18);
+    color: #a5b4fc;
+}
+
+.decode-file-details {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    gap: 4px;
+}
+
+.decode-file-details strong {
+    overflow-wrap: anywhere;
+    color: #e2e8f0;
+    font-size: 13px;
+}
+
+.decode-file-details span {
+    color: #94a3b8;
+    font-size: 12px;
+}
+
+.decode-attachment-notice {
+    color: #fbbf24;
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+.decode-attachment-panel progress {
+    width: 100%;
+    height: 8px;
+    accent-color: #818cf8;
+}
+
+#decode-upload-status,
+#decode-download-status {
+    color: #cbd5e1;
+    font-size: 12px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.decode-media-primary,
+.decode-media-secondary {
+    padding: 11px 15px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.decode-media-primary {
+    background: #4f46e5;
+    color: white;
+}
+
+.decode-media-primary:hover:not(:disabled) {
+    background: #6366f1;
+}
+
+.decode-media-secondary {
+    border: 1px solid #334155;
+    background: #1e293b;
+    color: #e2e8f0;
+}
+
+.decode-media-primary:disabled,
+.decode-media-secondary:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.decode-download-dialog {
+    position: fixed;
+    inset: 0;
+    width: min(460px, calc(100% - 28px));
+    max-height: calc(100dvh - 28px);
+    overflow-y: auto;
+    margin: auto;
+    padding: 24px;
+    border: 1px solid #334155;
+    border-radius: 20px;
+    background: #101827;
+    color: #f1f5f9;
+    box-shadow: 0 20px 70px rgba(0, 0, 0, .5);
+}
+
+.decode-download-dialog::backdrop {
+    background: rgba(0, 0, 0, .75);
+}
+
+.decode-warning-icon {
+    display: grid;
+    width: 52px;
+    height: 52px;
+    place-items: center;
+    margin-bottom: 14px;
+    border-radius: 15px;
+    background: rgba(245, 158, 11, .13);
+    color: #fbbf24;
+}
+
+.decode-security-label {
+    color: #fbbf24;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .15em;
+}
+
+.decode-download-dialog h2 {
+    margin: 7px 0 16px;
+    font-size: 21px;
+    font-weight: 700;
+}
+
+.decode-warning-file {
+    display: grid;
+    gap: 6px;
+    padding: 13px;
+    margin-bottom: 16px;
+    border: 1px solid #334155;
+    border-radius: 12px;
+    background: #080d19;
+    overflow-wrap: anywhere;
+}
+
+.decode-warning-file strong {
+    font-size: 14px;
+}
+
+#decode-download-filesize {
+    color: #94a3b8;
+    font-size: 12px;
+}
+
+.decode-unscanned-label {
+    color: #fbbf24;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+#decode-download-warning,
+.decode-warning-extra {
+    color: #cbd5e1;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.decode-warning-extra {
+    margin-top: 12px;
+}
+
+.decode-dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 18px;
+}
+
+.decode-attachment-panel[hidden],
+.decode-attachment-panel [hidden],
+.decode-attachment-controls [hidden] {
+    display: none !important;
+}
+
+.decode-attachment-panel :focus-visible,
+.decode-download-dialog :focus-visible {
+    outline: 2px solid #22d3ee;
+    outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+    .decode-download-dialog {
+        padding: 18px;
+    }
+
+    .decode-dialog-actions > button {
+        flex: 1;
+    }
+}
+
+/* DECODE MESSAGE ATTACHMENT CARDS */
+
+.decode-message-attachments {
+    display: grid;
+    gap: 8px;
+    margin: 7px 0;
+    min-width: 0;
+}
+
+.decode-message-attachment {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid #334155;
+    border-radius: 12px;
+    background: #0d1526;
+    color: #e2e8f0;
+}
+
+.decode-message-file-details {
+    display: grid;
+    gap: 5px;
+    min-width: 0;
+}
+
+.decode-message-filename {
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.decode-message-filesize {
+    font-size: 11px;
+    color: #94a3b8;
+}
+
+.decode-message-file-warning {
+    font-size: 11px;
+    color: #fbbf24;
+}
+
+.decode-message-file-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+.decode-message-file-button {
+    padding: 7px 12px;
+    border: 1px solid #475569;
+    border-radius: 8px;
+    background: #1e293b;
+    color: #c7d2fe;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.decode-message-file-button:hover:not(:disabled) {
+    background: #312e81;
+    border-color: #818cf8;
+}
+
+.decode-message-file-button:disabled {
+    opacity: .6;
+    cursor: wait;
+}
+
+.decode-message-file-button:focus-visible {
+    outline: 2px solid #22d3ee;
+    outline-offset: 2px;
+}
+
+.decode-attachment-preview {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    max-height: 340px;
+    border-radius: 8px;
+    object-fit: contain;
+}
+
+.decode-deleted-message {
+    opacity: .75;
+    font-style: italic;
+}
+
+.decode-edited-label {
+    display: block;
+    margin-top: 4px;
+    text-align: right;
+    font-size: 10px;
+    opacity: .75;
+}
+
+#message-list [hidden] {
+    display: none !important;
+}

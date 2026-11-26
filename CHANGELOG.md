@@ -1,5 +1,20 @@
 # Changelog
 
+## v1.2.0 - Release Candidate
+
+- Added secure Chat media attachments and message actions.
+- Added floating Chat and extended synchronization.
+- Added Community photo posts, comment likes and GIF comments.
+- Added separate private R2 media storage scopes.
+- Added media quotas, request budgets and durable upload reservations.
+- Added media recovery, cleanup and moderation evidence controls.
+- Updated privacy and terms documentation.
+- Removed obsolete NetVibe Control SDK files.
+- Preserved existing centralized malware protection.
+
+Release evidence and documented limitations:
+`docs/releases/v1.2.0/ACCEPTANCE.md`.
+
 All notable DeCode releases are documented here.
 
 DeCode follows Semantic Versioning for published releases.

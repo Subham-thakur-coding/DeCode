@@ -1,6 +1,35 @@
 (() => {
     "use strict";
 
+    const session = window.DecodeChatSession?.create();
+
+    const active = () => (
+        !session || session.isActive()
+    );
+
+    function listen(target, event, callback, options) {
+        if (session) {
+            session.listen(
+                target, event, callback, options
+            );
+        } else {
+            target.addEventListener(
+                event, callback, options
+            );
+        }
+    }
+
+    function observe(observer, target, options) {
+        if (session) {
+            session.observe(
+                observer, target, options
+            );
+        } else {
+            observer.observe(target, options);
+        }
+    }
+
+
     const conversationId = JSON.parse(
         document.getElementById("chat-conversation-id").textContent
     );
@@ -103,6 +132,14 @@
     }
 
     function insertMessage(message) {
+        if (!window.DecodeChatRenderer.acceptMessage(message)) {
+            return;
+        }
+
+        if (window.DecodeChatRenderer.updateExisting(message)) {
+            return;
+        }
+
         if (!message || message.id == null) {
             return;
         }
@@ -177,6 +214,8 @@
         messageActions.append(reportLink, timestamp);
         bubble.append(body, messageActions);
         wrapper.appendChild(bubble);
+
+        window.DecodeChatRenderer.decorate(wrapper, message);
 
         // Insert messages in ascending database ID order.
         // This also handles a late sync result arriving
@@ -474,6 +513,10 @@
             return;
         }
 
+        if (closedByUser) {
+            return;
+        }
+
         status.textContent = reconnectAttempts > 0
             ? "Reconnecting..."
             : "Connecting...";
@@ -481,7 +524,10 @@
         const currentSocket = new WebSocket(socketUrl);
         socket = currentSocket;
 
-        currentSocket.addEventListener("message", (event) => {
+        listen(currentSocket, "message", (event) => {
+            if (!active() || closedByUser) {
+                return;
+            }
             if (currentSocket !== socket) {
                 return;
             }
@@ -506,6 +552,33 @@
                 // including the initial connection.
                 requestMessageSync();
 
+                const visibleIds =
+                    window.DecodeChatRenderer.visibleMessageIds();
+
+                try {
+                    for (
+                        let index = 0;
+                        index < visibleIds.length;
+                        index += 100
+                    ) {
+                        currentSocket.send(JSON.stringify({
+                            type: "message.refresh",
+                            message_ids: visibleIds.slice(
+                                index,
+                                index + 100
+                            )
+                        }));
+                    }
+                } catch {
+                    showError(
+                        "Could not refresh message history. Reconnecting..."
+                    );
+
+                    currentSocket.close();
+                    return;
+                }
+
+
                 if (pendingMessage) {
                     pendingMessage.sent = false;
                     sendPendingMessage();
@@ -518,6 +591,16 @@
 
             } else if (payload.type === "message.ack") {
                 handleAcknowledgement(payload);
+
+            } else if (payload.type === "message.changed") {
+                insertMessage(payload.message);
+
+            } else if (payload.type === "message.refresh.result") {
+                if (Array.isArray(payload.messages)) {
+                    for (const message of payload.messages) {
+                        insertMessage(message);
+                    }
+                }
 
             } else if (payload.type === "message.new") {
                 if (payload.message && payload.message.id != null) {
@@ -546,13 +629,13 @@
             }
         });
 
-        currentSocket.addEventListener("error", () => {
+        listen(currentSocket, "error", () => {
             if (currentSocket === socket) {
                 setConnected(false);
             }
         });
 
-        currentSocket.addEventListener("close", (event) => {
+        listen(currentSocket, "close", (event) => {
             if (currentSocket !== socket) {
                 return;
             }
@@ -604,7 +687,11 @@
         });
     }
 
-    form.addEventListener("submit", (event) => {
+    listen(document, "decode:attachment-saved", event => {
+        insertMessage(event.detail);
+    });
+
+    listen(form, "submit", (event) => {
         event.preventDefault();
 
         if (pendingMessage) {
@@ -646,7 +733,7 @@
         sendPendingMessage();
     });
 
-    input.addEventListener("keydown", (event) => {
+    listen(input, "keydown", (event) => {
         if (
             event.key === "Enter"
             && !event.shiftKey
@@ -657,20 +744,47 @@
         }
     });
 
-    window.addEventListener("pagehide", () => {
+    function disposeDirectChat() {
+        if (closedByUser) {
+            return;
+        }
+
         closedByUser = true;
 
         if (reconnectTimer !== null) {
             window.clearTimeout(reconnectTimer);
+            reconnectTimer = null;
         }
 
         clearAckTimer();
         clearSyncTimer();
 
-        if (socket) {
-            socket.close();
+        const previousSocket = socket;
+
+        socket = null;
+        connected = false;
+        syncInProgress = false;
+        syncRequestedCursor = null;
+
+        input.disabled = true;
+        sendButton.disabled = true;
+
+        if (previousSocket) {
+            previousSocket.close();
         }
-    });
+    }
+
+    listen(window,
+        "pagehide",
+        disposeDirectChat,
+        { once: true }
+    );
+
+    if (window.DecodeChatLifecycle) {
+        window.DecodeChatLifecycle.register(
+            disposeDirectChat
+        );
+    }
 
     scrollToBottom();
     connect();

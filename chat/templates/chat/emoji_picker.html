@@ -1,0 +1,92 @@
+<div class="decode-emoji-picker" data-decode-emoji-picker>
+
+    <button type="button"
+            class="decode-composer-tool"
+            data-emoji-toggle
+            aria-label="Choose an emoji"
+            aria-expanded="false"
+            aria-controls="decode-emoji-panel"
+            title="Choose an emoji">
+        <svg width="23" height="23"
+             viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="1.7"
+             aria-hidden="true">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M8 14a4.5 4.5 0 0 0 8 0"
+                  stroke-linecap="round"></path>
+            <circle cx="9" cy="9" r=".8"
+                    fill="currentColor"></circle>
+            <circle cx="15" cy="9" r=".8"
+                    fill="currentColor"></circle>
+        </svg>
+    </button>
+
+    <section id="decode-emoji-panel"
+             class="decode-emoji-panel"
+             aria-label="Emoji picker"
+             hidden>
+
+        <div class="decode-emoji-heading">
+            <strong>Emojis</strong>
+
+            <button type="button"
+                    data-emoji-close
+                    aria-label="Close emoji picker">
+                &times;
+            </button>
+        </div>
+
+        <div class="decode-emoji-categories"
+             aria-label="Emoji categories">
+
+            <button type="button"
+                    data-emoji-category="smileys"
+                    aria-pressed="true"
+                    aria-label="Smileys">
+                &#128512;
+            </button>
+
+            <button type="button"
+                    data-emoji-category="gestures"
+                    aria-pressed="false"
+                    aria-label="Gestures">
+                &#128077;
+            </button>
+
+            <button type="button"
+                    data-emoji-category="hearts"
+                    aria-pressed="false"
+                    aria-label="Hearts">
+                &#10084;&#65039;
+            </button>
+
+            <button type="button"
+                    data-emoji-category="technology"
+                    aria-pressed="false"
+                    aria-label="Technology">
+                &#128187;
+            </button>
+
+            <button type="button"
+                    data-emoji-category="celebration"
+                    aria-pressed="false"
+                    aria-label="Celebration">
+                &#127881;
+            </button>
+
+        </div>
+
+        <div class="decode-emoji-grid"
+             data-emoji-grid
+             aria-label="Available emojis">
+        </div>
+
+        <p class="decode-emoji-footer">
+            Select an emoji to add it to your message.
+        </p>
+
+    </section>
+
+</div>

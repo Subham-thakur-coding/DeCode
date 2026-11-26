@@ -1,5 +1,4 @@
-
-import json
+from security.bounded_json import loads_bounded_json
 import logging
 
 from channels.db import database_sync_to_async
@@ -18,33 +17,69 @@ from .services import (
 logger = logging.getLogger(__name__)
 
 SYNC_BATCH_SIZE = 100
+MAX_WEBSOCKET_MESSAGE_BYTES = 65536
+MAX_DATABASE_ID = 9223372036854775807
 
 
 class BaseChatConsumer(AsyncJsonWebsocketConsumer):
     conversation_type = None
     group_prefix = None
 
-    async def receive(self, text_data=None, bytes_data=None, **kwargs):
-        """
-        Handle malformed JSON without terminating an otherwise
-        valid WebSocket connection.
-        """
+    async def receive(
+        self,
+        text_data=None,
+        bytes_data=None,
+        **kwargs,
+    ):
+        """Reject invalid payloads before JSON processing."""
+
+        if bytes_data is not None:
+            await self.send_error(
+                "Binary WebSocket messages are not supported."
+            )
+            return
+
+        if not isinstance(text_data, str):
+            await self.send_error(
+                "Invalid JSON message format."
+            )
+            return
+
+        if len(text_data) > MAX_WEBSOCKET_MESSAGE_BYTES:
+            await self.send_error(
+                "WebSocket message is too large."
+            )
+            return
 
         try:
-            await super().receive(
-                text_data=text_data,
-                bytes_data=bytes_data,
-                **kwargs,
-            )
+            encoded_size = len(text_data.encode("utf-8"))
 
-        except (json.JSONDecodeError, UnicodeDecodeError):
+        except UnicodeError:
+            await self.send_error(
+                "Invalid message encoding."
+            )
+            return
+
+        if encoded_size > MAX_WEBSOCKET_MESSAGE_BYTES:
+            await self.send_error(
+                "WebSocket message is too large."
+            )
+            return
+
+        try:
+            content = loads_bounded_json(text_data)
+
+        except (ValueError, UnicodeError, RecursionError):
             logger.warning(
-                "Malformed WebSocket JSON received."
+                "Invalid WebSocket JSON received."
             )
 
             await self.send_error(
                 "Invalid JSON message format."
             )
+            return
+
+        await self.receive_json(content, **kwargs)
 
     async def connect(self):
         self.user = self.scope["user"]
@@ -156,6 +191,7 @@ class BaseChatConsumer(AsyncJsonWebsocketConsumer):
         if event_type not in (
             "message.send",
             "message.sync",
+            "message.refresh",
         ):
             await self.send_error(
                 "Unsupported event type."
@@ -171,6 +207,10 @@ class BaseChatConsumer(AsyncJsonWebsocketConsumer):
 
         if event_type == "message.sync":
             await self.handle_message_sync(content)
+            return
+
+        if event_type == "message.refresh":
+            await self.handle_message_refresh(content)
             return
 
         await self.handle_message_send(content)
@@ -258,6 +298,7 @@ class BaseChatConsumer(AsyncJsonWebsocketConsumer):
         if (
             type(after_id) is not int
             or after_id < 0
+            or after_id > MAX_DATABASE_ID
         ):
             await self.send_error(
                 "Synchronization cursor must be a non-negative integer."
@@ -283,14 +324,165 @@ class BaseChatConsumer(AsyncJsonWebsocketConsumer):
             "has_more": result["has_more"],
         })
 
+    async def handle_message_refresh(self, content):
+        message_ids = content.get("message_ids")
+
+        if (
+            not isinstance(message_ids, list)
+            or not message_ids
+            or len(message_ids) > SYNC_BATCH_SIZE
+            or any(
+                type(value) is not int
+                or value <= 0
+                or value > MAX_DATABASE_ID
+                for value in message_ids
+            )
+        ):
+            await self.send_error(
+                "Provide between 1 and 100 valid message IDs."
+            )
+            return
+
+        message_ids = sorted(set(message_ids))
+
+        result = await self.fetch_message_refresh(message_ids)
+
+        if not result["success"]:
+            await self.send_error(result["error"])
+
+            if result.get("access_denied"):
+                await self.close(code=4403)
+
+            return
+
+        await self.send_json({
+            "type": "message.refresh.result",
+            "messages": result["messages"],
+        })
+
+
+    @database_sync_to_async
+    def fetch_message_refresh(self, message_ids):
+        try:
+            conversation = Conversation.objects.get(
+                pk=self.conversation_id,
+                conversation_type=self.conversation_type,
+            )
+
+            if not can_access_conversation(
+                conversation,
+                self.user,
+            ):
+                return {
+                    "success": False,
+                    "access_denied": True,
+                    "error": "Conversation access denied.",
+                }
+
+            records = (
+                Message.objects
+                .filter(
+                    conversation=conversation,
+                    pk__in=message_ids,
+                )
+                .select_related("sender", "conversation")
+                .order_by("pk")
+            )
+
+            return {
+                "success": True,
+                "messages": [
+                    self.serialize_message(message)
+                    for message in records
+                ],
+            }
+
+        except Conversation.DoesNotExist:
+            return {
+                "success": False,
+                "access_denied": True,
+                "error": "Conversation not found.",
+            }
+
+        except DatabaseError:
+            return {
+                "success": False,
+                "error": "Database temporarily unavailable.",
+            }
+
     async def chat_message(self, event):
+        from .realtime import get_message_change_payload
+
         if not await self.check_permission():
             await self.close(code=4403)
             return
 
+        message_data = event.get("message")
+
+        if not isinstance(message_data, dict):
+            return
+
+        message_id = message_data.get("id")
+
+        if type(message_id) is not int:
+            return
+
+        payload = await database_sync_to_async(
+            get_message_change_payload
+        )(
+            self.conversation_id,
+            self.user,
+            message_id,
+        )
+
+        if payload is None:
+            return
+
         await self.send_json({
             "type": "message.new",
-            "message": event["message"],
+            "message": payload,
+        })
+
+
+    async def chat_message_changed(self, event):
+
+        from .realtime import (
+            ALLOWED_ACTIONS,
+            get_message_change_payload,
+        )
+
+        action = event.get("action")
+        conversation_id = event.get("conversation_id")
+        message_id = event.get("message_id")
+
+        if (
+            action not in ALLOWED_ACTIONS
+            or type(conversation_id) is not int
+            or type(message_id) is not int
+        ):
+            return
+
+        if getattr(self, "group_name", None) not in {
+            f"decode_direct_{conversation_id}",
+            f"decode_group_{conversation_id}",
+        }:
+            return
+
+        payload = await database_sync_to_async(
+            get_message_change_payload
+        )(
+            conversation_id,
+            self.scope["user"],
+            message_id,
+        )
+
+        if payload is None:
+            return
+
+        await self.send_json({
+            "type": "message.changed",
+            "action": action,
+            "message": payload,
         })
 
     async def chat_membership_changed(self, event):
@@ -311,24 +503,26 @@ class BaseChatConsumer(AsyncJsonWebsocketConsumer):
 
     @staticmethod
     def serialize_message(message):
-        sender_name = (
+        from .api_views import serialize_message
+
+        payload = serialize_message(message)
+
+        payload["sender_name"] = (
             message.sender.full_name
             or message.sender.email
         )
 
-        return {
-            "id": message.pk,
-            "conversation_id": message.conversation_id,
-            "sender_id": message.sender_id,
-            "sender_name": sender_name,
-            "body": message.body,
-            "client_message_id": (
-                str(message.client_message_id)
-                if message.client_message_id
-                else None
-            ),
-            "created_at": message.created_at.isoformat(),
-        }
+        payload["client_message_id"] = (
+            str(message.client_message_id)
+            if message.client_message_id
+            else None
+        )
+
+        payload["conversation_id"] = message.conversation_id
+        payload["sender_id"] = message.sender_id
+        payload["created_at"] = message.created_at.isoformat()
+
+        return payload
 
     @database_sync_to_async
     def check_permission(self):

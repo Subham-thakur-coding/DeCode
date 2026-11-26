@@ -16,3 +16,4 @@ tzdata==2026.6
 whitenoise==6.12.0
 certifi==2026.10.23
 PyJWT==2.15.1
+boto3==1.44.12

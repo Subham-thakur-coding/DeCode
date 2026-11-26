@@ -2,7 +2,7 @@ name: DeCode maintenance (approval-gated)
 
 on:
   schedule:
-    - cron: '17 */2 * * *'
+    - cron: '17 */6 * * *'
   workflow_dispatch:
 
 permissions:
@@ -16,7 +16,7 @@ jobs:
   maintenance:
     if: vars.DECODE_MAINTENANCE_ENABLED == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 8
     env:
       DJANGO_DEBUG: 'false'
       DECODE_USE_APPWRITE_STORAGE: 'true'
@@ -45,19 +45,102 @@ jobs:
       DJANGO_EMAIL_USE_SSL: 'false'
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
           python-version: '3.14'
           cache: pip
+
       - name: Install Python dependencies
         run: python -m pip install -r requirements.txt
+
       - name: Verify required configuration is present
         run: |
           python - <<'PYCODE'
           import os
-          required = ('DJANGO_SECRET_KEY', 'DJANGO_ALLOWED_HOSTS', 'POSTGRES_DB', 'POSTGRES_USER', 'POSTGRES_PASSWORD', 'POSTGRES_HOST', 'POSTGRES_PORT', 'REDIS_URL', 'GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET', 'APPWRITE_ENDPOINT', 'APPWRITE_PROJECT_ID', 'APPWRITE_API_KEY', 'APPWRITE_PRIVATE_BUCKET_ID', 'DJANGO_DEFAULT_FROM_EMAIL', 'DJANGO_EMAIL_HOST', 'DJANGO_EMAIL_PORT', 'DJANGO_EMAIL_HOST_USER', 'DJANGO_EMAIL_HOST_PASSWORD')
+
+          required = (
+              'DJANGO_SECRET_KEY',
+              'DJANGO_ALLOWED_HOSTS',
+              'POSTGRES_DB',
+              'POSTGRES_USER',
+              'POSTGRES_PASSWORD',
+              'POSTGRES_HOST',
+              'POSTGRES_PORT',
+              'REDIS_URL',
+              'GITHUB_CLIENT_ID',
+              'GITHUB_CLIENT_SECRET',
+              'APPWRITE_ENDPOINT',
+              'APPWRITE_PROJECT_ID',
+              'APPWRITE_API_KEY',
+              'APPWRITE_PRIVATE_BUCKET_ID',
+              'DJANGO_DEFAULT_FROM_EMAIL',
+              'DJANGO_EMAIL_HOST',
+              'DJANGO_EMAIL_PORT',
+              'DJANGO_EMAIL_HOST_USER',
+              'DJANGO_EMAIL_HOST_PASSWORD',
+          )
+
           if any(not os.environ.get(key) for key in required):
-              raise SystemExit('Maintenance configuration incomplete; no jobs executed.')
+              raise SystemExit(
+                  'Maintenance configuration incomplete; no jobs executed.'
+              )
           PYCODE
-      - name: Run one bounded maintenance pass
-        run: python manage.py process_maintenance_batch --deletion-limit 25 --newsletter-limit 20
+
+      - name: Run existing maintenance without media
+        if: vars.DECODE_MEDIA_MAINTENANCE_ENABLED != 'true'
+        run: |
+          python manage.py process_maintenance_batch             --deletion-limit 25 --newsletter-limit 20
+
+      - name: Run approved combined maintenance
+        if: vars.DECODE_MEDIA_MAINTENANCE_ENABLED == 'true'
+        env:
+          DECODE_R2_ACCOUNT_ID: ${{ secrets.DECODE_R2_ACCOUNT_ID }}
+          DECODE_R2_CHAT_BUCKET: ${{ vars.DECODE_R2_CHAT_BUCKET }}
+          DECODE_R2_CHAT_ACCESS_KEY_ID: ${{ secrets.DECODE_R2_CHAT_ACCESS_KEY_ID }}
+          DECODE_R2_CHAT_SECRET_ACCESS_KEY: ${{ secrets.DECODE_R2_CHAT_SECRET_ACCESS_KEY }}
+          DECODE_R2_COMMUNITY_BUCKET: ${{ vars.DECODE_R2_COMMUNITY_BUCKET }}
+          DECODE_R2_COMMUNITY_ACCESS_KEY_ID: ${{ secrets.DECODE_R2_COMMUNITY_ACCESS_KEY_ID }}
+          DECODE_R2_COMMUNITY_SECRET_ACCESS_KEY: ${{ secrets.DECODE_R2_COMMUNITY_SECRET_ACCESS_KEY }}
+        run: |
+          python - <<'PYCODE'
+          import os
+          import re
+
+          required = (
+              'DECODE_R2_ACCOUNT_ID',
+              'DECODE_R2_CHAT_BUCKET',
+              'DECODE_R2_CHAT_ACCESS_KEY_ID',
+              'DECODE_R2_CHAT_SECRET_ACCESS_KEY',
+              'DECODE_R2_COMMUNITY_BUCKET',
+              'DECODE_R2_COMMUNITY_ACCESS_KEY_ID',
+              'DECODE_R2_COMMUNITY_SECRET_ACCESS_KEY',
+          )
+
+          if any(not os.environ.get(key) for key in required):
+              raise SystemExit(
+                  'Media maintenance configuration incomplete.'
+              )
+
+          if not re.fullmatch(
+              r'[a-f0-9]{32}',
+              os.environ['DECODE_R2_ACCOUNT_ID'],
+          ):
+              raise SystemExit('Invalid R2 account configuration.')
+
+          if os.environ['DECODE_R2_CHAT_BUCKET'] != 'decode-chat-media':
+              raise SystemExit('Unexpected Chat bucket.')
+
+          if os.environ['DECODE_R2_COMMUNITY_BUCKET'] != 'decode-community-media':
+              raise SystemExit('Unexpected Community bucket.')
+
+          if (
+              os.environ['DECODE_R2_CHAT_ACCESS_KEY_ID']
+              == os.environ['DECODE_R2_COMMUNITY_ACCESS_KEY_ID']
+          ):
+              raise SystemExit('Separate R2 credentials are required.')
+
+          print('Media maintenance configuration verified.')
+          PYCODE
+
+          python manage.py process_maintenance_batch             --deletion-limit 25             --newsletter-limit 20             --include-media             --media-limit 5

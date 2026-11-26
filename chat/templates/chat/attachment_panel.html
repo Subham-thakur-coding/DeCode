@@ -1,0 +1,133 @@
+<div id="decode-attachment-panel"
+     class="decode-attachment-panel"
+     hidden>
+
+    <div class="decode-attachment-row">
+
+        <div class="decode-file-icon"
+             aria-hidden="true">
+
+            <svg width="24" height="24"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="1.7">
+
+                <path d="M6 3h8l4 4v14H6z"></path>
+                <path d="M14 3v5h4"></path>
+                <path d="M9 13h6M9 17h6"></path>
+
+            </svg>
+
+        </div>
+
+        <div class="decode-file-details">
+            <strong id="decode-selected-filename"></strong>
+            <span id="decode-selected-filesize"></span>
+        </div>
+
+        <button type="button"
+                id="decode-attachment-remove"
+                class="decode-composer-tool"
+                aria-label="Remove selected attachment">
+            &times;
+        </button>
+
+    </div>
+
+    <p class="decode-attachment-notice">
+        Attachments receive basic file validation, but are
+        not scanned by DeCode's centralized malware scanner.
+    </p>
+
+    <progress id="decode-upload-progress"
+              max="100"
+              value="0"
+              aria-label="Attachment upload progress"
+              hidden>
+    </progress>
+
+    <p id="decode-upload-status"
+       role="status"
+       aria-live="polite">
+    </p>
+
+    <button type="button"
+            id="decode-attachment-upload"
+            class="decode-media-primary"
+            disabled>
+        Send attachment
+    </button>
+
+</div>
+
+<dialog id="decode-download-dialog"
+        class="decode-download-dialog"
+        aria-labelledby="decode-download-title"
+        aria-describedby="decode-download-warning">
+
+    <div class="decode-warning-icon"
+         aria-hidden="true">
+
+        <svg width="28" height="28"
+             viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="1.8"
+             stroke-linecap="round"
+             stroke-linejoin="round">
+
+            <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"></path>
+            <path d="M12 8v5"></path>
+            <circle cx="12" cy="16" r=".5"></circle>
+
+        </svg>
+
+    </div>
+
+    <p class="decode-security-label">
+        DECODE SECURITY
+    </p>
+
+    <h2 id="decode-download-title">
+        Attachment Security Warning
+    </h2>
+
+    <div class="decode-warning-file">
+        <strong id="decode-download-filename"></strong>
+        <span id="decode-download-filesize"></span>
+        <span class="decode-unscanned-label">
+            Not malware scanned
+        </span>
+    </div>
+
+    <p id="decode-download-warning"></p>
+
+    <p class="decode-warning-extra">
+        By continuing, you acknowledge the potential
+        security risks associated with this attachment.
+    </p>
+
+    <p id="decode-download-status"
+       role="status"
+       aria-live="polite">
+    </p>
+
+    <div class="decode-dialog-actions">
+
+        <button type="button"
+                id="decode-download-cancel"
+                class="decode-media-secondary">
+            Cancel
+        </button>
+
+        <button type="button"
+                id="decode-download-confirm"
+                class="decode-media-primary"
+                disabled>
+            Download anyway
+        </button>
+
+    </div>
+
+</dialog>

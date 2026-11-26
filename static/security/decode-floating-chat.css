@@ -1,0 +1,213 @@
+/* DeCode floating direct messaging */
+
+.dfc-root {
+    position: fixed;
+    right: 22px;
+    bottom: 22px;
+    z-index: 70;
+    color: #e2e8f0;
+}
+
+.dfc-root [hidden] {
+    display: none !important;
+}
+
+.dfc-launch {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;
+    padding: 14px 20px;
+    border: 1px solid #818cf8;
+    border-radius: 999px;
+    background: #4338ca;
+    color: white;
+    font-size: 14px;
+    font-weight: 700;
+    box-shadow: 0 10px 35px #0006;
+    cursor: pointer;
+}
+
+.dfc-window {
+    position: absolute;
+    right: 0;
+    bottom: 64px;
+    display: flex;
+    flex-direction: column;
+    width: min(440px, calc(100vw - 44px));
+    height: min(650px, calc(100dvh - 115px));
+    border: 1px solid #334155;
+    border-radius: 18px;
+    background: #0d1526;
+    box-shadow: 0 20px 70px #0009;
+}
+
+.dfc-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px;
+    border-bottom: 1px solid #334155;
+    border-radius: 18px 18px 0 0;
+    background: #172036;
+}
+
+.dfc-header strong {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 14px;
+}
+
+.dfc-header button,
+.dfc-header a {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    border: 1px solid #334155;
+    border-radius: 9px;
+    background: #1e293b;
+    color: #c7d2fe;
+    font-size: 20px;
+    cursor: pointer;
+}
+
+.dfc-root button:focus-visible,
+.dfc-root a:focus-visible,
+.dfc-root input:focus-visible {
+    outline: 2px solid #22d3ee;
+    outline-offset: 2px;
+}
+
+.dfc-directory {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px;
+}
+
+#dfc-search {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    background: #080d19;
+    color: white;
+    font-size: 14px;
+}
+
+.dfc-conversations {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.dfc-conversation {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 12px;
+    border-radius: 10px;
+    text-align: left;
+    color: #e2e8f0;
+    cursor: pointer;
+}
+
+.dfc-conversation:hover {
+    background: #1e293b;
+}
+
+.dfc-avatar {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #312e81;
+    color: #c7d2fe;
+    font-weight: 700;
+}
+
+.dfc-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: 14px;
+}
+
+.dfc-status,
+.dfc-empty {
+    padding: 14px;
+    color: #94a3b8;
+    font-size: 13px;
+}
+
+.dfc-inbox-link {
+    padding: 10px;
+    border-top: 1px solid #334155;
+    color: #a5b4fc;
+    text-align: center;
+    font-size: 12px;
+}
+
+.dfc-panel {
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+    overflow-y: auto;
+}
+
+.dfc-panel .decode-floating-panel {
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.dfc-panel .decode-floating-panel > div:first-child {
+    flex: 1;
+    min-height: 0;
+}
+
+.dfc-panel #message-list {
+    min-height: 160px;
+    max-height: 32dvh;
+    overflow-y: auto;
+}
+
+.dfc-panel #message-form {
+    flex-wrap: wrap;
+}
+
+.dfc-panel #message-input {
+    min-width: 100px;
+}
+
+.dfc-panel #send-button {
+    padding-left: 12px;
+    padding-right: 12px;
+}
+
+@media (max-width: 600px) {
+    .dfc-root {
+        right: 12px;
+        bottom: 12px;
+    }
+
+    .dfc-window {
+        position: fixed;
+        inset: 8px 8px 76px;
+        width: auto;
+        height: auto;
+    }
+
+    .dfc-panel #message-list {
+        max-height: 35dvh;
+    }
+}

@@ -1,7 +1,12 @@
-
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Edit Post | DeCode{% endblock %}
+
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'community/community-ui.css' %}">
+{% endblock %}
 
 {% block content %}
 <section class="min-h-[70vh] bg-[#080D19] px-5 py-12">
@@ -21,7 +26,12 @@
                 Update what you've shared with the DeCode community.
             </p>
 
-            <form method="post" class="mt-8">
+
+<form method="post"
+      enctype="multipart/form-data"
+      class="mt-8"
+      data-community-composer>
+
                 {% csrf_token %}
 
                 <label for="{{ form.content.id_for_label }}"
@@ -29,7 +39,95 @@
                     Post content
                 </label>
 
-                {{ form.content }}
+
+{{ form.content }}
+
+<input type="hidden" name="media_edit" value="1">
+<input type="hidden"
+       name="edit_revision"
+       value="{{ edit_revision }}">
+
+{% for photo_id in edit_photo_ids %}
+    <input type="hidden"
+           name="expected_photo_ids"
+           value="{{ photo_id }}">
+{% endfor %}
+
+{% if photos %}
+    <h2 class="dc-existing-heading">Existing photographs</h2>
+
+    <p class="dc-media-note">
+        Uncheck a photograph to remove it when saving.
+    </p>
+
+    <div class="dc-photo-grid">
+        {% for photo in photos %}
+            <div class="dc-existing-photo">
+                <button type="button"
+                        class="dc-photo-tile"
+                        data-photo-url="{% url 'community:photo_preview' photo_id=photo.pk %}"
+                        aria-label="Expand photograph {{ forloop.counter }}">
+                    <img alt="Existing photograph {{ forloop.counter }}"
+                         hidden>
+                    <span class="dc-photo-placeholder">
+                        Loading photograph...
+                    </span>
+                </button>
+
+                <label class="dc-retain-label">
+                    <input type="checkbox"
+                           name="retained_photo_ids"
+                           value="{{ photo.pk }}"
+                           checked>
+                    Keep photograph
+                </label>
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}
+
+<div class="dc-composer-tools">
+    <label class="dc-tool">
+        <span aria-hidden="true">&#128247;</span>
+        Add photos
+        <input type="file"
+               name="photos"
+               accept="image/jpeg,image/png,image/webp,image/gif"
+               multiple
+               data-community-photos
+               class="dc-file-input">
+    </label>
+
+    <button type="button"
+            class="dc-tool"
+            data-community-emoji
+            aria-expanded="false">
+        <span aria-hidden="true">&#128522;</span>
+        Emoji
+    </button>
+
+    <span class="dc-photo-counter"
+          data-photo-counter>0 / 4 photos</span>
+</div>
+
+<div class="dc-emoji-panel"
+     data-emoji-panel
+     hidden></div>
+
+<div class="dc-selected-photos"
+     data-selected-photos></div>
+
+<p class="dc-form-status"
+   data-community-status
+   role="status"
+   aria-live="polite"></p>
+
+<p class="dc-media-note">
+    Up to four photographs, 5 MB each.
+    Animated images are not supported.
+    Photographs receive basic validation, not malware scanning.
+</p>
+
 
                 {% for error in form.content.errors %}
                     <p class="mt-2 text-sm text-rose-400" role="alert">{{ error }}</p>
@@ -54,4 +152,10 @@
         </div>
     </div>
 </section>
+{% endblock %}
+
+{% block extra_js %}
+
+<script src="{% static 'community/community-ui.js' %}" defer></script>
+
 {% endblock %}

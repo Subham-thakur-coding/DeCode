@@ -3,8 +3,22 @@
 
 {% block title %}{{ conversation.title }} | DeCode{% endblock %}
 
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'security/decode-chat-actions.css' %}">
+<link rel="stylesheet" href="{% static 'security/decode-chat-media.css' %}">
+<link rel="stylesheet" href="{% static 'security/decode-chat-composer.css' %}">
+<link rel="stylesheet" href="{% static 'security/decode-chat-layout.css' %}">
+{% endblock %}
+
 {% block content %}
 <section class="mx-auto max-w-7xl px-4 py-6 sm:px-5 lg:px-8 lg:py-9">
+
+    <a href="{% url 'chat:inbox' %}"
+       class="decode-chat-mobile-back mb-4"
+       aria-label="Back to chats">
+        <span aria-hidden="true">&larr;</span>
+        Back to chats
+    </a>
 
     <div class="mb-5 flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -34,7 +48,9 @@
     </div>
     {% endif %}
 
-    <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+    <div class="decode-chat-group-layout">
+
+        {% include "chat/conversation_sidebar.html" %}
 
         <!-- GROUP MESSAGES -->
         <div class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0D1526]">
@@ -71,7 +87,7 @@
                 role="log"
                 aria-label="Group messages"
                 aria-live="polite"
-                aria-relevant="additions"
+                aria-relevant="additions text"
                 class="flex h-[460px] flex-col gap-4 overflow-y-auto px-4 py-6 sm:px-6"
             >
                 {% for message in chat_messages %}
@@ -124,7 +140,10 @@
                     class="mb-3 hidden rounded-lg border border-rose-400/20 bg-rose-500/10 px-3 py-2 text-xs text-rose-300"
                 ></p>
 
-                <form id="message-form" class="flex items-end gap-3">
+                {% include "chat/attachment_panel.html" %}
+                <form id="message-form" class="flex items-end gap-3 decode-composer">
+                    {% include "chat/emoji_picker.html" %}
+                    {% include "chat/attachment_controls.html" %}
 
                     <label for="message-input" class="sr-only">
                         Group message
@@ -134,7 +153,6 @@
                         id="message-input"
                         rows="2"
                         maxlength="5000"
-                        required
                         disabled
                         placeholder="Message the group..."
                         class="max-h-36 min-h-12 flex-1 resize-none rounded-xl border border-white/10 bg-[#080D19] px-4 py-3 text-sm text-white outline-none placeholder:text-slate-500 focus:border-indigo-400/60 disabled:opacity-50"
@@ -278,11 +296,17 @@
 </section>
 
 {{ conversation.pk|json_script:"chat-conversation-id" }}
+{{ message_hydration|json_script:"decode-chat-message-hydration" }}
 {{ request.user.pk|json_script:"chat-current-user-id" }}
 
 {% endblock %}
 
 {% block extra_js %}
+<script src="{% static 'security/decode-chat-renderer.js' %}" defer></script>
+<script src="{% static 'security/decode-chat-actions.js' %}" defer></script>
+<script src="{% static 'security/decode-chat-media.js' %}" defer></script>
+<script src="{% static 'security/decode-chat-composer.js' %}" defer></script>
+<script src="{% static 'security/decode-chat-layout.js' %}" defer></script>
 <div id="decode-reportUrlTemplate-config" data-report-url="{% url 'moderation:submit_report' target_type='MESSAGE' target_id=0 %}" hidden></div>
 <script src="{% static 'security/decode-group-chat.js' %}" defer></script>
 {% endblock %}

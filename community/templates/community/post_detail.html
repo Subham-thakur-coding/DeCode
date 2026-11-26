@@ -1,8 +1,17 @@
-
 {% extends "base.html" %}
 {% load static %}
 
 {% block title %}Community Post | DeCode{% endblock %}
+
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'community/community-ui.css' %}">
+<link rel="stylesheet" href="{% static 'security/decode-chat-actions.css' %}">
+<link rel="stylesheet" href="{% static 'security/decode-chat-media.css' %}">
+<link rel="stylesheet" href="{% static 'security/decode-chat-composer.css' %}">
+<link rel="stylesheet" href="{% static 'security/decode-chat-layout.css' %}">
+<link rel="stylesheet" href="{% static 'security/decode-floating-chat.css' %}">
+{% endblock %}
 
 {% block content %}
 <section class="min-h-[70vh] bg-[#080D19] px-5 py-12">
@@ -42,6 +51,23 @@
             </div>
 
             <div class="whitespace-pre-wrap break-words text-sm leading-8 text-slate-200 sm:text-base">{{ post.content }}</div>
+
+{% if post.photos.all %}
+<div class="dc-photo-grid">
+    {% for photo in post.photos.all %}
+        <button type="button"
+                class="dc-photo-tile"
+                data-photo-url="{% url 'community:photo_preview' photo_id=photo.pk %}"
+                aria-label="Expand photograph {{ forloop.counter }}">
+            <img alt="Post photograph {{ forloop.counter }}"
+                 loading="eager"
+                 hidden>
+            <span class="dc-photo-placeholder">Loading photograph...</span>
+        </button>
+    {% endfor %}
+</div>
+{% endif %}
+
 
             <div class="mt-8 border-t border-white/10 pt-5">
                 <div class="flex flex-wrap items-center justify-between gap-4">
@@ -124,6 +150,8 @@
 
             {% if request.user.is_authenticated %}
                 <form id="community-comment-form"
+                      data-gif-comment-url="{% url 'community:gif_comment' post_id=post.pk %}"
+                      data-gif-search-url="{% url 'community:gif_search' %}"
                       method="post"
                       action="{% url 'community:create_comment' pk=post.pk %}"
                       class="mb-8">
@@ -135,6 +163,81 @@
                     </label>
 
                     {{ comment_form.content }}
+
+                    <div class="dc-composer-tools">
+                        <button type="button"
+                                class="dc-tool"
+                                id="dc-comment-emoji-toggle"
+                                aria-controls="dc-comment-emojis"
+                                aria-expanded="false">
+                            &#128522; Emoji
+                        </button>
+
+                        <button type="button"
+                                class="dc-tool"
+                                id="dc-comment-gif-toggle"
+                                aria-controls="dc-comment-gif-panel"
+                                aria-expanded="false">
+                            GIF
+                        </button>
+                    </div>
+
+                    <div id="dc-comment-emojis"
+                         class="dc-emoji-panel"
+                         hidden></div>
+
+                    <div id="dc-comment-gif-panel"
+                         class="dc-gif-panel"
+                         hidden>
+                        <div class="dc-gif-heading">
+                            <strong>Choose a GIF</strong>
+                            <span>Powered by KLIPY</span>
+                        </div>
+
+                        <div class="dc-gif-search">
+                            <input type="search"
+                                   id="dc-gif-search-input"
+                                   maxlength="80"
+                                   autocomplete="off"
+                                   aria-label="Search GIFs"
+                                   placeholder="Search GIFs...">
+
+                            <button type="button"
+                                    class="dc-tool"
+                                    id="dc-gif-search-button">
+                                Search
+                            </button>
+
+                            <button type="button"
+                                    class="dc-tool"
+                                    id="dc-gif-trending-button">
+                                Trending
+                            </button>
+                        </div>
+
+                        <p id="dc-gif-status"
+                           role="status"
+                           aria-live="polite">
+                            Choose a trending GIF or search for one.
+                        </p>
+
+                        <div id="dc-gif-results"
+                             class="dc-gif-results"></div>
+                    </div>
+
+                    <div id="dc-selected-gif"
+                         class="dc-selected-gif"
+                         hidden>
+                        <img id="dc-selected-gif-image"
+                             alt="Selected GIF"
+                             referrerpolicy="no-referrer">
+
+                        <button type="button"
+                                class="dc-tool"
+                                id="dc-remove-gif">
+                            Remove GIF
+                        </button>
+                    </div>
 
                     <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
                         <p class="text-xs text-slate-500">
@@ -168,7 +271,8 @@
 
             <div id="community-comments-list"
                  class="space-y-4"
-                 {% if request.user.is_authenticated %}data-comment-report-url-template="{% url 'moderation:submit_report' target_type='COMMENT' target_id=0 %}"{% endif %}>
+                 {% if request.user.is_authenticated %}data-comment-report-url-template="{% url 'moderation:submit_report' target_type='COMMENT' target_id=0 %}"
+                  data-comment-like-url-template="{% url 'community:comment_like' comment_id=0 %}"{% endif %}>
                 {% for comment in comments %}
                     <article data-comment-id="{{ comment.pk }}"
                              class="community-comment rounded-2xl border border-white/[0.07] bg-[#080D19] p-5">
@@ -210,7 +314,34 @@
                                         </time>
                                     </div>
 
-                                    <p class="mt-3 whitespace-pre-wrap break-words text-sm leading-7 text-slate-300">{{ comment.content }}</p>
+                                    {% if comment.content %}
+                                        <p class="mt-3 whitespace-pre-wrap break-words text-sm leading-7 text-slate-300">{{ comment.content }}</p>
+                                    {% endif %}
+
+                                    {% if comment.gif_url %}
+                                        <img class="dc-comment-gif"
+                                             src="{{ comment.gif_url }}"
+                                             alt="GIF comment"
+                                             loading="lazy"
+                                             referrerpolicy="no-referrer">
+                                    {% endif %}
+
+                                    <div class="dc-comment-reactions">
+                                        {% if request.user.is_authenticated %}
+                                            <button type="button"
+                                                    class="dc-comment-like"
+                                                    data-comment-like-url="{% url 'community:comment_like' comment_id=comment.pk %}"
+                                                    aria-pressed="{% if comment.is_liked %}true{% else %}false{% endif %}">
+                                                <span data-comment-like-label>{% if comment.is_liked %}&#9829; Liked{% else %}&#9825; Like{% endif %}</span>
+                                                <span data-comment-like-count>{{ comment.like_count }}</span>
+                                            </button>
+                                        {% else %}
+                                            <a class="dc-comment-like"
+                                               href="{% url 'accounts:login' %}?next={% url 'community:detail' pk=post.pk %}">
+                                                &#9825; Like {{ comment.like_count }}
+                                            </a>
+                                        {% endif %}
+                                    </div>
 
                                     {% if request.user.is_authenticated %}
                                         <a href="{% url 'moderation:submit_report' target_type='COMMENT' target_id=comment.pk %}"
@@ -249,8 +380,16 @@
         </section>
     </div>
 </section>
+{% include "chat/floating_launcher.html" %}
 {% endblock %}
 
 {% block extra_js %}
 <script src="{% static 'community/post-detail.js' %}" defer></script>
+<script src="{% static 'community/klipy-picker.js' %}" defer></script>
+
+<script src="{% static 'community/community-ui.js' %}" defer></script>
+
+<script src="{% static 'security/decode-chat-lifecycle.js' %}" defer></script>
+<script src="{% static 'security/decode-chat-session.js' %}" defer></script>
+<script src="{% static 'security/decode-floating-chat.js' %}" defer></script>
 {% endblock %}

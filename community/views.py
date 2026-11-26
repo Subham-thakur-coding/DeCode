@@ -1,4 +1,3 @@
-
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db import transaction
@@ -58,8 +57,7 @@ def community_restriction_response(*, json_response=False):
 
 
 def published_posts():
-    return (
-        CommunityPost.objects
+    return (CommunityPost.objects
         .filter(status=CommunityPost.Status.PUBLISHED)
         .select_related("author", "author__developer_profile")
         .annotate(
@@ -72,8 +70,7 @@ def published_posts():
                 distinct=True,
             ),
         )
-        .order_by("-created_at", "-id")
-    )
+        .order_by("-created_at", "-id")).prefetch_related("photos")
 
 
 def community_feed(request):
@@ -104,22 +101,78 @@ def community_feed(request):
     )
 
 
+@transaction.non_atomic_requests
 @login_required
 def create_post(request):
+    from django.core.exceptions import (
+        PermissionDenied,
+        ValidationError,
+    )
+
+    from media_security.exceptions import (
+        MediaSecurityError,
+        MediaStorageError,
+    )
+    from media_security.quotas import MediaQuotaError
+
+    from .forms import CommunityPostCreationForm
+    from .post_services import create_community_post
+
     if request.method != "POST":
         return HttpResponseNotAllowed(["POST"])
 
     if community_write_restricted(request.user):
         return community_restriction_response()
 
-    form = CommunityPostForm(request.POST)
+    uploads = request.FILES.getlist("photos")
 
-    if form.is_valid():
-        post = form.save(commit=False)
-        post.author = request.user
-        post.status = CommunityPost.Status.PUBLISHED
-        post.save()
-        return redirect("community:feed")
+    form = CommunityPostCreationForm(
+        request.POST,
+        uploads=uploads,
+    )
+
+    status = 400
+
+    if set(request.FILES.keys()) - {"photos"}:
+        form.is_valid()
+        form.add_error(
+            "content",
+            "Unexpected upload field.",
+        )
+
+    elif form.is_valid():
+        try:
+            create_community_post(
+                user=request.user,
+                content=form.cleaned_data["content"],
+                uploads=uploads,
+            )
+
+        except PermissionDenied:
+            return community_restriction_response()
+
+        except MediaQuotaError:
+            status = 429
+            form.add_error(
+                "content",
+                "Your media upload limit has been reached.",
+            )
+
+        except MediaStorageError:
+            status = 503
+            form.add_error(
+                "content",
+                "Photo storage is temporarily unavailable. Please try again later.",
+            )
+
+        except (ValidationError, MediaSecurityError):
+            form.add_error(
+                "content",
+                "The post or photographs could not be validated.",
+            )
+
+        else:
+            return redirect("community:feed")
 
     paginator = Paginator(published_posts(), 10)
     page_obj = paginator.get_page(1)
@@ -133,7 +186,7 @@ def create_post(request):
         ).values_list("post_id", flat=True)
     )
 
-    return render(
+    response = render(
         request,
         "community/feed.html",
         {
@@ -142,11 +195,25 @@ def create_post(request):
             "post_form": form,
             "liked_post_ids": liked_post_ids,
         },
-        status=400,
+        status=status,
     )
+
+    response["Cache-Control"] = "private, no-store"
+
+    return response
 
 
 def post_detail(request, pk):
+
+    from django.db.models import (
+        BooleanField,
+        Exists,
+        OuterRef,
+        Value,
+    )
+
+    from .models import CommentLike
+
     post = get_object_or_404(
         published_posts(),
         pk=pk,
@@ -155,6 +222,7 @@ def post_detail(request, pk):
     is_liked = False
 
     if request.user.is_authenticated:
+
         is_liked = PostLike.objects.filter(
             post=post,
             user=request.user,
@@ -166,9 +234,35 @@ def post_detail(request, pk):
             post=post,
             status=PostComment.Status.PUBLISHED,
         )
-        .select_related("author", "author__developer_profile")
+        .select_related(
+            "author",
+            "author__developer_profile",
+        )
+        .annotate(
+            like_count=Count("likes", distinct=True)
+        )
         .order_by("created_at", "id")
     )
+
+    if request.user.is_authenticated:
+
+        comments = comments.annotate(
+            is_liked=Exists(
+                CommentLike.objects.filter(
+                    comment_id=OuterRef("pk"),
+                    user_id=request.user.pk,
+                )
+            )
+        )
+
+    else:
+
+        comments = comments.annotate(
+            is_liked=Value(
+                False,
+                output_field=BooleanField(),
+            )
+        )
 
     return render(
         request,
@@ -182,8 +276,25 @@ def post_detail(request, pk):
     )
 
 
+@transaction.non_atomic_requests
 @login_required
 def edit_post(request, pk):
+
+    from django.core.exceptions import (
+        PermissionDenied,
+        ValidationError,
+    )
+    from django.utils.dateparse import parse_datetime
+
+    from media_security.exceptions import (
+        MediaSecurityError,
+        MediaStorageError,
+    )
+    from media_security.quotas import MediaQuotaError
+
+    from .forms import CommunityPostCreationForm
+    from .post_editing import edit_community_post
+
     post = get_object_or_404(
         CommunityPost,
         pk=pk,
@@ -191,34 +302,207 @@ def edit_post(request, pk):
         status=CommunityPost.Status.PUBLISHED,
     )
 
-    if request.method == "POST":
-        if community_write_restricted(request.user):
-            return community_restriction_response()
+    if request.method not in ("GET", "POST"):
+        return HttpResponseNotAllowed(["GET", "POST"])
 
-        form = CommunityPostForm(request.POST, instance=post)
+    photos = list(
+        post.photos.order_by("position", "pk")
+    )
 
-        if form.is_valid():
-            form.save()
-            return redirect("community:detail", pk=post.pk)
+    photo_ids = [photo.pk for photo in photos]
 
-        return render(
-            request,
-            "community/post_edit.html",
-            {"post": post, "form": form},
-            status=400,
+    context = {
+        "post": post,
+        "photos": photos,
+        "edit_revision": post.updated_at.isoformat(),
+        "edit_photo_ids": photo_ids,
+    }
+
+    if request.method == "GET":
+
+        context["form"] = CommunityPostCreationForm(
+            initial={"content": post.content},
+            uploads=photos,
         )
 
-    form = CommunityPostForm(instance=post)
+        response = render(
+            request,
+            "community/post_edit.html",
+            context,
+        )
 
-    return render(
+        response["Cache-Control"] = "private, no-store"
+
+        return response
+
+    if community_write_restricted(request.user):
+        return community_restriction_response()
+
+    uploads = request.FILES.getlist("photos")
+
+    form = CommunityPostCreationForm(
+        request.POST,
+        uploads=uploads,
+    )
+
+    context["form"] = form
+
+    status = 400
+
+    def parse_ids(name):
+
+        values = request.POST.getlist(name)
+
+        if len(values) > 4:
+            raise ValidationError("Too many photograph IDs.")
+
+        result = []
+
+        for value in values:
+
+            if (
+                not value.isascii()
+                or not value.isdigit()
+                or len(value) > 19
+            ):
+                raise ValidationError("Invalid photograph ID.")
+
+            number = int(value)
+
+            if not 0 < number <= 2**63 - 1:
+                raise ValidationError("Invalid photograph ID.")
+
+            result.append(number)
+
+        return result
+
+    try:
+
+        if set(request.FILES.keys()) - {"photos"}:
+            raise ValidationError("Unexpected upload field.")
+
+        media_request = (
+            bool(uploads)
+            or bool(photos)
+            or "media_edit" in request.POST
+            or "edit_revision" in request.POST
+            or "retained_photo_ids" in request.POST
+            or "expected_photo_ids" in request.POST
+        )
+
+        if media_request:
+
+            if request.POST.getlist("media_edit") != ["1"]:
+                raise ValidationError(
+                    "Reload the photograph editing form."
+                )
+
+            revisions = request.POST.getlist("edit_revision")
+
+            if len(revisions) != 1 or len(revisions[0]) > 64:
+                raise ValidationError("Invalid post revision.")
+
+            try:
+                revision = parse_datetime(revisions[0])
+            except (ValueError, OverflowError):
+                raise ValidationError("Invalid post revision.")
+
+            if revision is None:
+                raise ValidationError("Invalid post revision.")
+
+            expected_ids = parse_ids("expected_photo_ids")
+            retained_ids = parse_ids("retained_photo_ids")
+
+        else:
+
+            # Compatibility with the existing text-only form.
+            revision = post.updated_at
+            expected_ids = photo_ids
+            retained_ids = photo_ids
+
+        # Retained photographs count as content.
+        form = CommunityPostCreationForm(
+            request.POST,
+            uploads=[
+                *uploads,
+                *[
+                    photo
+                    for photo in photos
+                    if photo.pk in retained_ids
+                ],
+            ],
+        )
+
+        context["form"] = form
+
+        if form.is_valid():
+
+            edit_community_post(
+                user=request.user,
+                post_id=post.pk,
+                content=form.cleaned_data["content"],
+                retained_photo_ids=retained_ids,
+                expected_updated_at=revision,
+                expected_photo_ids=expected_ids,
+                uploads=uploads,
+            )
+
+            return redirect(
+                "community:detail",
+                pk=post.pk,
+            )
+
+    except PermissionDenied:
+
+        return community_restriction_response()
+
+    except MediaQuotaError:
+
+        status = 429
+
+        form.add_error(
+            "content",
+            "Your media upload limit has been reached.",
+        )
+
+    except MediaStorageError:
+
+        status = 503
+
+        form.add_error(
+            "content",
+            "Photo storage is temporarily unavailable.",
+        )
+
+    except (ValidationError, MediaSecurityError):
+
+        form.add_error(
+            "content",
+            "The edit could not be validated. Reload the post and try again.",
+        )
+
+    response = render(
         request,
         "community/post_edit.html",
-        {"post": post, "form": form},
+        context,
+        status=status,
     )
+
+    response["Cache-Control"] = "private, no-store"
+
+    return response
 
 
 @login_required
 def delete_post(request, pk):
+
+    from django.core.exceptions import (
+        PermissionDenied,
+        ValidationError,
+    )
+
+    from .post_deletion import delete_community_post
+
     post = get_object_or_404(
         CommunityPost,
         pk=pk,
@@ -227,6 +511,7 @@ def delete_post(request, pk):
     )
 
     if request.method == "GET":
+
         return render(
             request,
             "community/post_delete.html",
@@ -239,7 +524,25 @@ def delete_post(request, pk):
     if community_write_restricted(request.user):
         return community_restriction_response()
 
-    post.delete()
+    try:
+
+        delete_community_post(
+            user=request.user,
+            post_id=post.pk,
+        )
+
+    except PermissionDenied:
+
+        return community_restriction_response()
+
+    except ValidationError:
+
+        return HttpResponse(
+            "The post could not be deleted safely. Please try again later.",
+            status=409,
+            content_type="text/plain; charset=utf-8",
+        )
+
     return redirect("community:feed")
 
 
@@ -376,3 +679,56 @@ def delete_comment(request, pk, comment_id):
             ).count(),
         }
     )
+
+
+def photo_preview(request, photo_id):
+
+    from django.http import Http404
+
+    from media_security.exceptions import (
+        MediaSecurityError,
+        MediaStorageError,
+    )
+
+    from .photo_access import authorize_public_photo
+
+    if request.method != "GET":
+
+        response = HttpResponseNotAllowed(["GET"])
+
+    else:
+
+        try:
+
+            result = authorize_public_photo(
+                photo_id=photo_id
+            )
+
+            response = JsonResponse(
+                {"success": True, **result}
+            )
+
+        except Http404:
+
+            response = JsonResponse(
+                {
+                    "success": False,
+                    "error": "Photograph not found.",
+                },
+                status=404,
+            )
+
+        except (MediaStorageError, MediaSecurityError):
+
+            response = JsonResponse(
+                {
+                    "success": False,
+                    "error": "Photograph temporarily unavailable.",
+                },
+                status=503,
+            )
+
+    response["Cache-Control"] = "private, no-store"
+    response["X-Content-Type-Options"] = "nosniff"
+
+    return response

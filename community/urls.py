@@ -1,4 +1,3 @@
-
 from django.urls import path
 
 from . import views
@@ -30,5 +29,40 @@ urlpatterns = [
         "posts/<int:pk>/comments/<int:comment_id>/delete/",
         views.delete_comment,
         name="delete_comment",
+    ),
+]
+
+
+urlpatterns += [
+    path(
+        "photos/<int:photo_id>/preview/",
+        views.photo_preview,
+        name="photo_preview",
+    ),
+]
+
+
+from . import comment_api
+
+urlpatterns += [
+    path(
+        "comments/<int:comment_id>/like/",
+        comment_api.comment_like,
+        name="comment_like",
+    ),
+    path(
+        "posts/<int:post_id>/comments/gif/",
+        comment_api.gif_comment,
+        name="gif_comment",
+    ),
+]
+
+from . import klipy_api
+
+urlpatterns += [
+    path(
+        "gifs/search/",
+        klipy_api.gif_search,
+        name="gif_search",
     ),
 ]

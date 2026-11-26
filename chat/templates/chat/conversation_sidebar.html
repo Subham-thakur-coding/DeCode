@@ -1,0 +1,135 @@
+<aside class="decode-chat-sidebar" aria-label="Conversations">
+
+    <div class="decode-chat-sidebar-heading">
+        <div>
+            <p class="decode-chat-eyebrow">DECODE MESSAGES</p>
+            <h2>Chats</h2>
+        </div>
+
+        <a href="{% url 'chat:inbox' %}#connected-developers"
+           class="decode-chat-icon-button"
+           aria-label="New conversation"
+           title="New conversation">+</a>
+    </div>
+
+    <div class="decode-chat-search">
+        <label for="decode-conversation-search" class="sr-only">
+            Search conversations
+        </label>
+        <input id="decode-conversation-search"
+               type="search"
+               placeholder="Search conversations..."
+               autocomplete="off"
+               maxlength="150">
+    </div>
+
+    <div class="decode-chat-filters"
+         role="group"
+         aria-label="Conversation filters">
+        <button type="button" data-chat-filter="all"
+                aria-pressed="true">All</button>
+        <button type="button" data-chat-filter="direct"
+                aria-pressed="false">Direct</button>
+        <button type="button" data-chat-filter="group"
+                aria-pressed="false">Groups</button>
+    </div>
+
+    <nav class="decode-chat-conversations"
+         aria-label="Recent conversations">
+
+        {% for item in unified_conversations %}
+
+        {% if item.kind == "direct" %}
+        <a href="{% url 'chat:direct' item.conversation.pk %}"
+        {% else %}
+        <a href="{% url 'chat:group_detail' item.conversation.pk %}"
+        {% endif %}
+           data-chat-kind="{{ item.kind }}"
+           data-chat-conversation-id="{{ item.conversation.pk }}"
+           {% if item.kind == "direct" %}
+           data-chat-search="{{ item.other_user.full_name }} {{ item.other_user.developer_profile.username|default:'' }}"
+           {% else %}
+           data-chat-search="{{ item.conversation.title }}"
+           {% endif %}
+           class="decode-chat-conversation"
+           {% if item.conversation.pk == conversation.pk %}
+           aria-current="page"
+           {% endif %}>
+
+            {% if item.kind == "direct" %}
+            <span class="decode-chat-avatar">
+                {% if item.other_user.developer_profile.avatar %}
+                <img src="{{ item.other_user.developer_profile.avatar.url }}"
+                     alt="" loading="lazy">
+                {% else %}
+                {{ item.other_user.full_name|default:item.other_user.email|first|upper }}
+                {% endif %}
+            </span>
+            {% else %}
+            <span class="decode-chat-avatar decode-chat-group-avatar"
+                  aria-hidden="true">#</span>
+            {% endif %}
+
+            <span class="decode-chat-conversation-content">
+
+                <span class="decode-chat-conversation-top">
+                    <strong data-chat-name>
+                        {% if item.kind == "direct" %}
+                        {{ item.other_user.full_name|default:item.other_user.developer_profile.username|default:item.other_user.email }}
+                        {% else %}
+                        {{ item.conversation.title }}
+                        {% endif %}
+                    </strong>
+
+                    <time datetime="{{ item.conversation.updated_at|date:'c' }}">
+                        {{ item.conversation.updated_at|date:"M d" }}
+                    </time>
+                </span>
+
+                <span class="decode-chat-preview">
+                    {% if item.latest_message %}
+                        {% if item.latest_message.deleted_at %}
+                            Message deleted
+                        {% elif item.latest_message.body %}
+                            {{ item.latest_message.body|truncatechars:65 }}
+                        {% elif item.latest_message.has_attachment %}
+                            Attachment
+                        {% else %}
+                            Message
+                        {% endif %}
+                    {% else %}
+                        Start a conversation
+                    {% endif %}
+                </span>
+
+                {% if item.kind == "group" %}
+                <span class="decode-chat-kind-label">Group</span>
+                {% endif %}
+
+            </span>
+        </a>
+
+        {% endfor %}
+
+        <p id="decode-chat-no-results"
+           class="decode-chat-empty"
+           role="status"
+           {% if unified_conversations %}hidden{% endif %}>
+            No matching conversations.
+        </p>
+
+    </nav>
+
+    <div class="decode-chat-sidebar-footer">
+        <a href="{% url 'chat:group_create' %}">
+            + Create a group
+        </a>
+        <a href="{% url 'chat:inbox' %}#connected-developers">
+            Find connected developers
+        </a>
+        <a href="{% url 'chat:group_list' %}">
+            View all groups
+        </a>
+    </div>
+
+</aside>

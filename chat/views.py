@@ -153,6 +153,107 @@ def get_group_conversation_items(user):
     )
 
 
+
+# DECODE v1.2.0 unified conversation list
+def get_unified_conversation_items(user, direct_items, groups):
+    """Combine authorized conversations without per-row message queries."""
+    groups = list(groups)
+
+    group_ids = [group.pk for group in groups]
+
+    latest_group_messages = {}
+
+    if group_ids:
+        latest_pk = (
+            Message.objects.filter(
+                conversation_id=OuterRef("pk")
+            )
+            .order_by("-created_at", "-pk")
+            .values("pk")[:1]
+        )
+
+        latest_ids = (
+            Conversation.objects.filter(pk__in=group_ids)
+            .annotate(_latest_pk=Subquery(latest_pk))
+            .exclude(_latest_pk__isnull=True)
+            .values_list("_latest_pk", flat=True)
+        )
+
+        latest_group_messages = {
+            message.conversation_id: message
+            for message in Message.objects.filter(
+                pk__in=latest_ids
+            )
+        }
+
+    items = []
+
+    for item in direct_items:
+        items.append({
+            "kind": "direct",
+            "conversation": item["conversation"],
+            "other_user": item["other_user"],
+            "latest_message": item["latest_message"],
+        })
+
+    for group in groups:
+        items.append({
+            "kind": "group",
+            "conversation": group,
+            "other_user": None,
+            "latest_message": latest_group_messages.get(group.pk),
+        })
+
+    items.sort(
+        key=lambda item: (
+            item["conversation"].updated_at,
+            item["conversation"].pk,
+        ),
+        reverse=True,
+    )
+
+    return items
+
+
+def get_chat_navigation_context(user):
+    direct_items = get_direct_conversation_items(user)
+    groups = list(get_group_conversation_items(user))
+
+    return {
+        "conversation_items": direct_items,
+        "group_conversations": groups,
+        "unified_conversations": get_unified_conversation_items(
+            user,
+            direct_items,
+            groups,
+        ),
+    }
+
+
+def get_message_hydration(messages):
+    from django.db.models import Prefetch
+    from django.db.models import prefetch_related_objects
+    from .models import MessageAttachment
+    from .api_views import serialize_message
+
+    prefetch_related_objects(
+        messages,
+        Prefetch(
+            "attachments",
+            queryset=MessageAttachment.objects.filter(
+                deleted_at__isnull=True,
+                reservation__state="STORED",
+            ).order_by("pk"),
+            to_attr="_decode_active_attachments",
+        ),
+    )
+
+    return [
+        serialize_message(message)
+        for message in messages
+    ]
+
+
 def get_recent_messages(conversation):
     recent_messages = list(
         Message.objects.filter(conversation=conversation)
@@ -188,13 +289,8 @@ def inbox(request):
         request,
         "chat/inbox.html",
         {
-            "conversation_items": get_direct_conversation_items(
-                request.user
-            ),
+            **get_chat_navigation_context(request.user),
             "connected_developers": get_connected_developers(
-                request.user
-            ),
-            "group_conversations": get_group_conversation_items(
                 request.user
             ),
         },
@@ -247,16 +343,17 @@ def direct_chat(request, conversation_id):
         else conversation.user_low
     )
 
+    chat_messages = get_recent_messages(conversation)
+
     return render(
         request,
         "chat/direct.html",
         {
             "conversation": conversation,
             "other_user": other_user,
-            "chat_messages": get_recent_messages(conversation),
-            "conversation_items": get_direct_conversation_items(
-                request.user
-            ),
+            "chat_messages": chat_messages,
+            "message_hydration": get_message_hydration(chat_messages),
+            **get_chat_navigation_context(request.user),
         },
     )
 
@@ -383,12 +480,16 @@ def group_detail(request, conversation_id):
             if developer.pk not in member_ids
         ]
 
+    chat_messages = get_recent_messages(conversation)
+
     return render(
         request,
         "chat/group_detail.html",
         {
             "conversation": conversation,
-            "chat_messages": get_recent_messages(conversation),
+            "chat_messages": chat_messages,
+            "message_hydration": get_message_hydration(chat_messages),
+            **get_chat_navigation_context(request.user),
             "memberships": memberships,
             "is_owner": is_owner,
             "available_invites": available_invites,

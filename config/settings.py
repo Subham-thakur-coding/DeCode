@@ -189,6 +189,7 @@ MIDDLEWARE = [
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
+    "security.media_request_limits.MediaRequestLimitsMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "allauth.account.middleware.AccountMiddleware",
@@ -790,3 +791,15 @@ else:
             },
         },
     }
+
+
+# DeCode v1.2.0 independent media security.
+INSTALLED_APPS += [
+    "media_security.apps.MediaSecurityConfig",
+]
+
+# DeCode v1.2.0: prevent raw HTTP client logs from exposing
+# provider credentials and signed media URLs.
+from security.http_logging import build_http_logging_config
+
+LOGGING = build_http_logging_config()

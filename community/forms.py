@@ -1,4 +1,3 @@
-
 from django import forms
 
 from .models import CommunityPost, PostComment
@@ -77,3 +76,40 @@ class PostCommentForm(forms.ModelForm):
             )
 
         return content
+
+
+class CommunityPostCreationForm(forms.Form):
+    """Creation input; final validation belongs to the service."""
+
+    content = forms.CharField(
+        required=False,
+        max_length=5000,
+        strip=True,
+        widget=CommunityPostForm._meta.widgets["content"],
+    )
+
+    def __init__(self, *args, uploads=(), **kwargs):
+        super().__init__(*args, **kwargs)
+        self.uploads = tuple(uploads)
+
+    def clean(self):
+        cleaned = super().clean()
+
+        from media_security.policy import MAX_COMMUNITY_PHOTOS
+
+        if len(self.uploads) > MAX_COMMUNITY_PHOTOS:
+            raise forms.ValidationError(
+                "A post cannot contain more than four photographs."
+            )
+
+        if (
+            "content" not in self.errors
+            and not cleaned.get("content")
+            and not self.uploads
+        ):
+            self.add_error(
+                "content",
+                "A post must contain text or photographs.",
+            )
+
+        return cleaned
