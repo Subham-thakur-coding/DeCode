@@ -113,29 +113,22 @@ def get_direct_conversation_items(user):
 
 
 def get_connected_developers(user):
-    connections = (
-        Connection.objects.filter(
-            Q(sender=user) | Q(receiver=user),
-            status=Connection.Status.ACCEPTED,
-        )
-        .select_related("sender", "receiver")
+    """Retrieve active accepted connections in one SQL query."""
+    outgoing = Connection.objects.filter(
+        sender_id=user.pk,
+        receiver_id=OuterRef("pk"),
+        status=Connection.Status.ACCEPTED,
     )
 
-    connected_ids = set()
-
-    for connection in connections:
-        other_id = (
-            connection.receiver_id
-            if connection.sender_id == user.pk
-            else connection.sender_id
-        )
-        connected_ids.add(other_id)
+    incoming = Connection.objects.filter(
+        receiver_id=user.pk,
+        sender_id=OuterRef("pk"),
+        status=Connection.Status.ACCEPTED,
+    )
 
     return (
-        User.objects.filter(
-            pk__in=connected_ids,
-            is_active=True,
-        )
+        User.objects.filter(is_active=True)
+        .filter(Exists(outgoing) | Exists(incoming))
         .select_related("developer_profile")
         .order_by("first_name", "email")
     )

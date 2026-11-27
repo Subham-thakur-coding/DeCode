@@ -389,6 +389,9 @@ class BaseChatConsumer(AsyncJsonWebsocketConsumer):
                 .order_by("pk")
             )
 
+            records = list(records)
+            self.prefetch_active_message_attachments(records)
+
             return {
                 "success": True,
                 "messages": [
@@ -500,6 +503,24 @@ class BaseChatConsumer(AsyncJsonWebsocketConsumer):
             "type": "error",
             "message": message,
         })
+
+    @staticmethod
+    def prefetch_active_message_attachments(messages):
+        from django.db.models import Prefetch
+        from django.db.models import prefetch_related_objects
+        from .models import MessageAttachment
+
+        prefetch_related_objects(
+            messages,
+            Prefetch(
+                "attachments",
+                queryset=MessageAttachment.objects.filter(
+                    deleted_at__isnull=True,
+                    reservation__state="STORED",
+                ).order_by("pk"),
+                to_attr="_decode_active_attachments",
+            ),
+        )
 
     @staticmethod
     def serialize_message(message):
@@ -620,6 +641,8 @@ class BaseChatConsumer(AsyncJsonWebsocketConsumer):
 
             has_more = len(records) > SYNC_BATCH_SIZE
             page = records[:SYNC_BATCH_SIZE]
+
+            self.prefetch_active_message_attachments(page)
 
             messages = [
                 self.serialize_message(message)

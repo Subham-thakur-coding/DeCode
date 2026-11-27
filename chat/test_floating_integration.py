@@ -332,3 +332,82 @@ class FloatingChatIntegrationTests(TestCase):
             response,
             'id="decode-floating-chat"',
         )
+
+
+from django.test import TestCase as V122TestCase
+
+
+class V122QueryRegressionTests(V122TestCase):
+    def test_websocket_query_scaling_and_attachment_payload(self):
+        import inspect
+        from django.contrib.auth import get_user_model
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from django.utils import timezone
+        from connections.models import Connection
+        from chat.models import Message, MessageAttachment
+        from chat.services import get_or_create_direct_conversation
+        from chat.consumers import DirectChatConsumer
+        from media_security.models import MediaReservation
+        from media_security.validators import validate_upload
+        from media_security.quotas import reserve_upload, mark_stored
+        User = get_user_model()
+        actor = User.objects.create_user(email="query-a@example.invalid", password=None, is_email_verified=True)
+        peer = User.objects.create_user(email="query-b@example.invalid", password=None, is_email_verified=True)
+        Connection.objects.create(sender=actor, receiver=peer, status=Connection.Status.ACCEPTED)
+        conversation, _ = get_or_create_direct_conversation(actor, peer)
+        messages = [Message.objects.create(conversation=conversation, sender=actor if i % 2 == 0 else peer, body=f"Query regression {i}") for i in range(50)]
+        ids = [m.pk for m in messages]
+        media = validate_upload(SimpleUploadedFile("notes.txt", b"Synthetic attachment test"), "CHAT")
+        for i, state in enumerate(("STORED", "STORED", "RESERVED", "CLEANUP")):
+            reservation = reserve_upload(messages[i].sender, "CHAT", media)
+            mark_stored(reservation.pk)
+            reservation.refresh_from_db()
+            Message.objects.filter(pk=ids[i]).update(has_attachment=True)
+            attachment = MessageAttachment.objects.create(message_id=ids[i], reservation=reservation, filename=media.filename, size=media.size, sha256=media.sha256, content_type=media.content_type, is_image=media.is_image)
+            if i == 1:
+                MessageAttachment.objects.filter(pk=attachment.pk).update(deleted_at=timezone.now())
+            MediaReservation.objects.filter(pk=reservation.pk).update(state=state)
+        consumer = DirectChatConsumer()
+        consumer.user = actor
+        consumer.conversation_id = conversation.pk
+        refresh = inspect.unwrap(DirectChatConsumer.fetch_message_refresh)
+        sync = inspect.unwrap(DirectChatConsumer.fetch_messages_after)
+        expected = [consumer.serialize_message(m) for m in Message.objects.filter(pk__in=ids).select_related("sender").order_by("pk")]
+        self.assertEqual(len(expected[0]["attachments"]), 1)
+        self.assertTrue(all(not expected[i]["attachments"] for i in (1, 2, 3)))
+        for size in (1, 10, 50):
+            with self.subTest(size=size):
+                with self.assertNumQueries(4):
+                    result = refresh(consumer, ids[:size])
+                self.assertTrue(result["success"])
+                self.assertEqual(result["messages"], expected[:size])
+                with self.assertNumQueries(4):
+                    result = sync(consumer, 0 if size == 50 else ids[49-size])
+                self.assertTrue(result["success"])
+                self.assertEqual(result["messages"], expected[-size:])
+
+    def test_recovery_inspection_query_budget(self):
+        from datetime import timedelta
+        from unittest.mock import patch
+        from django.contrib.auth import get_user_model
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from django.utils import timezone
+        from media_security.models import MediaReservation
+        from media_security.recovery import inspect_media_recovery
+        from media_security.validators import validate_upload
+        from media_security.quotas import reserve_upload, mark_stored
+        now = timezone.now()
+        with self.assertNumQueries(1):
+            empty = inspect_media_recovery()
+        self.assertEqual(empty, dict(reserved=0, stored=0, cleanup=0, released=0, stale_reserved=0, eligible_cleanup=0))
+        owner = get_user_model().objects.create_user(email="recovery-query@example.invalid", password=None, is_email_verified=True)
+        media = validate_upload(SimpleUploadedFile("notes.txt", b"Synthetic attachment test"), "CHAT")
+        cutoff = now - timedelta(minutes=15)
+        for i, state in enumerate(("STORED", "STORED", "RESERVED", "CLEANUP", "RELEASED", "RESERVED", "CLEANUP")):
+            reservation = reserve_upload(owner, "CHAT", media)
+            mark_stored(reservation.pk)
+            MediaReservation.objects.filter(pk=reservation.pk).update(state=state, updated_at=cutoff if i % 2 == 0 else now)
+        with patch("media_security.recovery.timezone.now", return_value=now):
+            with self.assertNumQueries(1):
+                actual = inspect_media_recovery()
+        self.assertEqual(actual, dict(reserved=2, stored=2, cleanup=2, released=1, stale_reserved=1, eligible_cleanup=1))

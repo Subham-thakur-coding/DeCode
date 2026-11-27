@@ -16,6 +16,7 @@ MIN_CLEANUP_AGE_MINUTES = 15
 
 
 def inspect_media_recovery():
+    from django.db.models import Count, Q
 
     now = timezone.now()
 
@@ -23,35 +24,46 @@ def inspect_media_recovery():
         minutes=MIN_CLEANUP_AGE_MINUTES
     )
 
-    queryset = MediaReservation.objects.all()
-
-    return {
-        "reserved": queryset.filter(
-            state=MediaReservation.State.RESERVED,
-        ).count(),
-
-        "stored": queryset.filter(
-            state=MediaReservation.State.STORED,
-        ).count(),
-
-        "cleanup": queryset.filter(
-            state=MediaReservation.State.CLEANUP,
-        ).count(),
-
-        "released": queryset.filter(
-            state=MediaReservation.State.RELEASED,
-        ).count(),
-
-        "stale_reserved": queryset.filter(
-            state=MediaReservation.State.RESERVED,
-            updated_at__lte=cutoff,
-        ).count(),
-
-        "eligible_cleanup": queryset.filter(
-            state=MediaReservation.State.CLEANUP,
-            updated_at__lte=cutoff,
-        ).count(),
-    }
+    return MediaReservation.objects.aggregate(
+        reserved=Count(
+            "pk",
+            filter=Q(
+                state=MediaReservation.State.RESERVED,
+            ),
+        ),
+        stored=Count(
+            "pk",
+            filter=Q(
+                state=MediaReservation.State.STORED,
+            ),
+        ),
+        cleanup=Count(
+            "pk",
+            filter=Q(
+                state=MediaReservation.State.CLEANUP,
+            ),
+        ),
+        released=Count(
+            "pk",
+            filter=Q(
+                state=MediaReservation.State.RELEASED,
+            ),
+        ),
+        stale_reserved=Count(
+            "pk",
+            filter=Q(
+                state=MediaReservation.State.RESERVED,
+                updated_at__lte=cutoff,
+            ),
+        ),
+        eligible_cleanup=Count(
+            "pk",
+            filter=Q(
+                state=MediaReservation.State.CLEANUP,
+                updated_at__lte=cutoff,
+            ),
+        ),
+    )
 
 
 def recover_pending_cleanup(

@@ -359,11 +359,7 @@ def remove_group_member(conversation, owner, member):
 
 
 def can_access_conversation(conversation, user):
-    """
-    Preserve existing read access and membership rules.
-
-    CHAT restrictions block writing, not viewing history.
-    """
+    """Verify current database state and existing read permissions."""
     if (
         not user
         or not user.is_authenticated
@@ -372,20 +368,14 @@ def can_access_conversation(conversation, user):
     ):
         return False
 
-    if not User.objects.filter(
-        pk=user.pk,
-        is_active=True,
-    ).exists():
-        return False
-
-    if not ConversationMember.objects.filter(
+    membership = ConversationMember.objects.filter(
         conversation=conversation,
         user_id=user.pk,
-    ).exists():
-        return False
+        user__is_active=True,
+    )
 
     if conversation.conversation_type == Conversation.Type.GROUP:
-        return True
+        return membership.exists()
 
     if conversation.conversation_type != Conversation.Type.DIRECT:
         return False
@@ -396,12 +386,18 @@ def can_access_conversation(conversation, user):
     ):
         return False
 
-    return Connection.objects.filter(
+    from django.db.models import Exists
+
+    accepted_connection = Connection.objects.filter(
         user_low_id=conversation.user_low_id,
         user_high_id=conversation.user_high_id,
         status=Connection.Status.ACCEPTED,
         user_low__is_active=True,
         user_high__is_active=True,
+    )
+
+    return membership.filter(
+        Exists(accepted_connection)
     ).exists()
 
 
