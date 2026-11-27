@@ -1,563 +1,969 @@
-
 {% extends "base.html" %}
+{% load static %}
 
-{% block title %}DeCode — Connect. Collaborate. Create.{% endblock %}
+{% block title %}DeCode &mdash; Connect. Collaborate. Create.{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/decode-home.css' %}">
+{% endblock %}
 
 {% block content %}
+<div id="decode-home" class="dx">
 
-<!-- HERO -->
-<section class="relative isolate overflow-hidden border-b border-white/[0.06]">
 
-    <!-- Background atmosphere -->
-    <div class="pointer-events-none absolute inset-0 -z-20 bg-[#080D19]"></div>
-    <div class="pointer-events-none absolute inset-0 -z-10 opacity-[0.13] decode-csp-home-pattern"
- >
+
+    <div class="dx-ambient" aria-hidden="true"></div>
+
+    <section class="dx-hero dx-container" aria-labelledby="dx-title">
+
+    <div class="dx-network-layer" aria-hidden="true">
+        <canvas id="dx-network"></canvas>
     </div>
 
-    <div class="pointer-events-none absolute -left-48 top-10 -z-10 h-[500px] w-[500px] rounded-full bg-indigo-600/15 blur-[150px]"></div>
-    <div class="pointer-events-none absolute -right-40 top-20 -z-10 h-[500px] w-[500px] rounded-full bg-cyan-500/10 blur-[150px]"></div>
+        <div class="dx-hero-copy">
 
-    <div class="mx-auto grid max-w-7xl items-center gap-16 px-5 pb-24 pt-20 sm:pb-32 sm:pt-28 lg:grid-cols-[1fr_1.05fr] lg:gap-12 lg:px-8">
-
-        <!-- HERO COPY -->
-        <div class="relative z-10">
-
-            <div class="inline-flex items-center gap-3 rounded-full border border-white/10 bg-white/[0.04] px-4 py-2">
-                <span class="relative flex h-2 w-2">
-                    <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-cyan-400 opacity-50"></span>
-                    <span class="relative inline-flex h-2 w-2 rounded-full bg-cyan-400"></span>
-                </span>
-                <span class="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-300 sm:text-xs">
-                    The developer network
-                </span>
+            <div class="dx-eyebrow">
+                <span class="dx-live-dot"></span>
+                THE DEVELOPER COLLABORATION PLATFORM
             </div>
 
-            <h1 class="mt-9 max-w-2xl text-[3.4rem] font-black leading-[0.99] tracking-[-0.065em] text-white sm:text-7xl lg:text-[5.5rem]">
-                Your next
-                <span class="block">big idea needs</span>
-                <span class="block bg-gradient-to-r from-indigo-400 via-violet-400 to-cyan-300 bg-clip-text text-transparent">
-                    the right team.
-                </span>
+            <h1 id="dx-title">
+                Great ideas.<br>
+                <span class="dx-gradient">Infinite connections.</span>
             </h1>
 
-            <p class="mt-8 max-w-xl text-base leading-8 text-slate-400 sm:text-lg">
-                Meet developers who think like you. Share what you're building.
-                Find collaborators. Turn your ideas into something real.
+            <p class="dx-hero-description">
+                Enter a connected ecosystem of developers.
+                Discover talent, collaborate on projects,
+                share knowledge and build what comes next.
             </p>
 
-            <div id="get-started" class="mt-10 flex flex-col gap-3 sm:flex-row">
-
-                <a href="#community"
-                   class="group inline-flex items-center justify-center gap-3 rounded-xl bg-indigo-500 px-7 py-4 text-sm font-bold text-white shadow-[0_12px_40px_rgba(99,102,241,0.25)] transition duration-300 hover:-translate-y-1 hover:bg-indigo-400">
-                    Explore DeCode
-                    <span class="transition-transform duration-300 group-hover:translate-x-1">→</span>
+            <div class="dx-actions">
+                {% if request.user.is_authenticated %}
+                <a class="dx-button dx-primary" href="{% url 'profiles:directory' %}">
+                    Explore developers &rarr;
                 </a>
-
-                <a href="#features"
-                   class="inline-flex items-center justify-center gap-3 rounded-xl border border-white/10 bg-white/[0.035] px-7 py-4 text-sm font-semibold text-slate-200 transition duration-300 hover:border-white/25 hover:bg-white/[0.07]">
-                    Discover the platform
-                    <span class="text-slate-500">↗</span>
+                {% else %}
+                <a class="dx-button dx-primary" href="{% url 'accounts:register' %}">
+                    Join DeCode &rarr;
                 </a>
+                {% endif %}
 
+                <a class="dx-button dx-secondary" href="#features">
+                    Experience DeCode &darr;
+                </a>
             </div>
 
-            <!-- BRAND PROMISE -->
-            <div class="mt-14 flex flex-wrap gap-x-8 gap-y-5 border-t border-white/10 pt-7">
-
-                <div>
-                    <p class="text-sm font-bold text-white">Connect<span class="text-indigo-400">.</span></p>
-                    <p class="mt-1 text-xs text-slate-500">Find your people</p>
-                </div>
-
-                <div>
-                    <p class="text-sm font-bold text-white">Collaborate<span class="text-indigo-400">.</span></p>
-                    <p class="mt-1 text-xs text-slate-500">Build together</p>
-                </div>
-
-                <div>
-                    <p class="text-sm font-bold text-white">Create<span class="text-cyan-400">.</span></p>
-                    <p class="mt-1 text-xs text-slate-500">Make it happen</p>
-                </div>
-
+            <div class="dx-tagline">
+                Connect. Collaborate. Create.
             </div>
 
-            <p class="mt-8 text-[10px] font-semibold uppercase tracking-[0.24em] text-slate-600">
-                A NetVibe Product
+        </div>
+
+        <div class="dx-orbital" data-dx-motion aria-hidden="true">
+
+            <div class="dx-orbit dx-orbit-one"></div>
+            <div class="dx-orbit dx-orbit-two"></div>
+            <div class="dx-orbit dx-orbit-three"></div>
+
+            <svg class="dx-orbital-lines" viewBox="0 0 600 600" fill="none">
+                <path d="M300 300L110 105M300 300L490 105M300 300L75 300M300 300L525 300M300 300L110 495M300 300L490 495"/>
+                <path d="M110 105L490 105L525 300L490 495L110 495L75 300Z"/>
+            </svg>
+
+            <div class="dx-core">
+                <img src="{% static 'images/decode-mark.svg' %}" width="96" height="96" alt="">
+                <strong>DeCode</strong>
+                <small>CONNECTED ECOSYSTEM</small>
+            </div>
+
+            <div class="dx-node dx-node-1"><b>&lt;/&gt;</b>Developers</div>
+            <div class="dx-node dx-node-2"><b>&#9671;</b>Projects</div>
+            <div class="dx-node dx-node-3"><b>&#8644;</b>Connections</div>
+            <div class="dx-node dx-node-4"><b>&#9993;</b>Messaging</div>
+            <div class="dx-node dx-node-5"><b>&#10022;</b>Community</div>
+            <div class="dx-node dx-node-6"><b>&#9638;</b>Workspace</div>
+
+        </div>
+
+    </section>
+
+    <div class="dx-control-bar dx-container">
+        <span>Explore the DeCode ecosystem</span>
+        <button id="dx-motion-toggle" type="button" hidden>
+            Pause animations
+        </button>
+    </div>
+
+    <section id="features" class="dx-container dx-section" aria-labelledby="dx-features-title">
+
+        <header class="dx-section-heading">
+            <span class="dx-kicker">EXPERIENCE THE PLATFORM</span>
+            <h2 id="dx-features-title">
+                One ecosystem.
+                <span class="dx-gradient">Endless possibilities.</span>
+            </h2>
+            <p>
+                Discover how DeCode brings your developer journey together.
+                Explore individual product demonstrations using fictional sample content.
             </p>
+        </header>
 
-        </div>
+        <div class="dx-feature-grid">
 
 
-        <!-- HERO PRODUCT PREVIEW -->
-        <div id="community" class="relative mx-auto w-full max-w-[620px]">
-
-            <div class="pointer-events-none absolute -inset-8 rounded-full bg-indigo-500/10 blur-[90px]"></div>
-
-            <!-- Floating label -->
-            <div class="absolute -left-3 top-12 z-20 hidden rounded-xl border border-white/10 bg-[#111B2E] px-4 py-3 shadow-2xl sm:block lg:-left-8">
-                <div class="flex items-center gap-3">
-                    <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-cyan-400/10 text-lg text-cyan-300">⌘</div>
-                    <div>
-                        <p class="text-xs font-bold text-white">Developer first</p>
-                        <p class="mt-1 text-[10px] text-slate-500">Built around people</p>
-                    </div>
+    <article class="dx-feature ds-showcase"
+             id="feature-profiles"
+             data-dx-motion>
+        <div class="ds-preview ds-preview-profiles"
+             aria-hidden="true">
+            <div class="ds-window-header">
+                <div class="ds-window-dots">
+                    <i></i><i></i><i></i>
                 </div>
+                <span>Developer directory</span>
+                <span class="ds-preview-label">PREVIEW</span>
             </div>
+            <div class="ds-stage">
 
-            <!-- Main window -->
-            <div class="relative overflow-hidden rounded-2xl border border-white/10 bg-[#0D1729]/95 shadow-[0_35px_100px_rgba(0,0,0,0.5)] sm:rounded-3xl">
-
-                <!-- Window top bar -->
-                <div class="flex items-center justify-between border-b border-white/[0.08] bg-white/[0.025] px-5 py-4 sm:px-6">
-
-                    <div class="flex items-center gap-2">
-                        <span class="h-2.5 w-2.5 rounded-full bg-rose-400/80"></span>
-                        <span class="h-2.5 w-2.5 rounded-full bg-amber-400/80"></span>
-                        <span class="h-2.5 w-2.5 rounded-full bg-emerald-400/80"></span>
-                    </div>
-
-                    <div class="rounded-md border border-white/[0.07] bg-black/20 px-5 py-1.5 text-[9px] tracking-wide text-slate-500">
-                        decode.network / workspace
-                    </div>
-
-                    <span class="text-xs font-bold text-slate-500">✳</span>
-
-                </div>
-
-                <div class="p-5 sm:p-7">
-
-                    <!-- Workspace heading -->
-                    <div class="flex items-start justify-between gap-3">
-
-                        <div>
-                            <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-indigo-300">
-                                Your creative space
-                            </p>
-                            <h2 class="mt-2 text-xl font-bold tracking-tight text-white sm:text-2xl">
-                                Build beyond boundaries.
-                            </h2>
-                            <p class="mt-2 text-xs text-slate-500">
-                                One network. Endless possibilities.
-                            </p>
-                        </div>
-
-                        <div class="rounded-xl border border-cyan-400/20 bg-cyan-400/[0.07] px-3 py-2 text-[10px] font-semibold text-cyan-300">
-                            DeCode
-                        </div>
-
-                    </div>
-
-                    <!-- Profile preview -->
-                    <div class="mt-7 rounded-2xl border border-white/[0.08] bg-[#111D31] p-4 sm:p-5">
-
-                        <div class="flex items-center justify-between">
-                            <p class="text-xs font-bold text-slate-200">People to build with</p>
-                            <span class="text-[10px] text-indigo-300">Explore network ↗</span>
-                        </div>
-
-                        <div class="mt-5 flex flex-wrap items-center gap-3">
-
-                            <div class="flex h-11 w-11 items-center justify-center rounded-full border border-indigo-300/30 bg-gradient-to-br from-indigo-500/30 to-violet-500/20 text-sm font-bold text-indigo-200">JD</div>
-
-                            <div class="min-w-0 flex-1">
-                                <p class="text-xs font-bold text-white">Jordan Davis</p>
-                                <p class="mt-1 text-[10px] text-slate-500">Full-stack developer</p>
-                            </div>
-
-                            <span class="rounded-lg border border-white/10 px-2.5 py-1.5 text-[10px] text-slate-400">Profile</span>
-
-                        </div>
-
-                        <div class="my-4 border-t border-white/[0.07]"></div>
-
-                        <div class="flex flex-wrap items-center gap-3">
-
-                            <div class="flex h-11 w-11 items-center justify-center rounded-full border border-cyan-300/30 bg-gradient-to-br from-cyan-500/25 to-blue-500/20 text-sm font-bold text-cyan-200">AM</div>
-
-                            <div class="min-w-0 flex-1">
-                                <p class="text-xs font-bold text-white">Alex Morgan</p>
-                                <p class="mt-1 text-[10px] text-slate-500">Backend developer</p>
-                            </div>
-
-                            <span class="rounded-lg border border-white/10 px-2.5 py-1.5 text-[10px] text-slate-400">Profile</span>
-
-                        </div>
-
-                        <div class="mt-5 flex flex-wrap gap-2">
-                            <span class="rounded-md bg-indigo-400/10 px-2.5 py-1.5 text-[10px] font-medium text-indigo-300">Python</span>
-                            <span class="rounded-md bg-cyan-400/10 px-2.5 py-1.5 text-[10px] font-medium text-cyan-300">JavaScript</span>
-                            <span class="rounded-md bg-violet-400/10 px-2.5 py-1.5 text-[10px] font-medium text-violet-300">React</span>
-                        </div>
-
-                    </div>
-
-                    <!-- Project preview -->
-                    <div class="mt-4 rounded-2xl border border-white/[0.08] bg-[#111D31] p-4 sm:p-5">
-
-                        <div class="flex items-center justify-between gap-3">
-                            <p class="text-xs font-bold text-slate-200">Ideas become projects</p>
-                            <span class="rounded-md bg-indigo-400/10 px-2.5 py-1 text-[9px] font-semibold text-indigo-300">Collaboration</span>
-                        </div>
-
-                        <div class="mt-5 flex items-center gap-3">
-                            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500/20 to-cyan-500/20 text-lg text-cyan-300">⌘</div>
-                            <div class="min-w-0 flex-1">
-                                <p class="text-xs font-bold text-white">Build something together</p>
-                                <p class="mt-1 text-[10px] text-slate-500">Share ideas · Find teammates · Create</p>
-                            </div>
-                            <span class="text-lg text-cyan-300">↗</span>
-                        </div>
-
-                        <div class="mt-5 h-px bg-white/[0.07]"></div>
-
-                        <div class="mt-4 flex items-center justify-between">
-                            <span class="text-[10px] text-slate-500">From idea to impact</span>
-                            <span class="text-[10px] font-semibold text-cyan-300">Your journey starts here</span>
-                        </div>
-
-                    </div>
-
-                    <!-- Bottom note -->
-                    <div class="mt-5 flex items-center justify-between gap-3">
-                        <p class="text-[10px] text-slate-600">A space for developers to grow.</p>
-                        <p class="text-[10px] font-bold tracking-wider text-slate-400">DECODE<span class="text-cyan-400">.</span></p>
-                    </div>
-
-                </div>
-
-            </div>
-
-            <!-- Floating side card -->
-            <div class="absolute -bottom-7 -right-2 hidden rounded-xl border border-white/10 bg-[#111B2E] px-4 py-3 shadow-2xl sm:block lg:-right-7">
-                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">The mindset</p>
-                <p class="mt-1 text-sm font-bold text-white">Build. Learn. Repeat.</p>
-            </div>
-
-        </div>
-
+<div class="ds-profile-layout">
+    <div class="ds-profile-sidebar">
+        <div class="ds-mini-brand">DeCode</div>
+        <div class="ds-nav-active">Developers</div>
+        <div>My profile</div>
+        <div>Connections</div>
+        <div>Projects</div>
     </div>
-
-</section>
-
-
-<!-- COMMUNITY STRIP -->
-<section class="border-b border-white/[0.06] bg-[#0A1120]">
-    <div class="mx-auto flex max-w-7xl flex-col gap-5 px-5 py-7 sm:flex-row sm:items-center sm:justify-between lg:px-8">
-
-        <p class="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
-            More than a place to connect
-        </p>
-
-        <div class="flex flex-wrap gap-x-7 gap-y-3 text-xs font-semibold text-slate-300">
-            <span><span class="mr-2 text-indigo-400">✳</span>Discover talent</span>
-            <span><span class="mr-2 text-cyan-400">⌘</span>Share knowledge</span>
-            <span><span class="mr-2 text-violet-400">↗</span>Build projects</span>
-        </div>
-
-    </div>
-</section>
-
-
-<!-- FEATURES -->
-<section id="features" class="relative overflow-hidden border-b border-white/[0.06] bg-[#080D19]">
-
-    <div class="pointer-events-none absolute -right-48 top-40 h-96 w-96 rounded-full bg-indigo-500/[0.07] blur-[130px]"></div>
-
-    <div class="relative mx-auto max-w-7xl px-5 py-24 sm:py-28 lg:px-8">
-
-        <div class="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
-
-            <div class="max-w-2xl">
-                <p class="text-[10px] font-bold uppercase tracking-[0.24em] text-cyan-300">
-                    Everything in one place
-                </p>
-
-                <h2 class="mt-5 text-4xl font-black leading-tight tracking-[-0.045em] text-white sm:text-5xl">
-                    Good things happen
-                    <span class="text-slate-500">when developers connect.</span>
-                </h2>
-
-                <p class="mt-5 max-w-xl text-sm leading-7 text-slate-400 sm:text-base">
-                    From discovering people to working on shared ideas,
-                    DeCode is designed to bring the developer journey together.
-                </p>
+    <div class="ds-profile-main">
+        <div class="ds-panel-heading">Discover developers</div>
+        <div class="ds-search">Search developers or skills...</div>
+        <div class="ds-profile-person ds-profile-one">
+            <div class="ds-avatar ds-indigo">AM</div>
+            <div>
+                <strong>Alex Morgan</strong>
+                <small>Full-stack developer</small>
+                <div class="ds-tags">
+                    <span>Python</span><span>Django</span>
+                </div>
             </div>
-
-            <div class="max-w-xs border-l-2 border-indigo-400/50 pl-5">
-                <p class="text-sm font-semibold leading-6 text-slate-300">
-                    Not just another developer directory.
-                    A place to find your next opportunity.
-                </p>
+            <span class="ds-mini-button">View</span>
+        </div>
+        <div class="ds-profile-person ds-profile-two">
+            <div class="ds-avatar ds-cyan">SK</div>
+            <div>
+                <strong>Sam Kim</strong>
+                <small>Frontend developer</small>
+                <div class="ds-tags">
+                    <span>React</span><span>CSS</span>
+                </div>
             </div>
-
+            <span class="ds-mini-button">View</span>
         </div>
-
-
-        <!-- BENTO GRID -->
-        <div class="mt-14 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-
-            <!-- Profile card -->
-            <article class="group relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#101A2D] p-7 transition duration-300 hover:-translate-y-1 hover:border-indigo-400/40 lg:col-span-2">
-
-                <div class="absolute -right-12 -top-12 h-48 w-48 rounded-full bg-indigo-500/10 blur-[70px] transition duration-500 group-hover:bg-indigo-500/20"></div>
-
-                <div class="relative">
-                    <div class="flex items-center justify-between">
-                        <span class="flex h-11 w-11 items-center justify-center rounded-xl border border-indigo-400/20 bg-indigo-400/10 text-xl text-indigo-300">⌘</span>
-                        <span class="text-[10px] font-semibold uppercase tracking-widest text-slate-600">01 / Identity</span>
-                    </div>
-
-                    <h3 class="mt-8 text-xl font-bold text-white">Your developer identity.</h3>
-
-                    <p class="mt-3 max-w-md text-sm leading-7 text-slate-400">
-                        Build a profile that reflects your skills, experience,
-                        projects, GitHub work and professional journey.
-                    </p>
-
-                    <div class="mt-7 flex flex-wrap gap-2">
-                        <span class="rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-[10px] text-slate-300">Skills</span>
-                        <span class="rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-[10px] text-slate-300">Portfolio</span>
-                        <span class="rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-[10px] text-slate-300">Experience</span>
-                    </div>
-                </div>
-
-            </article>
-
-
-            <!-- Community feed -->
-            <article class="group relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#101A2D] p-7 transition duration-300 hover:-translate-y-1 hover:border-cyan-400/40 lg:col-span-2">
-
-                <div class="absolute -bottom-20 -right-10 h-48 w-48 rounded-full bg-cyan-500/[0.08] blur-[70px]"></div>
-
-                <div class="relative">
-                    <div class="flex items-center justify-between">
-                        <span class="flex h-11 w-11 items-center justify-center rounded-xl border border-cyan-400/20 bg-cyan-400/10 text-xl text-cyan-300">◎</span>
-                        <span class="text-[10px] font-semibold uppercase tracking-widest text-slate-600">02 / Community</span>
-                    </div>
-
-                    <h3 class="mt-8 text-xl font-bold text-white">Ideas deserve to be shared.</h3>
-
-                    <p class="mt-3 max-w-md text-sm leading-7 text-slate-400">
-                        Exchange knowledge, discuss technology, share discoveries
-                        and let your ideas reach the right people.
-                    </p>
-
-                    <div class="mt-7 flex items-center gap-2">
-                        <span class="h-7 w-7 rounded-full border border-[#101A2D] bg-indigo-400/30"></span>
-                        <span class="-ml-3 h-7 w-7 rounded-full border border-[#101A2D] bg-cyan-400/30"></span>
-                        <span class="-ml-3 h-7 w-7 rounded-full border border-[#101A2D] bg-violet-400/30"></span>
-                        <span class="ml-2 text-[10px] text-slate-500">A community built around ideas</span>
-                    </div>
-                </div>
-
-            </article>
-
-
-            <!-- Project recruitment -->
-            <article class="group rounded-2xl border border-white/[0.08] bg-[#101A2D] p-7 transition duration-300 hover:-translate-y-1 hover:border-violet-400/40 lg:col-span-2">
-
-                <div class="flex items-center justify-between">
-                    <span class="flex h-11 w-11 items-center justify-center rounded-xl border border-violet-400/20 bg-violet-400/10 text-xl text-violet-300">↗</span>
-                    <span class="text-[10px] font-semibold uppercase tracking-widest text-slate-600">03 / Opportunities</span>
-                </div>
-
-                <h3 class="mt-8 text-xl font-bold text-white">Find people for your next big idea.</h3>
-
-                <p class="mt-3 max-w-md text-sm leading-7 text-slate-400">
-                    Discover project opportunities, connect with collaborators
-                    and bring together people with complementary skills.
-                </p>
-
-                <div class="mt-7 flex flex-wrap gap-2">
-                    <span class="rounded-lg bg-violet-400/10 px-3 py-2 text-[10px] text-violet-300">Find collaborators</span>
-                    <span class="rounded-lg bg-white/[0.04] px-3 py-2 text-[10px] text-slate-400">Build a team</span>
-                </div>
-
-            </article>
-
-
-            <!-- Team workspace -->
-            <article class="group rounded-2xl border border-white/[0.08] bg-[#101A2D] p-7 transition duration-300 hover:-translate-y-1 hover:border-indigo-400/40 lg:col-span-2">
-
-                <div class="flex items-center justify-between">
-                    <span class="flex h-11 w-11 items-center justify-center rounded-xl border border-indigo-400/20 bg-indigo-400/10 text-xl text-indigo-300">⌁</span>
-                    <span class="text-[10px] font-semibold uppercase tracking-widest text-slate-600">04 / Collaboration</span>
-                </div>
-
-                <h3 class="mt-8 text-xl font-bold text-white">Turn teamwork into progress.</h3>
-
-                <p class="mt-3 max-w-md text-sm leading-7 text-slate-400">
-                    Organize shared projects, coordinate responsibilities,
-                    manage resources and work towards a common goal.
-                </p>
-
-                <div class="mt-7 flex flex-wrap gap-2">
-                    <span class="rounded-lg bg-indigo-400/10 px-3 py-2 text-[10px] text-indigo-300">Project teams</span>
-                    <span class="rounded-lg bg-white/[0.04] px-3 py-2 text-[10px] text-slate-400">Shared goals</span>
-                </div>
-
-            </article>
-
-
-            <!-- Messaging -->
-            <article class="group rounded-2xl border border-white/[0.08] bg-[#101A2D] p-7 transition duration-300 hover:-translate-y-1 hover:border-cyan-400/40 lg:col-span-2">
-
-                <div class="flex items-center justify-between">
-                    <span class="flex h-11 w-11 items-center justify-center rounded-xl border border-cyan-400/20 bg-cyan-400/10 text-xl text-cyan-300">✉</span>
-                    <span class="text-[10px] font-semibold uppercase tracking-widest text-slate-600">05 / Communication</span>
-                </div>
-
-                <h3 class="mt-8 text-xl font-bold text-white">Keep great conversations going.</h3>
-
-                <p class="mt-3 max-w-md text-sm leading-7 text-slate-400">
-                    Stay connected with accepted connections, project teammates
-                    and the people you collaborate with.
-                </p>
-
-            </article>
-
-
-            <!-- GitHub -->
-            <article class="group rounded-2xl border border-white/[0.08] bg-[#101A2D] p-7 transition duration-300 hover:-translate-y-1 hover:border-violet-400/40 lg:col-span-2">
-
-                <div class="flex items-center justify-between">
-                    <span class="flex h-11 w-11 items-center justify-center rounded-xl border border-violet-400/20 bg-violet-400/10 text-xl text-violet-300">⌘</span>
-                    <span class="text-[10px] font-semibold uppercase tracking-widest text-slate-600">06 / Development</span>
-                </div>
-
-                <h3 class="mt-8 text-xl font-bold text-white">Bring your GitHub journey closer.</h3>
-
-                <p class="mt-3 max-w-md text-sm leading-7 text-slate-400">
-                    Connect your development identity with your repositories
-                    and make your work easier for collaborators to discover.
-                </p>
-
-            </article>
-
+        <div class="ds-profile-detail">
+            <div class="ds-avatar ds-indigo">AM</div>
+            <strong>Alex Morgan</strong>
+            <small>Developer profile</small>
+            <div class="ds-tags">
+                <span>Python</span><span>Django</span>
+                <span>PostgreSQL</span>
+            </div>
+            <div class="ds-divider"></div>
+            <strong>Portfolio</strong>
+            <div class="ds-small-panel">Developer Dashboard</div>
+            <span class="ds-mini-button">Connect</span>
         </div>
-
     </div>
+</div>
 
-</section>
+            </div>
+            <div class="ds-window-footer">
+                Illustrative product demonstration
+            </div>
+        </div>
+        <div class="dx-feature-copy ds-explanation">
+
+            <span class="dx-kicker">DEVELOPER IDENTITY</span>
+            <h3>Your skills. Your story.</h3>
+            <p>Create your developer identity, showcase technical skills and discover people who share your interests.</p>
+            <a class="dx-link" href="{% url 'profiles:directory' %}">Explore developers &rarr;</a>
+        </div>
+    </article>
 
 
-<!-- WHY DECODE -->
-<section class="relative overflow-hidden border-b border-white/[0.06] bg-[#0C1424]">
 
-    <div class="pointer-events-none absolute -left-40 top-0 h-96 w-96 rounded-full bg-cyan-500/[0.07] blur-[120px]"></div>
 
-    <div class="relative mx-auto grid max-w-7xl items-center gap-12 px-5 py-24 sm:py-28 lg:grid-cols-2 lg:px-8">
+    <article class="dx-feature ds-showcase"
+             id="feature-connections"
+             data-dx-motion>
+        <div class="ds-preview ds-preview-connections"
+             aria-hidden="true">
+            <div class="ds-window-header">
+                <div class="ds-window-dots">
+                    <i></i><i></i><i></i>
+                </div>
+                <span>Developer connections</span>
+                <span class="ds-preview-label">PREVIEW</span>
+            </div>
+            <div class="ds-stage">
 
+<div class="ds-connection-layout">
+    <div class="ds-panel-heading">Build your network</div>
+    <div class="ds-connection-network">
+        <svg viewBox="0 0 320 170" class="ds-connection-lines">
+            <path d="M160 85 L55 35 M160 85 L265 35
+                     M160 85 L55 135 M160 85 L265 135"
+                  fill="none" stroke="#6366F1"
+                  stroke-width="2"/>
+            <path class="ds-network-pulse"
+                  d="M160 85 L265 35"
+                  fill="none" stroke="#67E8F9"
+                  stroke-width="3" stroke-dasharray="8 12"/>
+        </svg>
+        <div class="ds-network-person ds-network-center">YOU</div>
+        <div class="ds-network-person ds-network-a">AM</div>
+        <div class="ds-network-person ds-network-b">SK</div>
+        <div class="ds-network-person ds-network-c">JD</div>
+        <div class="ds-network-person ds-network-d">RP</div>
+    </div>
+    <div class="ds-request">
+        <div class="ds-avatar ds-cyan">SK</div>
         <div>
-            <p class="text-[10px] font-bold uppercase tracking-[0.24em] text-indigo-300">
-                The right people change everything
-            </p>
+            <strong>Sam Kim</strong>
+            <small>Frontend developer</small>
+        </div>
+        <div class="ds-state-stack">
+            <span class="ds-state ds-state-one">Connect</span>
+            <span class="ds-state ds-state-two">Pending</span>
+            <span class="ds-state ds-state-three">Connected</span>
+        </div>
+    </div>
+</div>
 
-            <h2 class="mt-5 max-w-xl text-4xl font-black leading-tight tracking-[-0.045em] text-white sm:text-5xl">
-                Don't build your future
-                <span class="text-slate-500">alone.</span>
+            </div>
+            <div class="ds-window-footer">
+                Illustrative product demonstration
+            </div>
+        </div>
+        <div class="dx-feature-copy ds-explanation">
+
+            <span class="dx-kicker">PROFESSIONAL NETWORK</span>
+            <h3>Build your own network.</h3>
+            <p>Discover developers, send connection requests and grow meaningful professional relationships.</p>
+            {% if request.user.is_authenticated %}<a class="dx-link" href="{% url 'connections:dashboard' %}">Manage connections &rarr;</a>{% else %}<a class="dx-link" href="{% url 'accounts:register' %}">Join DeCode &rarr;</a>{% endif %}
+        </div>
+    </article>
+
+
+
+
+    <article class="dx-feature ds-showcase"
+             id="feature-projects"
+             data-dx-motion>
+        <div class="ds-preview ds-preview-projects"
+             aria-hidden="true">
+            <div class="ds-window-header">
+                <div class="ds-window-dots">
+                    <i></i><i></i><i></i>
+                </div>
+                <span>Project discovery</span>
+                <span class="ds-preview-label">PREVIEW</span>
+            </div>
+            <div class="ds-stage">
+
+<div class="ds-project-layout">
+    <div class="ds-panel-heading">Discover projects</div>
+    <div class="ds-project-card">
+        <div class="ds-project-symbol">&lt;/&gt;</div>
+        <strong>Developer Dashboard</strong>
+        <small>Build a collaborative developer platform.</small>
+        <div class="ds-tags">
+            <span>Django</span><span>JavaScript</span>
+            <span>PostgreSQL</span>
+        </div>
+        <div class="ds-divider"></div>
+        <div class="ds-inline">
+            <span>Frontend contributor</span>
+            <span class="ds-mini-button">Apply</span>
+        </div>
+    </div>
+    <div class="ds-project-application">
+        <strong>Apply for project role</strong>
+        <div class="ds-small-panel">
+            I would love to contribute to the interface.
+        </div>
+        <span class="ds-mini-button">Submit application</span>
+    </div>
+    <div class="ds-project-accepted">
+        <span class="ds-success-symbol">&#10003;</span>
+        <strong>Application accepted</strong>
+        <small>Welcome to the project team.</small>
+        <div class="ds-avatar-group">
+            <span>AM</span><span>SK</span><span>YOU</span>
+        </div>
+    </div>
+</div>
+
+            </div>
+            <div class="ds-window-footer">
+                Illustrative product demonstration
+            </div>
+        </div>
+        <div class="dx-feature-copy ds-explanation">
+
+            <span class="dx-kicker">PROJECT COLLABORATION</span>
+            <h3>Build beyond boundaries.</h3>
+            <p>Discover projects, apply for contributor roles and bring talented developers together.</p>
+            <a class="dx-link" href="{% url 'projects:directory' %}">Discover projects &rarr;</a>
+        </div>
+    </article>
+
+
+
+
+    <article class="dx-feature ds-showcase"
+             id="feature-workspace"
+             data-dx-motion>
+        <div class="ds-preview ds-preview-workspace"
+             aria-hidden="true">
+            <div class="ds-window-header">
+                <div class="ds-window-dots">
+                    <i></i><i></i><i></i>
+                </div>
+                <span>Project workspace</span>
+                <span class="ds-preview-label">PREVIEW</span>
+            </div>
+            <div class="ds-stage">
+
+<div class="ds-workspace-layout">
+    <div class="ds-panel-heading">Developer Dashboard</div>
+    <div class="ds-workspace-tabs">
+        <span class="ds-active-tab">Tasks</span>
+        <span>Resources</span><span>Activity</span>
+    </div>
+    <div class="ds-kanban">
+        <div class="ds-kanban-column">
+            <strong>To do</strong>
+            <div class="ds-task">
+                <span class="ds-task-label">BACKEND</span>
+                API documentation
+                <small>Alex Morgan</small>
+            </div>
+        </div>
+        <div class="ds-kanban-column">
+            <strong>In progress</strong>
+            <div class="ds-task">
+                <span class="ds-task-label">DESIGN</span>
+                Profile interface
+                <small>Sam Kim</small>
+            </div>
+        </div>
+        <div class="ds-kanban-column">
+            <strong>Done</strong>
+            <div class="ds-task">
+                <span class="ds-task-label">SETUP</span>
+                Project structure
+                <small>Completed</small>
+            </div>
+        </div>
+        <div class="ds-task ds-moving-task">
+            <span class="ds-task-label">FRONTEND</span>
+            Authentication UI
+            <small>Assigned to you</small>
+        </div>
+    </div>
+</div>
+
+            </div>
+            <div class="ds-window-footer">
+                Illustrative product demonstration
+            </div>
+        </div>
+        <div class="dx-feature-copy ds-explanation">
+
+            <span class="dx-kicker">TEAM PRODUCTIVITY</span>
+            <h3>Ideas become progress.</h3>
+            <p>Organize project tasks, share resources and follow collaboration through your project workspace.</p>
+            {% if request.user.is_authenticated %}<a class="dx-link" href="{% url 'projects:mine' %}">Explore your projects &rarr;</a>{% else %}<a class="dx-link" href="{% url 'accounts:register' %}">Join DeCode &rarr;</a>{% endif %}
+        </div>
+    </article>
+
+
+
+
+    <article class="dx-feature ds-showcase"
+             id="feature-community"
+             data-dx-motion>
+        <div class="ds-preview ds-preview-community"
+             aria-hidden="true">
+            <div class="ds-window-header">
+                <div class="ds-window-dots">
+                    <i></i><i></i><i></i>
+                </div>
+                <span>Community feed</span>
+                <span class="ds-preview-label">PREVIEW</span>
+            </div>
+            <div class="ds-stage">
+
+<div class="ds-community-layout">
+    <div class="ds-panel-heading">Community feed</div>
+    <div class="ds-post">
+        <div class="ds-inline">
+            <div class="ds-avatar ds-indigo">AM</div>
+            <div class="ds-grow">
+                <strong>Alex Morgan</strong>
+                <small>Developer</small>
+            </div>
+        </div>
+        <p>Just finished my new dashboard interface!</p>
+        <div class="ds-post-image">
+            <div class="ds-image-sidebar"></div>
+            <div class="ds-image-content">
+                <div class="ds-image-title"></div>
+                <div class="ds-image-tiles">
+                    <i></i><i></i><i></i>
+                </div>
+                <svg viewBox="0 0 240 65">
+                    <path d="M0 58 L35 40 L65 48 L105 20
+                             L140 32 L180 10 L240 4"
+                          stroke="#22D3EE" stroke-width="3"
+                          fill="none"/>
+                </svg>
+            </div>
+        </div>
+        <div class="ds-post-actions">
+            <span>Comments</span>
+            <span>Discuss</span>
+        </div>
+        <div class="ds-comment">
+            <strong>Sam Kim</strong>
+            <span>Great work! Love the interface.</span>
+            <small class="ds-comment-like">&#9829; Like</small>
+        </div>
+        <div class="ds-gif-comment">
+            <div class="ds-gif-visual">NICE WORK!</div>
+            <small>Illustrative GIF comment</small>
+        </div>
+    </div>
+</div>
+
+            </div>
+            <div class="ds-window-footer">
+                Illustrative product demonstration
+            </div>
+        </div>
+        <div class="dx-feature-copy ds-explanation">
+
+            <span class="dx-kicker">DEVELOPER COMMUNITY</span>
+            <h3>Share what you create.</h3>
+            <p>Publish text and photo posts, discuss technical ideas, like comments and express yourself with GIF comments.</p>
+            <a class="dx-link" href="{% url 'community:feed' %}">Explore community &rarr;</a>
+        </div>
+    </article>
+
+
+
+
+    <article class="dx-feature ds-showcase"
+             id="feature-direct"
+             data-dx-motion>
+        <div class="ds-preview ds-preview-direct"
+             aria-hidden="true">
+            <div class="ds-window-header">
+                <div class="ds-window-dots">
+                    <i></i><i></i><i></i>
+                </div>
+                <span>Private messages</span>
+                <span class="ds-preview-label">PREVIEW</span>
+            </div>
+            <div class="ds-stage">
+
+<div class="ds-chat-layout">
+    <div class="ds-chat-sidebar">
+        <strong>Messages</strong>
+        <div class="ds-search">Search</div>
+        <div class="ds-chat-contact ds-selected">
+            <div class="ds-avatar ds-indigo">AM</div>
+            <span>Alex Morgan</span>
+        </div>
+        <div class="ds-chat-contact">
+            <div class="ds-avatar ds-cyan">SK</div>
+            <span>Sam Kim</span>
+        </div>
+    </div>
+    <div class="ds-chat-main">
+        <div class="ds-chat-header">
+            <div class="ds-avatar ds-indigo">AM</div>
+            <strong>Alex Morgan</strong>
+        </div>
+        <div class="ds-chat-messages">
+            <div class="ds-bubble ds-incoming">
+                Is the new design ready?
+            </div>
+            <div class="ds-bubble ds-outgoing ds-message-two">
+                Yes! Sending it now.
+            </div>
+            <div class="ds-bubble ds-outgoing ds-message-three">
+                <div class="ds-file-icon">PDF</div>
+                <span>project-design.pdf</span>
+            </div>
+        </div>
+        <div class="ds-composer">
+            <span>Write a message...</span>
+            <b>&#10148;</b>
+        </div>
+    </div>
+</div>
+
+            </div>
+            <div class="ds-window-footer">
+                Illustrative product demonstration
+            </div>
+        </div>
+        <div class="dx-feature-copy ds-explanation">
+
+            <span class="dx-kicker">DIRECT MESSAGING</span>
+            <h3>Keep ideas moving.</h3>
+            <p>Start private conversations with accepted connections, reply to messages and share supported attachments.</p>
+            {% if request.user.is_authenticated %}<a class="dx-link" href="{% url 'chat:inbox' %}">Open messages &rarr;</a>{% else %}<a class="dx-link" href="{% url 'accounts:register' %}">Join DeCode &rarr;</a>{% endif %}
+        </div>
+    </article>
+
+
+
+
+    <article class="dx-feature ds-showcase"
+             id="feature-group"
+             data-dx-motion>
+        <div class="ds-preview ds-preview-group"
+             aria-hidden="true">
+            <div class="ds-window-header">
+                <div class="ds-window-dots">
+                    <i></i><i></i><i></i>
+                </div>
+                <span>Group conversations</span>
+                <span class="ds-preview-label">PREVIEW</span>
+            </div>
+            <div class="ds-stage">
+
+<div class="ds-group-layout">
+    <div class="ds-chat-header">
+        <div class="ds-avatar-group">
+            <span>AM</span><span>SK</span><span>JD</span>
+        </div>
+        <div>
+            <strong>Dashboard Team</strong>
+            <small>Project group conversation</small>
+        </div>
+    </div>
+    <div class="ds-group-messages">
+        <div class="ds-group-message">
+            <div class="ds-avatar ds-indigo">AM</div>
+            <div class="ds-bubble ds-incoming">
+                <strong>Alex</strong>
+                The API is ready for integration.
+            </div>
+        </div>
+        <div class="ds-group-message ds-message-two">
+            <div class="ds-avatar ds-cyan">SK</div>
+            <div class="ds-bubble ds-incoming">
+                <strong>Sam</strong>
+                The frontend is ready too!
+            </div>
+        </div>
+        <div class="ds-bubble ds-outgoing ds-message-three">
+            Let's integrate everything.
+        </div>
+    </div>
+    <div class="ds-composer">
+        <span>Message Dashboard Team...</span>
+        <b>&#10148;</b>
+    </div>
+</div>
+
+            </div>
+            <div class="ds-window-footer">
+                Illustrative product demonstration
+            </div>
+        </div>
+        <div class="dx-feature-copy ds-explanation">
+
+            <span class="dx-kicker">GROUP MESSAGING</span>
+            <h3>One team. One conversation.</h3>
+            <p>Create group conversations with eligible connections and coordinate your team&#x27;s work.</p>
+            {% if request.user.is_authenticated %}<a class="dx-link" href="{% url 'chat:group_list' %}">Explore group chat &rarr;</a>{% else %}<a class="dx-link" href="{% url 'accounts:register' %}">Join DeCode &rarr;</a>{% endif %}
+        </div>
+    </article>
+
+
+
+
+    <article class="dx-feature ds-showcase"
+             id="feature-floating"
+             data-dx-motion>
+        <div class="ds-preview ds-preview-floating"
+             aria-hidden="true">
+            <div class="ds-window-header">
+                <div class="ds-window-dots">
+                    <i></i><i></i><i></i>
+                </div>
+                <span>Floating chat</span>
+                <span class="ds-preview-label">PREVIEW</span>
+            </div>
+            <div class="ds-stage">
+
+<div class="ds-floating-layout">
+    <div class="ds-panel-heading">Project details</div>
+    <div class="ds-small-panel">
+        <strong>Developer Dashboard</strong>
+        <small>Collaborative web application</small>
+        <div class="ds-tags">
+            <span>Python</span><span>Django</span>
+        </div>
+    </div>
+    <div class="ds-small-panel">
+        <strong>Project overview</strong>
+        <div class="ds-skeleton"></div>
+        <div class="ds-skeleton ds-short"></div>
+        <div class="ds-skeleton"></div>
+    </div>
+    <div class="ds-floating-launcher">&#9993;</div>
+    <div class="ds-floating-window">
+        <div class="ds-chat-header">
+            <div class="ds-avatar ds-indigo">AM</div>
+            <strong>Alex Morgan</strong>
+            <span class="ds-grow"></span>
+            <span>&minus;</span>
+        </div>
+        <div class="ds-floating-messages">
+            <div class="ds-bubble ds-incoming">
+                Can we discuss the project?
+            </div>
+            <div class="ds-bubble ds-outgoing ds-message-two">
+                Of course!
+            </div>
+        </div>
+        <div class="ds-composer">
+            <span>Message...</span><b>&#10148;</b>
+        </div>
+    </div>
+</div>
+
+            </div>
+            <div class="ds-window-footer">
+                Illustrative product demonstration
+            </div>
+        </div>
+        <div class="dx-feature-copy ds-explanation">
+
+            <span class="dx-kicker">CONNECTED WORKFLOW</span>
+            <h3>Stay in the conversation.</h3>
+            <p>Use floating chat to access conversations while exploring supported areas of DeCode.</p>
+            {% if request.user.is_authenticated %}<a class="dx-link" href="{% url 'chat:inbox' %}">Discover messaging &rarr;</a>{% else %}<a class="dx-link" href="{% url 'accounts:register' %}">Join DeCode &rarr;</a>{% endif %}
+        </div>
+    </article>
+
+
+
+
+    <article class="dx-feature ds-showcase"
+             id="feature-github"
+             data-dx-motion>
+        <div class="ds-preview ds-preview-github"
+             aria-hidden="true">
+            <div class="ds-window-header">
+                <div class="ds-window-dots">
+                    <i></i><i></i><i></i>
+                </div>
+                <span>GitHub integration</span>
+                <span class="ds-preview-label">PREVIEW</span>
+            </div>
+            <div class="ds-stage">
+
+<div class="ds-github-layout">
+    <div class="ds-panel-heading">GitHub integration</div>
+    <div class="ds-inline ds-github-account">
+        <div class="ds-avatar ds-indigo">GH</div>
+        <div class="ds-grow">
+            <strong>Developer account</strong>
+            <small>Connected GitHub account</small>
+        </div>
+        <span class="ds-status-good">Connected</span>
+    </div>
+    <div class="ds-repository ds-repository-selected">
+        <span class="ds-repo-icon">&lt;/&gt;</span>
+        <div class="ds-grow">
+            <strong>developer-dashboard</strong>
+            <small>Python</small>
+        </div>
+        <span>&rsaquo;</span>
+    </div>
+    <div class="ds-repository">
+        <span class="ds-repo-icon">&lt;/&gt;</span>
+        <div class="ds-grow">
+            <strong>portfolio-website</strong>
+            <small>JavaScript</small>
+        </div>
+        <span>&rsaquo;</span>
+    </div>
+    <div class="ds-repository-detail">
+        <strong>developer-dashboard</strong>
+        <small>Repository information</small>
+        <div class="ds-code-preview">
+            <span>developer-dashboard/</span>
+            <span>&nbsp; config/</span>
+            <span>&nbsp; templates/</span>
+            <span>&nbsp; manage.py</span>
+            <span>&nbsp; README.md</span>
+        </div>
+        <small>Illustrative repository structure</small>
+    </div>
+</div>
+
+            </div>
+            <div class="ds-window-footer">
+                Illustrative product demonstration
+            </div>
+        </div>
+        <div class="dx-feature-copy ds-explanation">
+
+            <span class="dx-kicker">GITHUB INTEGRATION</span>
+            <h3>Connect your code.</h3>
+            <p>Explore connected GitHub repositories and supported repository information through DeCode.</p>
+            {% if request.user.is_authenticated %}<a class="dx-link" href="{% url 'github_integration:dashboard' %}">Explore GitHub integration &rarr;</a>{% else %}<a class="dx-link" href="{% url 'accounts:register' %}">Join DeCode &rarr;</a>{% endif %}
+        </div>
+    </article>
+
+
+
+
+    <article class="dx-feature ds-showcase"
+             id="feature-notifications"
+             data-dx-motion>
+        <div class="ds-preview ds-preview-notifications"
+             aria-hidden="true">
+            <div class="ds-window-header">
+                <div class="ds-window-dots">
+                    <i></i><i></i><i></i>
+                </div>
+                <span>Notification center</span>
+                <span class="ds-preview-label">PREVIEW</span>
+            </div>
+            <div class="ds-stage">
+
+<div class="ds-notification-layout">
+    <div class="ds-inline">
+        <div class="ds-panel-heading ds-grow">Notifications</div>
+        <span class="ds-mini-button">Mark as read</span>
+    </div>
+    <div class="ds-notification ds-notification-one">
+        <div class="ds-notification-icon">&#8644;</div>
+        <div class="ds-grow">
+            <strong>Connection accepted</strong>
+            <small>Sam accepted your connection request.</small>
+        </div>
+        <i class="ds-unread"></i>
+    </div>
+    <div class="ds-notification ds-notification-two">
+        <div class="ds-notification-icon">&#9671;</div>
+        <div class="ds-grow">
+            <strong>Project activity</strong>
+            <small>Review your project updates.</small>
+        </div>
+        <i class="ds-unread"></i>
+    </div>
+    <div class="ds-notification ds-notification-three">
+        <div class="ds-notification-icon">&#9993;</div>
+        <div class="ds-grow">
+            <strong>New activity</strong>
+            <small>Check your latest updates.</small>
+        </div>
+        <i class="ds-unread"></i>
+    </div>
+    <div class="ds-notification-read">
+        &#10003; Notifications reviewed
+    </div>
+</div>
+
+            </div>
+            <div class="ds-window-footer">
+                Illustrative product demonstration
+            </div>
+        </div>
+        <div class="dx-feature-copy ds-explanation">
+
+            <span class="dx-kicker">STAY INFORMED</span>
+            <h3>Never lose the thread.</h3>
+            <p>Follow platform notifications and keep track of relevant activity across your developer journey.</p>
+            {% if request.user.is_authenticated %}<a class="dx-link" href="{% url 'notifications:center' %}">View notifications &rarr;</a>{% else %}<a class="dx-link" href="{% url 'accounts:register' %}">Join DeCode &rarr;</a>{% endif %}
+        </div>
+    </article>
+
+
+
+
+    <article class="dx-feature ds-showcase"
+             id="feature-support"
+             data-dx-motion>
+        <div class="ds-preview ds-preview-support"
+             aria-hidden="true">
+            <div class="ds-window-header">
+                <div class="ds-window-dots">
+                    <i></i><i></i><i></i>
+                </div>
+                <span>Platform support</span>
+                <span class="ds-preview-label">PREVIEW</span>
+            </div>
+            <div class="ds-stage">
+
+<div class="ds-support-layout">
+    <div class="ds-panel-heading">Submit a bug report</div>
+    <div class="ds-form-label">Subject</div>
+    <div class="ds-form-field">Interface display issue</div>
+    <div class="ds-form-label">Description</div>
+    <div class="ds-form-field ds-form-textarea">
+        The project interface is not displaying correctly.
+    </div>
+    <div class="ds-form-label">Supporting attachment</div>
+    <div class="ds-form-field">example-screenshot.png</div>
+    <div class="ds-mini-button ds-submit-demo">Submit report</div>
+    <div class="ds-support-confirmation">
+        <span class="ds-success-symbol">&#10003;</span>
+        <strong>Report submitted</strong>
+        <small>Your example report has been recorded.</small>
+    </div>
+</div>
+
+            </div>
+            <div class="ds-window-footer">
+                Illustrative product demonstration
+            </div>
+        </div>
+        <div class="dx-feature-copy ds-explanation">
+
+            <span class="dx-kicker">PLATFORM SUPPORT</span>
+            <h3>We&#x27;re here to help.</h3>
+            <p>Contact platform support and submit bug reports when you encounter a technical issue.</p>
+            <a class="dx-link" href="{% url 'support:contact' %}">Contact support &rarr;</a>
+        </div>
+    </article>
+
+
+
+
+    <article class="dx-feature ds-showcase"
+             id="feature-security"
+             data-dx-motion>
+        <div class="ds-preview ds-preview-security"
+             aria-hidden="true">
+            <div class="ds-window-header">
+                <div class="ds-window-dots">
+                    <i></i><i></i><i></i>
+                </div>
+                <span>Upload protection</span>
+                <span class="ds-preview-label">PREVIEW</span>
+            </div>
+            <div class="ds-stage">
+
+<div class="ds-security-layout">
+    <div class="ds-panel-heading">Protected upload workflow</div>
+    <div class="ds-security-file">
+        <div class="ds-file-icon">FILE</div>
+        <div>
+            <strong>Example profile upload</strong>
+            <small>Malware-protected route</small>
+        </div>
+    </div>
+    <div class="ds-security-connector"></div>
+    <div class="ds-scanner">
+        <svg viewBox="0 0 80 90" class="ds-shield">
+            <path d="M40 5 L73 18 V43
+                     C73 64 56 78 40 85
+                     C24 78 7 64 7 43 V18 Z"
+                  fill="#172238" stroke="#818CF8"
+                  stroke-width="2"/>
+            <path d="M25 43 L35 53 L56 30"
+                  fill="none" stroke="#67E8F9"
+                  stroke-width="4"/>
+        </svg>
+        <div class="ds-scan-line"></div>
+        <strong>Malware scanner</strong>
+        <div class="ds-scan-progress"><i></i></div>
+    </div>
+    <div class="ds-security-connector"></div>
+    <div class="ds-threat-result">
+        <strong>Threat detected - upload blocked</strong>
+        <small>Moderation incident recorded</small>
+    </div>
+</div>
+
+            </div>
+            <div class="ds-window-footer">
+                Illustrative product demonstration
+            </div>
+        </div>
+        <div class="dx-feature-copy ds-explanation">
+
+            <span class="dx-kicker">RESPONSIBLE PLATFORM</span>
+            <h3>Build with responsibility.</h3>
+            <p>Protected upload routes use malware scanning. Chat and community media use separate validation controls and are not malware-scanned.</p>
+            <a class="dx-link" href="{% url 'core:community_guidelines' %}">Read Community Guidelines &rarr;</a>
+        </div>
+    </article>
+
+
+        </div>
+
+    </section>
+
+    <section class="dx-container dx-section" aria-labelledby="dx-trust-title">
+
+        <div class="dx-trust dx-glass">
+            <span class="dx-kicker">BUILT WITH RESPONSIBILITY</span>
+            <h2 id="dx-trust-title">Great technology. Shared values.</h2>
+            <p>Explore our standards for respectful and responsible collaboration.</p>
+
+            <div class="dx-actions">
+                <a class="dx-button dx-secondary" href="{% url 'core:community_guidelines' %}">Community Guidelines</a>
+                <a class="dx-button dx-secondary" href="{% url 'core:privacy' %}">Privacy Policy</a>
+                <a class="dx-button dx-secondary" href="{% url 'core:terms' %}">Terms of Service</a>
+            </div>
+        </div>
+
+    </section>
+
+    <section class="dx-container dx-section" aria-labelledby="dx-final-title">
+
+        <div class="dx-final dx-glass">
+
+            <img src="{% static 'images/decode-mark.svg' %}" width="80" height="80" alt="" loading="lazy">
+
+            <span class="dx-kicker">YOUR NEXT CHAPTER</span>
+
+            <h2 id="dx-final-title">
+                The future is
+                <span class="dx-gradient">built together.</span>
             </h2>
 
-            <p class="mt-6 max-w-xl text-sm leading-8 text-slate-400 sm:text-base">
-                Every developer has ideas worth sharing and skills worth
-                discovering. DeCode is designed to help turn individual
-                ambition into shared progress.
-            </p>
+            <p>Find your people. Share your ideas. Create something meaningful.</p>
+
+            <div class="dx-actions">
+                {% if request.user.is_authenticated %}
+                <a class="dx-button dx-primary" href="{% url 'projects:directory' %}">Discover projects &rarr;</a>
+                {% else %}
+                <a class="dx-button dx-primary" href="{% url 'accounts:register' %}">Create your account &rarr;</a>
+                <a class="dx-button dx-secondary" href="{% url 'accounts:login' %}">Sign in</a>
+                {% endif %}
+            </div>
+
+            <small>DeCode by NetVibe</small>
 
         </div>
 
-        <div class="grid gap-3 sm:grid-cols-2">
+    </section>
 
-            <div class="rounded-2xl border border-white/[0.08] bg-[#111B2E] p-6">
-                <span class="text-2xl text-indigo-300">01</span>
-                <h3 class="mt-5 text-base font-bold text-white">Discover</h3>
-                <p class="mt-2 text-xs leading-6 text-slate-500">
-                    Find people, skills and new perspectives.
-                </p>
-            </div>
+</div>
+{% endblock %}
 
-            <div class="rounded-2xl border border-white/[0.08] bg-[#111B2E] p-6 sm:translate-y-7">
-                <span class="text-2xl text-cyan-300">02</span>
-                <h3 class="mt-5 text-base font-bold text-white">Connect</h3>
-                <p class="mt-2 text-xs leading-6 text-slate-500">
-                    Build relationships with fellow developers.
-                </p>
-            </div>
-
-            <div class="rounded-2xl border border-white/[0.08] bg-[#111B2E] p-6">
-                <span class="text-2xl text-violet-300">03</span>
-                <h3 class="mt-5 text-base font-bold text-white">Collaborate</h3>
-                <p class="mt-2 text-xs leading-6 text-slate-500">
-                    Bring different strengths into one team.
-                </p>
-            </div>
-
-            <div class="rounded-2xl border border-white/[0.08] bg-[#111B2E] p-6 sm:translate-y-7">
-                <span class="text-2xl text-indigo-300">04</span>
-                <h3 class="mt-5 text-base font-bold text-white">Create</h3>
-                <p class="mt-2 text-xs leading-6 text-slate-500">
-                    Turn shared ideas into meaningful work.
-                </p>
-            </div>
-
-        </div>
-
-    </div>
-
-</section>
-
-
-<!-- FINAL CALL TO ACTION -->
-<section id="about" class="relative isolate overflow-hidden bg-[#080D19]">
-
-    <div class="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,rgba(99,102,241,0.17),transparent_65%)]"></div>
-
-    <div class="mx-auto max-w-5xl px-5 py-28 text-center sm:py-36 lg:px-8">
-
-        <div class="mx-auto inline-flex items-center gap-2 rounded-full border border-indigo-400/20 bg-indigo-400/[0.07] px-4 py-2">
-            <span class="h-1.5 w-1.5 rounded-full bg-cyan-400"></span>
-            <span class="text-[10px] font-bold uppercase tracking-[0.2em] text-indigo-200">
-                Your next chapter starts here
-            </span>
-        </div>
-
-        <h2 class="mx-auto mt-8 max-w-4xl text-4xl font-black leading-tight tracking-[-0.05em] text-white sm:text-6xl">
-            The next great thing
-            <span class="block bg-gradient-to-r from-indigo-400 to-cyan-300 bg-clip-text text-transparent">
-                could start with you.
-            </span>
-        </h2>
-
-        <p class="mx-auto mt-6 max-w-xl text-sm leading-8 text-slate-400 sm:text-base">
-            Find your people. Share your ideas. Discover what's possible
-            when developers come together.
-        </p>
-
-        <div class="mt-10 flex flex-col justify-center gap-3 sm:flex-row">
-
-            <a href="#get-started"
-               class="group inline-flex items-center justify-center gap-3 rounded-xl bg-indigo-500 px-8 py-4 text-sm font-bold text-white shadow-xl shadow-indigo-500/20 transition duration-300 hover:-translate-y-1 hover:bg-indigo-400">
-                Explore DeCode
-                <span class="transition-transform group-hover:translate-x-1">→</span>
-            </a>
-
-            <a href="#features"
-               class="inline-flex items-center justify-center rounded-xl border border-white/10 px-8 py-4 text-sm font-semibold text-slate-300 transition hover:border-white/25 hover:bg-white/[0.04]">
-                Explore what we offer
-            </a>
-
-        </div>
-
-        <p class="mt-12 text-xs font-semibold tracking-[0.2em] text-slate-500">
-            CONNECT. <span class="text-indigo-400">COLLABORATE.</span> <span class="text-cyan-400">CREATE.</span>
-        </p>
-
-        <p class="mt-3 text-[10px] font-medium uppercase tracking-[0.2em] text-slate-700">
-            A NetVibe Product
-        </p>
-
-    </div>
-
-</section>
-
+{% block extra_js %}
+<script src="{% static 'js/decode-home.js' %}" defer></script>
 {% endblock %}
