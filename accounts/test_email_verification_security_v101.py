@@ -1,5 +1,5 @@
 from django.contrib.auth import get_user_model
-from django.contrib.auth.tokens import default_token_generator
+from accounts.verification_tokens import email_verification_token_generator
 from django.test import TestCase
 from django.urls import reverse
 from django.utils.encoding import force_bytes
@@ -17,7 +17,7 @@ class EmailVerificationSecurityTests(TestCase):
         self.uid = urlsafe_base64_encode(
             force_bytes(self.user.pk)
         )
-        self.token = default_token_generator.make_token(self.user)
+        self.token = email_verification_token_generator.make_token(self.user)
         self.url = reverse(
             "accounts:verify_email",
             kwargs={"uidb64": self.uid, "token": self.token},

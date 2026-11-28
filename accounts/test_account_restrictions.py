@@ -1,3 +1,4 @@
+from accounts.verification_tokens import email_verification_token_generator
 
 from datetime import timedelta
 
@@ -320,7 +321,7 @@ class AccountRestrictionSecurityTests(TestCase):
         uid = urlsafe_base64_encode(
             force_bytes(self.user.pk)
         )
-        token = default_token_generator.make_token(self.user)
+        token = email_verification_token_generator.make_token(self.user)
 
         response = self.client.post(
             reverse(
@@ -413,7 +414,7 @@ class AccountRestrictionSecurityTests(TestCase):
         uid = urlsafe_base64_encode(
             force_bytes(self.user.pk)
         )
-        token = default_token_generator.make_token(self.user)
+        token = email_verification_token_generator.make_token(self.user)
 
         self.client.post(
             reverse(

@@ -1,11 +1,16 @@
 import logging
+from hashlib import sha256
+
+from django import forms
+from django.core.cache import cache
+from django.views.decorators.csrf import csrf_protect
 
 from django.template.loader import render_to_string
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth import get_user_model
-from django.contrib.auth.tokens import default_token_generator
+from .verification_tokens import email_verification_token_generator
 from django.core.mail import send_mail
 from django.db import IntegrityError, transaction
 from django.http import HttpResponse, HttpResponseServerError
@@ -28,7 +33,7 @@ logger = logging.getLogger(__name__)
 
 def send_verification_email(request, user):
     uid = urlsafe_base64_encode(force_bytes(user.pk))
-    token = default_token_generator.make_token(user)
+    token = email_verification_token_generator.make_token(user)
 
     verification_url = request.build_absolute_uri(
         reverse(
@@ -205,6 +210,149 @@ def register_view(request):
     )
 
 
+
+GENERIC_VERIFICATION_RESEND_MESSAGE = (
+    "If an eligible unverified account exists for this "
+    "email address, a verification link will be sent."
+)
+
+
+class ResendVerificationForm(forms.Form):
+    email = forms.EmailField(max_length=254)
+
+    def clean_email(self):
+        return self.cleaned_data["email"].strip().lower()
+
+
+def _verification_page(request, template, context=None, status=200):
+    response = render(
+        request,
+        template,
+        context or {},
+        status=status,
+    )
+    response["Cache-Control"] = "no-store"
+    response["Referrer-Policy"] = "same-origin"
+    return response
+
+
+def _invalid_verification_link(request):
+    return _verification_page(
+        request,
+        "accounts/verification_unavailable.html",
+        status=400,
+    )
+
+
+@require_http_methods(["GET", "POST"])
+@csrf_protect
+def resend_verification_view(request):
+    if request.method == "GET":
+        return _verification_page(
+            request,
+            "accounts/resend_verification.html",
+            {"form": ResendVerificationForm()},
+        )
+
+    form = ResendVerificationForm(request.POST)
+
+    if not form.is_valid():
+        return _verification_page(
+            request,
+            "accounts/resend_verification.html",
+            {"form": form},
+            status=400,
+        )
+
+    email = form.cleaned_data["email"]
+
+    email_key = sha256(
+        email.encode("utf-8")
+    ).hexdigest()
+
+    remote_addr = request.META.get(
+        "REMOTE_ADDR", "unknown"
+    )
+
+    ip_key = sha256(
+        remote_addr.encode("utf-8")
+    ).hexdigest()
+
+    try:
+        ip_allowed = cache.add(
+            f"accounts:verification-resend:ip:{ip_key}",
+            "1",
+            timeout=10,
+        )
+
+        if not ip_allowed:
+            response = _verification_page(
+                request,
+                "accounts/resend_verification.html",
+                {
+                    "form": form,
+                    "notice": (
+                        "Please wait before trying again."
+                    ),
+                },
+                status=429,
+            )
+            response["Retry-After"] = "10"
+            return response
+
+        email_allowed = cache.add(
+            f"accounts:verification-resend:email:{email_key}",
+            "1",
+            timeout=60,
+        )
+
+    except Exception:
+        logger.error(
+            "Account verification resend throttle unavailable."
+        )
+        return _verification_page(
+            request,
+            "accounts/resend_verification.html",
+            {
+                "form": form,
+                "notice": (
+                    "Verification requests are temporarily "
+                    "unavailable. Please try again later."
+                ),
+            },
+            status=503,
+        )
+
+    if email_allowed:
+        try:
+            user = User.objects.filter(
+                email__iexact=email,
+                is_active=True,
+                is_email_verified=False,
+                is_staff=False,
+                is_superuser=False,
+            ).first()
+
+            if user is not None:
+                send_verification_email(request, user)
+
+        except Exception as exc:
+            logger.error(
+                "Account verification resend failed: "
+                "exception_type=%s",
+                type(exc).__name__,
+            )
+
+    return _verification_page(
+        request,
+        "accounts/resend_verification.html",
+        {
+            "request_received": True,
+            "notice": GENERIC_VERIFICATION_RESEND_MESSAGE,
+        },
+    )
+
+
 @require_http_methods(["GET", "POST"])
 def verify_email_view(request, uidb64, token):
     try:
@@ -214,17 +362,14 @@ def verify_email_view(request, uidb64, token):
         user = None
 
     if user is None:
-        return HttpResponse("Invalid verification link.", status=400)
+        return _invalid_verification_link(request)
 
     if user.is_email_verified:
         messages.info(request, "Email already verified.")
         return redirect("accounts:login")
 
-    if not default_token_generator.check_token(user, token):
-        return HttpResponse(
-            "Invalid or expired verification link.",
-            status=400,
-        )
+    if not email_verification_token_generator.check_token(user, token):
+        return _invalid_verification_link(request)
 
     if request.method == "GET":
         response = render(
@@ -233,7 +378,7 @@ def verify_email_view(request, uidb64, token):
             {"email": user.email},
         )
         response["Cache-Control"] = "no-store"
-        response["Referrer-Policy"] = "no-referrer"
+        response["Referrer-Policy"] = "same-origin"
         return response
 
     with transaction.atomic():
@@ -243,11 +388,8 @@ def verify_email_view(request, uidb64, token):
             messages.info(request, "Email already verified.")
             return redirect("accounts:login")
 
-        if not default_token_generator.check_token(user, token):
-            return HttpResponse(
-                "Invalid or expired verification link.",
-                status=400,
-            )
+        if not email_verification_token_generator.check_token(user, token):
+            return _invalid_verification_link(request)
 
         user.is_email_verified = True
         user.save(update_fields=["is_email_verified"])
