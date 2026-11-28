@@ -1,56 +1,88 @@
-# DeCode - Production Release Preparation
+# DeCode Production Release and Deployment Notes
+
+## Current stable application release
+
+- Version: v1.2.3.
+- Release date: 28 November 2026.
+- Production branch: master.
+- Approved release commit:
+  47c38139ff1aa567adc3fffb54923350b4cd8500
+- Hosting: Render Free.
+- Production website: https://decode-1mqn.onrender.com
+- Production acceptance: 10/10 operator-confirmed.
+- Additional infrastructure cost at release: INR 0.
+
+The application release was approved and published.
+Documentation-only maintenance does not create a new version.
 
 ## Runtime
 
-Python version: 3.14.5
+Python dependencies are installed from requirements.txt.
 
-The production build uses Python dependencies from requirements.txt.
+Compiled frontend assets are included in the repository.
+The current production build does not install Node.js packages.
 
-The compiled Tailwind CSS file is included in the Git repository.
-Node.js and npm are not required by the current Render build script.
+## Build command
 
-## Render build command
+    bash build.sh
 
-bash build.sh
+## Start command
 
-## Render start command
+    daphne -b 0.0.0.0 -p "${PORT:-10000}" config.asgi:application
 
-daphne -b 0.0.0.0 -p "${PORT:-10000}" config.asgi:application
+## Production build sequence
 
-## Build behavior
+1. Install pinned Python dependencies.
+2. Verify production security configuration.
+3. Collect production static files.
+4. Apply database migrations.
+5. Run Superadmin provisioning only when explicitly enabled.
 
-The build script:
+Production migrations are part of the existing build process.
 
-1. Installs Python dependencies.
-2. Collects static files using Django.
-3. Produces the production static-file manifest.
+The provisioning gate must not be enabled for routine builds.
 
-Database migrations are not executed by build.sh.
+## Production integrations
 
-## Production requirements
-
-Before the first public release, verify:
-
-- Render runtime compatibility with Python 3.14.5.
-- Required production environment variables.
-- PostgreSQL TLS connectivity to Neon.
-- Redis TLS connectivity.
-- Appwrite storage configuration and credentials.
-- Django static-file manifest and asset delivery.
-- Daphne HTTP and WebSocket connectivity.
-- Production database migrations.
-- Dedicated production Superadmin account.
-- Authentication, email verification, and GitHub integration.
-- GitHub Actions billing and scheduler safeguards.
+- PostgreSQL.
+- Redis.
+- Appwrite private storage.
+- Separate Cloudflare R2 Chat and Community storage.
+- Brevo transactional email.
+- GitHub OAuth.
+- Existing centralized malware protection.
 
 ## Release controls
 
-Production migrations must be performed through a controlled procedure.
+Before an authorized deployment, verify:
 
-The maintenance workflow is defined but remains disabled until
-explicitly enabled and operationally verified.
+- Approved source commit and release scope.
+- Required production configuration.
+- Security gate and dependency compatibility.
+- Database and storage connectivity.
+- Static assets and ASGI functionality.
+- Authentication and authorization.
+- Maintenance configuration and billing exposure.
+- Production acceptance and rollback readiness.
 
-Automatic physical orphan-upload cleanup is not implemented.
+Do not assume that a documentation-only push cannot trigger
+Render automatic deployment.
 
-This document does not establish deployment success, hosting
-availability, or zero-cost eligibility.
+Check deployment settings before synchronizing documentation
+with the production branch.
+
+## Maintenance
+
+Maintenance automation is separately approval-gated.
+
+See [WORKER_NOTES.md](WORKER_NOTES.md).
+
+## Historical evidence
+
+Existing version tags and release acceptance records must
+remain unchanged.
+
+See [CHANGELOG.md](CHANGELOG.md) and [release documentation](docs/releases/).
+
+Hosting availability and continued free-tier eligibility
+are not guaranteed by historical release acceptance.

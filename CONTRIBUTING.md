@@ -1,37 +1,52 @@
 # Contributing to DeCode
 
-Thank you for your interest in DeCode.
+DeCode is a privately maintained NetVibe project.
 
-## Before contributing
-
-Open a GitHub Issue to discuss substantial changes before
-starting implementation. Keep contributions focused and
-compatible with the existing platform architecture.
+Repository access and contributions require authorization.
 
 ## Development workflow
 
-1. Review the root README and relevant documentation.
-2. Work in a dedicated branch.
-3. Avoid committing credentials, user data, or local backups.
-4. Include appropriate tests for functional changes.
-5. Run Django checks and the relevant regression tests.
-6. Open a pull request explaining what changed and why.
+1. Discuss the proposed scope with the maintainer.
+2. Review current documentation and relevant release evidence.
+3. Work in a dedicated branch.
+4. Keep changes focused on the approved scope.
+5. Preserve existing security and authorization controls.
+6. Run appropriate checks and regression tests.
+7. Submit changes for maintainer review.
 
-## Pull request expectations
+## Review expectations
 
-- Clear purpose and scope
-- Relevant issue reference, when applicable
-- Tests performed and results
-- Security or migration implications
-- Screenshots only when visual changes are intended
+- Clear purpose and approved scope.
+- Accurate implementation summary.
+- Test results and documented limitations.
+- Security and migration implications.
+- Screenshots when visual changes are intended.
+
+Documentation-only changes must not silently introduce
+application, infrastructure or configuration changes.
+
+## Production controls
+
+Production deployment, release publication and maintenance
+execution require separate authorization.
+
+Do not rewrite published version tags or historical
+acceptance evidence.
 
 ## Security
 
-Do not publicly disclose exploitable vulnerabilities.
-Follow [SECURITY.md](SECURITY.md).
+Never commit credentials, private user data, runtime tokens,
+local backups or sensitive operational records.
+
+Report vulnerabilities privately using [SECURITY.md](SECURITY.md).
 
 ## Licensing
 
-DeCode is publicly viewable but all rights reserved. Submitting a contribution does not automatically grant others permission to reuse or redistribute the project.
+Copyright (c) 2026 NetVibe. All rights reserved.
 
-Read [LICENSE](LICENSE) before contributing. Contributions are subject to maintainer review.
+DeCode is not open-source software.
+
+Authorized repository access does not grant redistribution
+or reuse rights.
+
+See [LICENSE](LICENSE).

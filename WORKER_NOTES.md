@@ -1,64 +1,104 @@
-# DeCode - Background Processing and Maintenance
+# DeCode Background Processing and Maintenance
 
 ## Available management commands
 
-The workspace maintenance commands include:
+Workspace and newsletter operations:
 
 - process_storage_deletions
 - reconcile_storage_upload_leases
+- process_newsletter_outbox
 - process_maintenance_batch
 
-The existing newsletter outbox processing command is retained.
+Media inspection and recovery:
 
-## Local verification
+- inspect_interrupted_media
+- recover_media_cleanup
+- recover_chat_orphans
+- recover_community_orphans
 
-Run focused tests when changing worker behavior:
+Account erasure inspection:
 
-    .\.venv\Scripts\python.exe manage.py test workspace.tests.test_worker_management_commands
+- inspect_account_erasure
 
-Run Django system checks:
+Inspection commands must not be interpreted as proof of
+completed deletion or reconciliation.
 
-    .\.venv\Scripts\python.exe manage.py check
+## GitHub Actions maintenance
 
-## Maintenance workflow
-
-A GitHub Actions maintenance workflow is defined at:
+Workflow:
 
     .github/workflows/decode-maintenance.yml
 
-The workflow is gated by the repository variable:
+The workflow supports scheduled and manual execution.
+
+Configured schedule:
+
+    17 */6 * * *
+
+Scheduled execution is subject to GitHub availability.
+
+## Approval variables
+
+| Main gate | Media gate | Behavior |
+|---|---|---|
+| false | false | Maintenance job skipped |
+| false | true | Maintenance job skipped |
+| true | false | Existing maintenance without media |
+| true | true | Combined maintenance including media |
+
+Main gate:
 
     DECODE_MAINTENANCE_ENABLED
 
-The workflow must remain disabled for the initial public release
-unless its production behavior, required credentials, billing,
-concurrency, and operational safety have been separately verified.
+Media gate:
 
-A defined workflow does not mean scheduled processing is enabled.
+    DECODE_MEDIA_MAINTENANCE_ENABLED
 
-## Storage deletion safety
+Both variables must be explicitly approved before enabling
+combined maintenance.
 
-Durable storage deletion processing is implemented through the
-workspace maintenance services and commands.
+Actual variable values are operational configuration,
+not permanent release documentation.
 
-Automatic physical cleanup of ambiguous orphan uploads is
-not implemented.
+## Batch limits
 
-The upload recovery system must not delete a physical object
-unless its ownership and provenance are established by a
-separately verified safety protocol.
+- Workspace deletion limit: 25.
+- Newsletter processing limit: 20.
+- Combined media processing limit: 5.
+- Workflow timeout: 8 minutes.
+- Concurrent workflow cancellation: disabled.
 
-Lease reconciliation does not itself remove physical files.
+Required configuration is validated before dependency
+installation. Combined media maintenance also validates
+its required R2 configuration before execution.
 
-## Operational restrictions
+## Operational safety
 
-Do not start background jobs from Django AppConfig.ready().
+- Verify the intended production environment.
+- Preserve storage ownership and reference checks.
+- Do not bypass quota or reservation safeguards.
+- Do not manually release uncertain reservations.
+- Do not automatically delete ambiguous workspace objects.
+- Do not start background jobs from AppConfig.ready().
+- Do not expose credentials or private object identifiers.
+- Review execution results and billing exposure.
 
-Do not run maintenance commands against production data
-until their operational configuration is approved.
+Disabling an approval variable is not a guaranteed
+cancellation mechanism for an already-running job.
 
-Do not assume that GitHub Actions or other scheduled
-execution services are available at zero cost.
+## Verification
 
-The production scheduler remains an operational dependency
-requiring separate verification.
+Run relevant isolated regression tests when worker code changes.
+
+    python manage.py check
+
+See the existing workspace and media security test suites.
+
+## Related procedures
+
+- [Workspace orphan recovery](docs/security/DECODE_STORAGE_ORPHAN_RECOVERY_POLICY.md)
+- [Media reconciliation](docs/operations/media-reservation-reconciliation.md)
+- [Account erasure](docs/operations/account-erasure.md)
+
+This document does not authorize maintenance execution,
+variable changes, destructive cleanup or paid services.

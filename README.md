@@ -1,4 +1,3 @@
-
 <div align="center">
 
 # DeCode
@@ -7,9 +6,9 @@
 
 **A developer community and collaboration platform by NetVibe.**
 
-Discover developers. Build meaningful connections. Collaborate on projects. Showcase what you create.
+Current stable application release: **v1.2.3**
 
-[Explore DeCode](https://decode-1mqn.onrender.com) · [Report an Issue](https://github.com/Subham-thakur-coding/DeCode/issues)
+[Explore DeCode](https://decode-1mqn.onrender.com)
 
 </div>
 
@@ -17,247 +16,184 @@ Discover developers. Build meaningful connections. Collaborate on projects. Show
 
 ## About DeCode
 
-DeCode is a developer-focused platform designed to bring people, ideas, and projects together.
+DeCode brings developers, ideas and projects together through
+professional networking, communication and collaboration.
 
-Whether you're exploring new technologies, looking for collaborators, building a team, or showcasing completed work, DeCode provides a connected workspace for your development journey.
+## Platform features
 
-Our goal is to make developer collaboration more accessible, organized, and meaningful.
+### Developer identity
 
-## Features
+- Email registration, verification and account recovery.
+- GitHub authentication.
+- Developer profiles, avatars, skills and portfolios.
+- Developer discovery and connection requests.
 
-### Developer Identity
-- Developer registration and authentication
-- Email verification and account recovery
-- GitHub authentication
-- Customizable developer profiles and avatars
-- Developer discovery and networking
+### Communication
 
-### Connections and Communication
-- Send and manage developer connection requests
-- Approval-based developer connections
-- Private messaging between connected developers
-- Group conversations with membership controls
-- Real-time communication infrastructure
+- Connection-based private messaging.
+- Group conversations and membership controls.
+- Real-time communication and floating Chat.
+- Image and document attachments.
+- Reply, copy, edit and delete-for-everyone actions.
 
-### Projects and Collaboration
-- Create and publish development projects
-- Describe project goals, roles, and required skills
-- Discover collaboration opportunities
-- Apply to join project teams
-- Review and manage applications
-- Manage project membership and lifecycle
+### Community
 
-### Developer Portfolio
-- Showcase ongoing collaborations
-- Highlight completed projects
-- Display project participation on developer profiles
-- Build a record of collaborative work
+- Community posts and photographs.
+- Comments, likes and GIF interactions.
+- Integrated developer communication.
+- Community Guidelines and moderation controls.
 
-### Workspace and Resources
-- Project collaboration workspaces
-- Resource management
-- Private file storage integration
-- Controlled resource access and deletion workflows
+### Projects and workspaces
 
-### Trust and Safety
-- Authentication and authorization controls
-- Role-based access restrictions
-- Platform moderation capabilities
-- Account and content safety workflows
-- Audit-oriented administrative operations
+- Project creation and discovery.
+- Applications and team membership.
+- Collaboration workspaces and task management.
+- Private project resources.
+- Completed project portfolios.
 
-## Technology Stack
+### Trust and safety
+
+- Server-side authentication and authorization.
+- Account restrictions and administrative moderation.
+- Private storage and controlled media access.
+- Upload validation, quotas and recovery safeguards.
+- Centralized malware protection for supported uploads.
+- Security incident reporting and audit controls.
+
+Chat and Community media validation is not equivalent
+to antivirus scanning. Users must observe download warnings.
+
+## Technology stack
 
 | Layer | Technology |
 |---|---|
 | Backend | Python, Django |
 | Frontend | HTML, Tailwind CSS, JavaScript |
-| Real-time communication | Django Channels, Daphne |
+| Real-time | Django Channels, Daphne |
 | Database | PostgreSQL |
 | Cache and channel layer | Redis |
-| Authentication | Django Allauth, GitHub OAuth |
-| File storage | Appwrite |
-| Email delivery | Brevo HTTPS transactional email |
+| Authentication | Django, Django Allauth, GitHub OAuth |
+| Private application storage | Appwrite |
+| Chat and Community media | Cloudflare R2 |
+| Transactional email | Brevo HTTPS API |
 | Application hosting | Render |
 | Version control | Git, GitHub |
 
-## Project Architecture
+## Architecture
 
-DeCode uses a modular Django architecture to separate responsibilities across its applications.
+DeCode uses modular Django applications for accounts,
+profiles, connections, projects, Chat, Community,
+workspaces, moderation, notifications and platform operations.
 
-Core areas include authentication, developer profiles, connections, projects, communication, collaboration workspaces, moderation, and platform operations.
+Production credentials are managed through environment
+configuration and must never be committed to Git.
 
-Production integrations are configured through environment variables rather than hardcoded credentials.
-
-## Getting Started
+## Local development
 
 ### Prerequisites
 
-- Python compatible with the project's pinned Django version
-- PostgreSQL
-- Redis
-- Node.js and npm for frontend asset development
-- Git
+- Python compatible with requirements.txt.
+- PostgreSQL and Redis for relevant integration testing.
+- Node.js and npm for frontend asset development.
+- Git and authorized repository access.
 
-### 1. Clone the Repository
+### Installation
 
-```bash
-git clone https://github.com/Subham-thakur-coding/DeCode.git
-cd DeCode
-```
+Clone the private repository using authorized credentials:
 
-### 2. Create a Virtual Environment
+    git clone https://github.com/Subham-thakur-coding/DeCode.git
+    cd DeCode
 
-On Windows:
+Create a Windows virtual environment:
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-```
+    python -m venv .venv
+    .\.venv\Scripts\Activate.ps1
 
-On Linux or macOS:
+For Linux or macOS:
 
-```bash
-python -m venv .venv
-source .venv/bin/activate
-```
+    python -m venv .venv
+    source .venv/bin/activate
 
-### 3. Install Python Dependencies
+Install dependencies:
 
-```bash
-python -m pip install -r requirements.txt
-```
+    python -m pip install -r requirements.txt
 
-### 4. Configure the Environment
+Configure a private local environment using the project's
+settings and the integrations required for development.
 
-Create a local `.env` file and configure the settings required by your development environment.
+Never use production credentials for routine local testing.
 
-Depending on the features being used, configuration includes:
+Prepare the intended development database:
 
-- Django application settings
-- PostgreSQL database connection
-- Redis connection
-- GitHub OAuth credentials
-- SMTP email settings
-- Appwrite storage configuration
+    python manage.py migrate
 
-Never commit real credentials, private keys, or production connection strings.
+Start development:
 
-Refer to the project's Django settings and deployment documentation for the exact required variable names.
+    python manage.py runserver
 
-### 5. Prepare the Database
+Real-time testing requires the appropriate ASGI and
+channel-layer configuration.
 
-After configuring the development database:
+## Verification
 
-```bash
-python manage.py migrate
-```
+    python manage.py check
+    python manage.py makemigrations --check --dry-run
+    python manage.py test
 
-### 6. Start the Development Server
+Use isolated development or test databases.
+Platform-dependent security tests require compatible environments.
 
-```bash
-python manage.py runserver
-```
+## Production deployment
 
-Open:
+- Hosting: Render Free.
+- Production branch: master.
+- Latest stable application release: v1.2.3.
+- Approved release commit:
+  47c38139ff1aa567adc3fffb54923350b4cd8500
 
-http://127.0.0.1:8000/
+The production build installs dependencies, verifies security
+configuration, collects static assets and applies migrations.
 
-For real-time features, use the project's ASGI configuration and an appropriately configured Redis channel layer.
+Superadmin provisioning is explicitly gated.
 
-## Testing
+Deployment and maintenance operations require authorization.
 
-Run Django's system checks:
+See [Release notes](RELEASE_NOTES.md) and
+[Worker notes](WORKER_NOTES.md).
 
-```bash
-python manage.py check
-```
+## Documentation
 
-Check for missing migrations:
+- [Changelog](CHANGELOG.md)
+- [Security policy](SECURITY.md)
+- [Release notes](RELEASE_NOTES.md)
+- [Maintenance operations](WORKER_NOTES.md)
+- [Contribution guidelines](CONTRIBUTING.md)
+- [Version documentation](docs/releases/)
+- [Account erasure procedure](docs/operations/account-erasure.md)
+- [Media reconciliation](docs/operations/media-reservation-reconciliation.md)
 
-```bash
-python manage.py makemigrations --check --dry-run
-```
+## Security reporting
 
-Run the automated test suite:
+Report vulnerabilities privately to the authorized maintainer.
+Do not publish credentials, verification links, private data
+or exploitable security details.
 
-```bash
-python manage.py test
-```
-
-The project includes automated coverage for authentication, collaboration, resource management, and other platform workflows.
-
-## Security
-
-DeCode is designed around controlled access to developer accounts, conversations, project teams, and collaboration resources.
-
-Security considerations include:
-
-- Server-side authentication and authorization
-- Ownership and membership validation
-- Restricted private resource access
-- Secure environment-based configuration
-- Moderation and administrative controls
-- Storage lifecycle and cleanup safeguards
-
-**Security reports:** Please avoid publicly disclosing credentials, private user information, or exploitable security details. Contact the repository maintainer through an appropriate private channel.
-
-## Deployment
-
-DeCode uses an ASGI application and can be deployed on a compatible Python hosting platform.
-
-The repository includes a production build script:
-
-```bash
-bash build.sh
-```
-
-The ASGI application entry point is:
-
-```text
-config.asgi:application
-```
-
-Deployment requires correctly configured environment variables and external services.
-
-Database migrations, administrative account provisioning, scheduled maintenance, and production verification should be handled through controlled operational procedures.
-
-**Release status:** DeCode v1.0.0 is deployed. DeCode v1.0.1 is undergoing release preparation and has not yet been deployed.
-
-See [CHANGELOG.md](CHANGELOG.md) and [version documentation](docs/releases/) for release history and motivations.
-
-## Contributing
-
-DeCode is currently maintained as a NetVibe project.
-
-If you would like to suggest an improvement, report a bug, or discuss a feature, please use the repository's GitHub Issues section.
-
-External code contributions should be coordinated with the maintainer before submitting substantial changes.
+See [SECURITY.md](SECURITY.md).
 
 ## License
 
-Copyright © 2026 NetVibe.
+Copyright (c) 2026 NetVibe. All rights reserved.
 
-DeCode is publicly viewable under an **all-rights-reserved** copyright policy. It is not open-source software.
+DeCode is maintained in a private repository.
+It is not open-source software.
 
-See [LICENSE](LICENSE) for the applicable terms.
+Access does not grant permission to redistribute,
+reuse or modify the software without authorization.
 
-Public visibility of the source code does not automatically grant permission to reuse, redistribute, or modify it.
-
-## Maintainer
-
-**NetVibe**
-
-GitHub: [Subham-thakur-coding](https://github.com/Subham-thakur-coding)
+See [LICENSE](LICENSE).
 
 ---
 
-<div align="center">
-
-**DeCode**
+**DeCode by NetVibe**
 
 Connect. Collaborate. Create.
-
-*Built by NetVibe.*
-
-</div>
